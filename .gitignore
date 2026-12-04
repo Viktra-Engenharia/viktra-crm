@@ -1,0 +1,11 @@
+# Pacotes gerados (o Pages substitui o zip)
+*.zip
+dist/
+# Testes da skill de system design, nao fazem parte do projeto
+system-design-workspace/
+# Ambiente local
+.claude/
+__pycache__/
+*.pyc
+.venv/
+.env

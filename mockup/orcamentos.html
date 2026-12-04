@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orçamentos · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script>
+const { esc, money, fmtDate, rel, daysFromToday, fold } = V;
+const st = { ver: V.qs("ver") === "ganha" ? "ganha" : "aberta", q: "", resp: "", setor: "", temp: "", prio: "", quem: "" };
+const page = V.layout("orcamentos.html", "Orçamentos", "Do primeiro contato ao fechamento. Arraste os cartões entre as etapas; clique para abrir o orçamento.");
+const VER = [["aberta", "Em andamento"], ["ganha", "Ganhos"]];
+
+function filtered(status) {
+  const nq = fold(st.q);
+  return V.db.deals.filter(d => d.status === status && V.ativo(d))
+    .filter(d => !st.resp || d.resp === st.resp).filter(d => !st.setor || d.setor === st.setor)
+    .filter(d => !st.temp || d.temp === st.temp).filter(d => !st.prio || d.prio === st.prio)
+    .filter(d => !st.quem || (st.quem === "cli") === V.isClient(V.client(d.clientId)))
+    .filter(d => { if (!st.q) return true; const c = V.client(d.clientId); const o = d.local && V.local(d.local); return fold(`${d.id} ${d.titulo} ${c.nome} ${c.psp} ${c.cli || ""} ${o ? o.id + " " + (o.obr || "") + " " + o.end : ""}`).includes(nq); });
+}
+function card(d) {
+  const c = V.client(d.clientId); const late = d.prox && daysFromToday(d.prox) < 0; const o = d.local && V.local(d.local);
+  return `<a class="dcard ${late ? "late" : d.temp === "Quente" ? "quente" : ""}" draggable="true" data-id="${d.id}" href="orcamento.html?id=${d.id}">
+    <div class="nm">${esc(c.nome)}</div><div class="small"><span class="code">${d.id}</span>${d.versoes.length ? ` v${d.versoes.length}` : ""} · <span class="code">${esc(c.psp)}</span> ${V.clientTag(c)}</div>
+    <div>${esc(d.titulo)}</div><div class="small muted">${o ? `📍 ${esc(V.lcode(o))} · ${esc(o.end)}` : "📍 local a definir"}</div>
+    <div class="small" style="display:flex;justify-content:space-between;gap:6px;margin-top:4px;flex-wrap:wrap"><b>${d.versoes.length ? money(d.valor) : d.valor ? `~${money(d.valor)}` : "sem valor"}</b><span>${V.prioTag(d.prio)} ${V.tempTag(d.temp)}</span></div>
+    <div class="small ${late ? "" : "muted"}" style="${late ? "color:var(--danger);font-weight:700" : ""}">Próximo contato: ${d.prox ? (late ? "atrasado · " : "") + rel(d.prox) : "—"}</div>
+    <div class="small muted">${esc(d.resp)}</div></a>`;
+}
+function render() {
+  const list = filtered(st.ver);
+  const total = V.db.deals.filter(d => d.status === st.ver && V.ativo(d)).length;
+  const nPausa = V.db.clients.filter(c => V.ativo(c) && V.pausa(c)).length;
+  const algum = st.resp || st.setor || st.temp || st.prio || st.quem || st.q;
+  const filtros = `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="seg" id="ver">${VER.map(([k, l]) => `<button data-ver="${k}" class="${k === st.ver ? "on" : ""}">${l} (${V.db.deals.filter(d => d.status === k && V.ativo(d)).length})</button>`).join("")}</div>
+      <a href="leads.html?aba=congelados" class="small" id="lk-leads">Prospects com orçamento congelado ou perdido estão em Leads (${nPausa}) →</a></div>
+    <div class="filters" style="margin-bottom:0">
+      <div class="grow"><label>Buscar</label><input id="q" placeholder="Cliente, código, título ou endereço" value="${esc(st.q)}"></div>
+      <div><label>Responsável</label><select id="f-resp">${V.opts(V.TEAM, st.resp, "Todos")}</select></div>
+      <div><label>Setor</label><select id="f-setor">${V.opts(Object.keys(V.SETORES), st.setor, "Todos")}</select></div>
+      <div><label>Prioridade</label><select id="f-prio">${V.opts(V.PRIORIDADES, st.prio, "Todas")}</select></div>
+      <div><label>Temperatura</label><select id="f-temp">${V.opts(["Quente", "Morno", "Frio"], st.temp, "Todas")}</select></div>
+      <div><label>Quem</label><select id="f-quem">${V.opts([["psp", "Nunca fechou"], ["cli", "Já é cliente"]], st.quem, "Todos")}</select></div>
+      <span class="count muted small">${list.length} de ${total}${algum ? ` · <a href="#" id="limpar">limpar filtros</a>` : ""}</span>
+    </div>`;
+  let body;
+  if (st.ver === "aberta") {
+    body = `<div class="kanban">${V.STAGES.map(s => { const ds = list.filter(d => d.stage === s);
+      return `<div class="col" data-stage="${esc(s)}"><h3><span>${esc(s)}</span><span>${ds.length}</span></h3><div class="sum">${money(ds.reduce((t, d) => t + d.valor, 0))}</div>${ds.map(card).join("")}</div>`; }).join("")}</div>`;
+  } else {
+    body = `<div class="card"><table><tr><th>Orçamento</th><th>Cliente</th><th>Título</th><th class="right">Valor</th><th>Ganho em</th><th>Gerou o projeto</th></tr>
+      ${list.sort((a, b) => b.fechado.localeCompare(a.fechado)).map(d => { const c = V.client(d.clientId); return `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)}${d.aprovada ? ` <span class="small muted">v${d.aprovada}</span>` : ""}</td><td>${esc(c.nome)}</td><td>${esc(d.titulo)}</td><td class="right">${money(d.valor)}</td>
+        <td class="small">${fmtDate(d.fechado)}</td><td class="small">${d.projeto ? `<a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a>` : "—"}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">Nenhum.</td></tr>`}</table></div>`;
+  }
+  page.innerHTML = `<div class="card" style="margin-bottom:12px">${filtros}</div>${body}`;
+
+  page.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { st.ver = b.dataset.ver; history.replaceState(null, "", "?ver=" + st.ver); render(); });
+  const qi = page.querySelector("#q");
+  qi.oninput = () => { st.q = qi.value; const pos = qi.selectionStart; render(); const n = page.querySelector("#q"); n.focus(); n.setSelectionRange(pos, pos); };
+  [["f-resp", "resp"], ["f-setor", "setor"], ["f-prio", "prio"], ["f-temp", "temp"], ["f-quem", "quem"]].forEach(([id, k]) => page.querySelector("#" + id).onchange = e => { st[k] = e.target.value; render(); });
+  const lp = page.querySelector("#limpar"); if (lp) lp.onclick = e => { e.preventDefault(); Object.assign(st, { q: "", resp: "", setor: "", temp: "", prio: "", quem: "" }); render(); };
+  page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
+  page.querySelectorAll(".dcard").forEach(el => { el.ondragstart = e => { e.dataTransfer.setData("text/plain", el.dataset.id); e.dataTransfer.effectAllowed = "move"; }; });
+  page.querySelectorAll(".col").forEach(col => {
+    col.ondragover = e => { e.preventDefault(); col.classList.add("over"); };
+    col.ondragleave = () => col.classList.remove("over");
+    col.ondrop = e => { e.preventDefault(); col.classList.remove("over");
+      const d = V.deal(e.dataTransfer.getData("text/plain")); if (!d || d.stage === col.dataset.stage) return;
+      if (!V.needActor()) return;
+      if (col.dataset.stage === "Orçamento enviado" && !d.orcEnviado) d.orcEnviado = V.off(0);
+      V.track(d.id, "Etapa", d.stage, col.dataset.stage); d.stage = col.dataset.stage; V.save(); V.toast(`${d.id} movido para “${d.stage}”.`); render(); };
+  });
+}
+render();
+V.tutorial("orcamentos", [
+  { title: "Orçamentos", text: "Cada cartão é um orçamento: nasce no primeiro contato e guarda as versões com preço (v1, v2…). As colunas são as etapas da venda." },
+  { sel: "#ver", title: "Em andamento e ganhos", text: "O quadro mostra só o que está <b>em andamento</b>. Os <b>ganhos</b> ficam na outra lista, cada um com o projeto que gerou." },
+  { sel: "#lk-leads", title: "Congelados e perdidos", text: "Quem tem orçamento congelado ou perdeu todos os orçamentos aparece na tela <b>Leads</b>, nas abas <b>Congelados</b> e <b>Perdidos</b>, com a data para retomar." },
+  { sel: ".filters", title: "Filtros", text: "Os filtros <b>se somam</b>: por exemplo, responsável João <b>e</b> prioridade alta <b>e</b> só quem já é cliente. “Limpar filtros” volta a mostrar tudo." },
+  { sel: ".dcard", title: "Cartão", text: "<b>Prioridade</b> = quanto o negócio importa para a Viktra. <b>Temperatura</b> = interesse do cliente. A marca <b>JÁ É CLIENTE</b> avisa que não é o primeiro contato. Borda vermelha = contato atrasado. <b>Arraste</b> para mudar de etapa; <b>clique</b> para abrir." },
+]);
+</script>
+</body>
+</html>

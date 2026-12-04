@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Obras · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script src="assets/forms.js"></script>
+<script>
+const { esc, fold } = V;
+const st = { q: "", tipo: "", cidade: "", sit: "", arq: "" };
+const page = V.layout("obras.html", "Obras", "Locais que já tiveram pelo menos um orçamento ganho (código OBR). Cada serviço feito numa obra é um projeto.");
+function render() {
+  const db = V.db; const nq = fold(st.q);
+  const obras = db.locais.filter(o => o.obr);
+  const base = obras.filter(o => st.arq === "sim" ? o.arq : st.arq === "todos" ? true : !o.arq);
+  const cidades = [...new Set(obras.map(o => o.cidade))].sort();
+  const list = base.filter(o => !st.tipo || o.tipo === st.tipo).filter(o => !st.cidade || o.cidade === st.cidade)
+    .filter(o => !st.sit || o.projetos.some(p => V.ativo(p) && p.sit === st.sit))
+    .filter(o => { if (!st.q) return true; const c = V.client(o.clientId); return fold(`${o.obr} ${o.id} ${o.end} ${o.cidade} ${c.nome} ${V.code(c)} ${o.projetos.map(p => p.info.uc).join(" ")}`).includes(nq); })
+    .sort((a, b) => b.obr.localeCompare(a.obr));
+  page.innerHTML = `
+  <p class="note">Prospect → <b>Cliente</b> · Empreendimento → <b>Obra</b> · Orçamento ganho → gera um <b>Projeto</b> na obra.</p>
+  <div class="card">
+    <div class="filters">
+      <div class="grow"><label>Buscar</label><input id="q" placeholder="Código, endereço, cliente ou UC" value="${esc(st.q)}"></div>
+      <div><label>Tipo</label><select id="f-tipo">${V.opts(V.TIPOS_OBRA, st.tipo, "Todos")}</select></div>
+      <div><label>Cidade</label><select id="f-cidade">${V.opts(cidades, st.cidade, "Todas")}</select></div>
+      <div><label>Com projeto</label><select id="f-sit">${V.opts(V.SITUACOES, st.sit, "Qualquer situação")}</select></div>
+      <div><label>Arquivadas</label><select id="f-arq">${V.opts([["sim", "Só arquivadas"], ["todos", "Mostrar todas"]], st.arq, "Ocultar")}</select></div>
+      <span class="count muted small">${list.length} de ${base.length}</span>
+    </div>
+    <table><tr><th>Obra</th><th>Endereço</th><th>Cliente</th><th>Tipo</th><th>Projetos</th><th></th></tr>
+    ${list.map(o => { const c = V.client(o.clientId);
+      return `<tr class="click" data-href="local.html?id=${o.id}"><td>${V.L.local(o)}<div class="small muted">era ${o.id}</div></td><td>${esc(o.end)} ${V.arqTag(o)}<div class="small muted">${esc(o.cidade)}</div></td><td>${V.L.cliente(c)}</td><td>${esc(o.tipo)}</td>
+      <td>${o.projetos.filter(V.ativo).map(p => `<div class="small"><a class="code" href="projeto.html?id=${p.code}">${p.code.slice(-6)}</a> ${esc(p.tipo)} ${V.sitTag(p.sit)}</div>`).join("") || `<span class="muted">—</span>`}</td>
+      <td><button class="btn ghost sm" data-edit="${o.id}">Editar</button></td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">Nada encontrado.</td></tr>`}
+    </table></div>`;
+  const qi = page.querySelector("#q");
+  qi.oninput = () => { st.q = qi.value; const pos = qi.selectionStart; render(); const n = page.querySelector("#q"); n.focus(); n.setSelectionRange(pos, pos); };
+  [["f-tipo", "tipo"], ["f-cidade", "cidade"], ["f-sit", "sit"], ["f-arq", "arq"]].forEach(([id, k]) => page.querySelector("#" + id).onchange = ev => { st[k] = ev.target.value; render(); });
+  page.querySelectorAll("[data-edit]").forEach(b => b.onclick = ev => { ev.stopPropagation(); V.localForm(V.local(b.dataset.edit), null, render); });
+  page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = ev => { if (!ev.target.closest("a,button")) location.href = tr.dataset.href; });
+}
+render();
+V.tutorial("obras", [
+  { sel: ".note", title: "Como se organiza", text: "Uma <b>obra</b> é um empreendimento que já teve um orçamento ganho. Não se cria obra à mão: ela nasce quando o orçamento é ganho, e o mesmo cadastro continua em Empreendimentos para novos orçamentos." },
+  { sel: ".filters", title: "Buscar e filtrar", text: "Por tipo, cidade e situação dos projetos. Os filtros se somam. A busca também acha pela unidade consumidora (UC) dos projetos." },
+  { sel: "table", title: "Lista", text: "Clique na linha para abrir a obra: endereço, projetos e histórico. <b>Editar</b> altera o tipo e o endereço." },
+]);
+</script>
+</body>
+</html>

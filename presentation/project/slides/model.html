@@ -1,0 +1,25 @@
+<section id="model" class="light2">
+<p class="eyebrow">MODELO DE DADOS</p>
+<h2>Do primeiro contato à obra entregue</h2>
+<p class="label">PRÉ-VENDA · funil comercial</p>
+<div class="flow">
+<div class="node"><p class="code">PSP-###</p><p class="name">Prospect</p><p class="sub">vira Cliente no 1º projeto ganho</p></div>
+<x-shape class="arrow" kind="arrow-right" style="width:48px; height:24px; background:#101A2B"></x-shape>
+<div class="node"><p class="code">OPO-###</p><p class="name">Oportunidade</p><p class="sub">etapa, temperatura e próximo contato</p></div>
+<x-shape class="arrow" kind="arrow-right" style="width:48px; height:24px; background:#101A2B"></x-shape>
+<div class="node"><p class="code">ORC-###</p><p class="name">Orçamento</p><p class="sub">revisões e opções (Kit 1, 2, 3)</p></div>
+<x-shape class="arrow" kind="arrow-right" style="width:48px; height:24px; background:#101A2B"></x-shape>
+<div class="node node-hi"><p class="code">CTR-###</p><p class="name">Contrato</p><p class="sub">gerado a partir do aceite</p></div>
+</div>
+<p class="label">PÓS-VENDA · estrutura do engenheiro, criada no aceite do orçamento</p>
+<div class="flow">
+<div class="node"><p class="code">CLI-###</p><p class="name">Cliente</p><p class="sub">mesmo registro do Prospect</p></div>
+<x-shape class="arrow" kind="arrow-right" style="width:48px; height:24px; background:#101A2B"></x-shape>
+<div class="node"><p class="code">OBR-###</p><p class="name">Obra</p><p class="sub">um endereço, um cliente; dentro de um Empreendimento (EMP-###), se houver</p></div>
+<x-shape class="arrow" kind="arrow-right" style="width:48px; height:24px; background:#101A2B"></x-shape>
+<div class="node node-hi"><p class="code">OBR-###-PRO-##</p><p class="name">Projeto</p><p class="sub">cada serviço: Solar, Boiler, Piscina…</p></div>
+</div>
+<p class="foot">O orçamento aceito cria Projeto e Contrato em uma única transação</p>
+<p class="pg"></p>
+<aside>Leitura dos níveis: Empreendimento é o lugar opcional (condomínio, loteamento); Obra é o trabalho em um endereço para um cliente; Projeto é cada serviço dentro da Obra. Um orçamento pode gerar mais de um Projeto (por exemplo Solar mais Boiler).</aside>
+</section>

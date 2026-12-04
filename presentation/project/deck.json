@@ -1,0 +1,19 @@
+{
+  "v": 5,
+  "createdOnFiles": { "v": 1, "at": "2026-12-03T15:00:00Z" },
+  "lists": "css",
+  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "title": "CRM Viktra — Proposta de arquitetura",
+  "cover": "cover",
+  "order": ["cover", "why", "model", "changes", "codes", "stack", "safety", "roadmap", "questions"],
+  "sections": {
+    "s1": { "description": "Contexto: o problema que as planilhas mostram", "start": "cover" },
+    "s2": { "description": "Modelo de dados e decisões de desenho", "start": "model" },
+    "s3": { "description": "Base técnica, riscos e plano de execução", "start": "stack" }
+  },
+  "faces": {
+    "space-grotesk": { "family": "Space Grotesk", "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&display=swap" },
+    "inter": { "family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" }
+  },
+  "designSystems": []
+}

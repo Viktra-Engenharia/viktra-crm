@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Empreendimentos · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script src="assets/forms.js"></script>
+<script>
+/* Empreendimentos = todos os locais. Os que já viraram obra continuam aqui, marcados, porque podem receber novos orçamentos. */
+const { esc, money, fold } = V;
+const st = { q: "", tipo: "", cidade: "", sit: "", orc: "", arq: "" };
+const page = V.layout("empreendimentos.html", "Empreendimentos", "Os endereços onde a Viktra pode fazer um serviço. Quando um orçamento de um local é ganho, ele vira <b>obra</b>, mas continua aqui com a marca <b>JÁ É OBRA</b>.", `<button class="btn" id="novo">+ Novo empreendimento</button>`);
+document.getElementById("novo").onclick = () => V.localForm(null, null, o => { location.href = "local.html?id=" + o.id; });
+function render() {
+  const db = V.db; const nq = fold(st.q);
+  const base = db.locais.filter(o => st.arq === "sim" ? o.arq : st.arq === "todos" ? true : !o.arq);
+  const cidades = [...new Set(db.locais.map(o => o.cidade))].sort();
+  const list = base.filter(o => !st.tipo || o.tipo === st.tipo).filter(o => !st.cidade || o.cidade === st.cidade)
+    .filter(o => !st.sit || (st.sit === "obra") === !!o.obr)
+    .filter(o => { if (!st.orc) return true; const n = V.openDeals().filter(d => d.local === o.id).length; return st.orc === "com" ? n > 0 : n === 0; })
+    .filter(o => { if (!st.q) return true; const c = V.client(o.clientId); return fold(`${o.id} ${o.obr || ""} ${o.end} ${o.cidade} ${c.nome} ${V.code(c)}`).includes(nq); })
+    .sort((a, b) => b.id.localeCompare(a.id));
+  page.innerHTML = `<div class="card">
+    <div class="filters">
+      <div class="grow"><label>Buscar</label><input id="q" placeholder="Código, endereço ou prospect/cliente" value="${esc(st.q)}"></div>
+      <div><label>Situação</label><select id="f-sit">${V.opts([["emp", "Ainda sem serviço fechado"], ["obra", "Já é obra"]], st.sit, "Todos")}</select></div>
+      <div><label>Orçamento aberto</label><select id="f-orc">${V.opts([["com", "Com"], ["sem", "Sem"]], st.orc, "Tanto faz")}</select></div>
+      <div><label>Tipo</label><select id="f-tipo">${V.opts(V.TIPOS_OBRA, st.tipo, "Todos")}</select></div>
+      <div><label>Cidade</label><select id="f-cidade">${V.opts(cidades, st.cidade, "Todas")}</select></div>
+      <div><label>Arquivados</label><select id="f-arq">${V.opts([["sim", "Só arquivados"], ["todos", "Mostrar todos"]], st.arq, "Ocultar")}</select></div>
+      <span class="count muted small">${list.length} de ${base.length}</span>
+    </div>
+    <table><tr><th>Código</th><th>Endereço</th><th>Prospect / cliente</th><th>Tipo</th><th>Orçamentos abertos</th><th>Projetos</th><th></th></tr>
+    ${list.map(o => { const c = V.client(o.clientId); const ds = V.openDeals().filter(d => d.local === o.id); const ps = o.projetos.filter(V.ativo);
+      return `<tr class="click" data-href="local.html?id=${o.id}"><td><span class="code">${o.id}</span>${o.obr ? `<div class="small muted">${o.obr}</div>` : ""}</td><td>${esc(o.end)} ${V.obraTag(o)} ${V.arqTag(o)}<div class="small muted">${esc(o.cidade)}</div></td><td>${V.L.cliente(c)} ${V.clientTag(c)}</td><td>${esc(o.tipo)}</td>
+      <td>${ds.length ? `${ds.length} · ${money(ds.reduce((t, d) => t + d.valor, 0))}` : `<span class="muted">—</span>`}</td><td>${ps.length || `<span class="muted">—</span>`}</td><td><button class="btn ghost sm" data-edit="${o.id}">Editar</button></td></tr>`; }).join("") || `<tr><td colspan="7" class="empty">Nada encontrado.</td></tr>`}
+    </table></div>`;
+  const qi = page.querySelector("#q");
+  qi.oninput = () => { st.q = qi.value; const pos = qi.selectionStart; render(); const n = page.querySelector("#q"); n.focus(); n.setSelectionRange(pos, pos); };
+  [["f-sit", "sit"], ["f-orc", "orc"], ["f-tipo", "tipo"], ["f-cidade", "cidade"], ["f-arq", "arq"]].forEach(([id, k]) => page.querySelector("#" + id).onchange = ev => { st[k] = ev.target.value; render(); });
+  page.querySelectorAll("[data-edit]").forEach(b => b.onclick = ev => { ev.stopPropagation(); V.localForm(V.local(b.dataset.edit), null, render); });
+  page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = ev => { if (!ev.target.closest("a,button")) location.href = tr.dataset.href; });
+}
+render();
+V.tutorial("empreendimentos", [
+  { title: "Empreendimentos", text: "Um empreendimento é um <b>local</b> (endereço) de um prospect ou cliente onde a Viktra pode fazer um serviço. Ele é para os locais o que o prospect é para as pessoas." },
+  { sel: ".filters", title: "Buscar e filtrar", text: "Os filtros se somam. <b>Situação</b> separa os que ainda não fecharam nada dos que <b>já são obra</b>." },
+  { sel: "table", title: "Já é obra", text: "Quando um orçamento é ganho, o local vira <b>obra</b> (ganha o código OBR) e passa a aparecer também no pós-venda. Aqui ele continua, com a marca <b>JÁ É OBRA</b>, pronto para novos orçamentos." },
+  { sel: "#novo", title: "Novo empreendimento", text: "Cadastre um endereço novo de um prospect ou cliente. Também dá para criar direto no formulário do orçamento." },
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Local · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script src="assets/forms.js"></script>
+<script>
+/* Página única do local: o mesmo cadastro é "empreendimento" (EMP) antes do primeiro orçamento ganho e "obra" (OBR) depois. */
+const { esc, money, fmtDate, rel } = V;
+V.load();
+const o = V.local(V.qs("id")) || V.db.locais[0];
+const c = V.client(o.clientId);
+let tab = V.qs("tab") || (o.obr ? "projetos" : "orc");
+const active = V.lastArea() === "posvenda" && o.obr ? "obras.html" : "empreendimentos.html";
+const titulo = () => `${V.lcode(o)} · ${o.end}`;
+const page = V.layout(active, titulo(), "", `<button class="btn ghost" id="ed">Editar</button> <button class="btn sec" id="nd">+ Orçamento</button> <button class="btn" id="np">+ Projeto</button> <button class="btn ghost" id="arq"></button>`);
+document.getElementById("ed").onclick = () => V.localForm(o, null, () => { document.querySelector("h1").textContent = titulo(); render(); });
+document.getElementById("nd").onclick = () => V.dealForm(c.id, null, d => { location.href = "orcamento.html?id=" + d.id; }, { local: o.id });
+document.getElementById("np").onclick = () => V.projetoForm(null, o, p => { location.href = "projeto.html?id=" + p.code; });
+document.getElementById("arq").onclick = () => o.arq ? V.desarquivar(o, o.id, render) : V.arquivar(o, o.id, `o local ${V.lcode(o)}`, render);
+
+function render() {
+  document.getElementById("arq").textContent = o.arq ? "Desarquivar" : "Arquivar";
+  document.getElementById("np").classList.toggle("hidden", !o.obr);
+  const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
+  const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.end + ", " + o.cidade)}`;
+  const deals = V.db.deals.filter(d => d.local === o.id);
+  const abertos = deals.filter(d => d.status === "aberta" && V.ativo(d));
+  const projs = o.projetos.filter(V.ativo);
+  const ev = [];
+  deals.forEach(d => { ev.push({ at: d.criado, html: `${V.L.orc(d)} · orçamento criado: ${esc(d.titulo)}` }); if (d.fechado) ev.push({ at: d.fechado, html: `${V.L.orc(d)} · orçamento <b>${d.status === "ganha" ? "ganho" : d.status === "perdida" ? "perdido" : "congelado"}</b>${d.projeto ? ` · gerou ${V.L.proj({ code: d.projeto })}` : ""}` }); });
+  if (o.virouObra) ev.push({ at: o.virouObra, html: `<b>${esc(o.id)} virou a obra ${esc(o.obr)}</b>` });
+  projs.forEach(p => {
+    p.etapas.filter(x => x.ok && x.em).forEach(x => ev.push({ at: x.em, html: `${V.L.proj(p)} · etapa <b>${esc(x.nome)}</b> feita${x.por ? ` por ${esc(x.por)}` : ""}` }));
+    if (p.concluido) ev.push({ at: p.concluido, html: `${V.L.proj(p)} · <b>serviço concluído</b>` });
+  });
+  ev.push({ at: o.desde, html: `Local cadastrado como empreendimento ${esc(o.id)}` });
+  ev.sort((a, b) => b.at.localeCompare(a.at));
+  const tabs = (o.obr ? [["projetos", `Projetos (${projs.length})`]] : []).concat([["orc", `Orçamentos (${deals.length})`], ["linha", "Linha do tempo"], ["hist", "Alterações"]]);
+  page.innerHTML = `${V.arqBanner(o)}
+  <div class="card" id="l-info">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <span class="code" style="font-size:1.3rem">${esc(o.id)}</span>${o.obr ? `<span class="muted">→</span><span class="code" style="font-size:1.3rem">${esc(o.obr)}</span> ${V.obraTag(o)}` : `<span class="tag navy">Empreendimento · ainda sem serviço fechado</span>`}
+      ${abertos.length ? `<span class="small">${abertos.length} orçamento(s) em andamento · <b>${money(abertos.reduce((t, d) => t + d.valor, 0))}</b></span>` : ""}</div>
+    <div class="kv">
+      ${f("Prospect / cliente", `${V.L.cliente(c)} <span class="code">${esc(V.code(c))}</span> ${V.clientTag(c)}`)}${f("Telefone", esc(c.tel))}
+      ${f("Endereço", `${esc(o.end)}<div><a href="${mapa}" target="_blank" rel="noopener" class="small">Abrir no mapa ↗</a></div>`)}${f("Cidade", esc(o.cidade))}
+      ${f("Tipo", esc(o.tipo))}${f("Cadastrado em", fmtDate(o.desde))}${f("Virou obra em", o.virouObra ? fmtDate(o.virouObra) : "")}
+    </div>
+    <p class="note">O local guarda só o tipo e o endereço. Unidade consumidora, padrão de entrada, telhado, contato no local, fotos e documentos ficam em cada <b>projeto</b>.</p>
+  </div>
+  <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
+  ${tab === "projetos" ? `<div class="card"><table><tr><th>Projeto</th><th>Serviço</th><th>Situação</th><th>Etapas</th><th>Data</th><th>Resp.</th><th class="right">Valor</th></tr>
+    ${projs.map(p => `<tr class="click" data-href="projeto.html?id=${p.code}"><td>${V.L.proj(p)}${p.orc ? `<div class="small muted">gerado pelo <a href="orcamento.html?id=${p.orc}">${p.orc}</a></div>` : ""}</td><td>${esc(p.setor)}<div class="small muted">${esc(p.tipo)}</div></td><td>${V.sitTag(p.sit)}</td><td>${V.progress(p)}</td>
+      <td class="small">${p.concluido ? "concluído " + fmtDate(p.concluido) : p.agendado ? "agendado " + fmtDate(p.agendado) : p.contrato ? "contrato " + fmtDate(p.contrato) : "criado " + fmtDate(p.criado)}</td><td>${esc(p.resp)}</td><td class="right">${money(p.valor)}</td></tr>`).join("") || `<tr><td colspan="7" class="empty">Nenhum projeto.</td></tr>`}</table></div>`
+  : tab === "orc" ? `<div class="card"><table><tr><th>Orçamento</th><th>Título</th><th>Etapa</th><th>Status</th><th class="right">Valor</th></tr>
+    ${deals.map(d => `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)} ${V.arqTag(d)}</td><td>${esc(d.titulo)}</td><td>${esc(d.stage)}</td><td>${V.statusTag(d.status)}${d.projeto ? `<div class="small">gerou <a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a></div>` : ""}</td><td class="right">${money(d.valor)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">Nenhum orçamento ligado a este local. Use “+ Orçamento”.</td></tr>`}</table></div>`
+  : tab === "linha" ? `<div class="card"><div class="tl">${ev.map(x => `<div class="it"><div class="when">${fmtDate(x.at)} · ${rel(x.at)}</div>${x.html}</div>`).join("")}</div></div>`
+  : V.histHtml([o.id, o.obr].concat(o.projetos.map(p => p.code)).filter(Boolean))}`;
+  page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+  page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = ev2 => { if (!ev2.target.closest("a")) location.href = tr.dataset.href; });
+}
+render();
+V.tutorial("local", [
+  { title: "Página do local", text: "Um endereço de um prospect ou cliente. Nasce como <b>empreendimento</b> (EMP) e, quando o primeiro orçamento dele é ganho, vira <b>obra</b> (ganha o código OBR). É sempre o mesmo cadastro." },
+  { sel: "#l-info", title: "Informações", text: "Os códigos (EMP → OBR), quem é o dono, o tipo e o endereço com link para o mapa. Os dados técnicos ficam em cada projeto." },
+  { sel: "#nd", title: "Novo orçamento", text: "Uma nova venda para este mesmo endereço, mesmo que ele já seja obra (por exemplo, boiler depois do solar)." },
+  { sel: ".tabs", title: "Abas", text: "<b>Projetos</b> (só nas obras), <b>Orçamentos</b> ligados a este local, a <b>linha do tempo</b> e as <b>alterações</b>." },
+  { sel: "#arq", title: "Arquivar", text: "Tira o local das listas sem apagar nada." },
+]);
+</script>
+</body>
+</html>

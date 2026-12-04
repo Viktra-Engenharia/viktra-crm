@@ -1,0 +1,26 @@
+<section id="stack" class="light">
+<p class="eyebrow">BASE TÉCNICA</p>
+<h2>Estender o app de contratos que já existe</h2>
+<div class="row" style="gap:48px; align-items:flex-start">
+<div style="flex:1; display:flex; flex-direction:column; gap:24px">
+<div class="card" style="gap:6px"><p class="label">BACKEND</p><p style="font-weight:600">FastAPI + SQLModel</p></div>
+<div class="card" style="gap:6px"><p class="label">BANCO</p><p style="font-weight:600">SQLite em modo WAL, com Alembic</p></div>
+<div class="card" style="gap:6px"><p class="label">FRONTEND</p><p style="font-weight:600">React 19 + Vite + TypeScript</p></div>
+<div class="card" style="gap:6px"><p class="label">CONTRATOS</p><p style="font-weight:600">docxtpl + num2words; PDF via Word</p></div>
+</div>
+<div class="card-d" style="flex:1; gap:20px">
+<p class="label">FASE 0 · FUNDAÇÃO</p>
+<ol style="color:#F5F3EC; font-size:28px; display:flex; flex-direction:column; gap:12px">
+<li>git e repositório remoto</li>
+<li>Alembic no lugar do add_missing_columns</li>
+<li>Alocador de códigos transacional</li>
+<li>WAL, busy_timeout e foreign_keys ligados</li>
+<li>Seletor “Quem é você?” e auditoria</li>
+<li>Backup fora da máquina e teste de restauração</li>
+</ol>
+</div>
+</div>
+<p class="foot">Sem Docker e sem PostgreSQL: o app já roda no PC do escritório</p>
+<p class="pg"></p>
+<aside>Decisão: não reescrever. O Contract Builder já tem o motor de contratos (docxtpl, valores por extenso), o deploy na rede local e o backup diário. A migração caseira só adiciona colunas, por isso entra o Alembic antes de crescer o esquema em cerca de doze tabelas. Contratos antigos não serão migrados.</aside>
+</section>

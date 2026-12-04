@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leads · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script>
+const { esc, money, fmtDate, rel, daysFromToday, fold, digits } = V;
+const ABAS = [["leads", "Leads"], ["congelados", "Congelados"], ["perdidos", "Perdidos"]];
+const st = { aba: ABAS.some(a => a[0] === V.qs("aba")) ? V.qs("aba") : "leads", q: "", resp: "", origem: "", interesse: "", contato: "", quando: "", perda: "", setor: "", arq: "" };
+const page = V.layout("leads.html", "Leads",
+  "<b>Leads</b>: contatos que ainda não viraram prospect (saem daqui quando viram). <b>Congelados</b> e <b>Perdidos</b>: prospects para retomar no futuro.",
+  `<button class="btn" id="novo">+ Novo lead</button>`);
+document.getElementById("novo").onclick = () => V.leadForm(null, () => { st.aba = "leads"; render(); });
+
+const dueTag = s => { if (!s) return `<span class="tag media">sem data</span>`; const n = daysFromToday(s); return n < 0 ? `<span class="tag alta">Atrasado ${-n}d</span>` : n === 0 ? `<span class="tag media">Hoje</span>` : `<span class="tag cold">${rel(s)}</span>`; };
+const quandoOk = d => !st.quando || (st.quando === "agora" ? d && daysFromToday(d) <= 0 : st.quando === "30" ? d && daysFromToday(d) <= 30 : !d);
+const busca = (txt, tel) => !st.q || fold(txt).includes(fold(st.q)) || (digits(st.q).length >= 3 && digits(tel).includes(digits(st.q)));
+
+function abaLeads() {
+  const base = V.db.leads.filter(l => st.arq === "sim" ? l.arq : st.arq === "todos" ? true : !l.arq);
+  const list = base.filter(l => !st.resp || l.resp === st.resp).filter(l => !st.origem || l.origem === st.origem)
+    .filter(l => !st.interesse || (st.interesse === "-" ? !l.interesse : l.interesse === st.interesse))
+    .filter(l => !st.contato || (st.contato === "agora" ? !l.prox || daysFromToday(l.prox) <= 0 : st.contato === "sem" ? !l.prox : l.prox && daysFromToday(l.prox) > 0))
+    .filter(l => busca(`${l.id} ${l.nome} ${l.cidade} ${l.nota}`, l.tel))
+    .sort((a, b) => (a.prox || "0000").localeCompare(b.prox || "0000"));
+  return { base, list, html: `
+    <div class="filters">
+      <div class="grow"><label>Buscar</label><input id="q" placeholder="Nome, código, telefone ou observação" value="${esc(st.q)}"></div>
+      <div><label>Próximo contato</label><select id="f-contato">${V.opts([["agora", "Atrasado, hoje ou sem data"], ["futuro", "Mais para frente"], ["sem", "Sem data"]], st.contato, "Qualquer")}</select></div>
+      <div><label>Origem</label><select id="f-origem">${V.opts(V.ORIGENS, st.origem, "Todas")}</select></div>
+      <div><label>Interesse</label><select id="f-interesse">${V.opts(Object.keys(V.SETORES).concat([["-", "Ainda não sabe"]]), st.interesse, "Todos")}</select></div>
+      <div><label>Responsável</label><select id="f-resp">${V.opts(V.TEAM, st.resp, "Todos")}</select></div>
+      <div><label>Arquivados</label><select id="f-arq">${V.opts([["sim", "Só arquivados"], ["todos", "Mostrar todos"]], st.arq, "Ocultar")}</select></div>
+      <span class="count muted small">${list.length} de ${base.length}</span>
+    </div>
+    <table><tr><th>Lead</th><th>Nome</th><th>Interesse</th><th>Origem</th><th>Próximo contato</th><th>Último contato</th><th>Resp.</th><th style="width:250px"></th></tr>
+    ${list.map(l => { const u = l.contatos[l.contatos.length - 1];
+      return `<tr><td><span class="code">${esc(l.id)}</span> ${V.arqTag(l)}<div class="small muted">entrou ${rel(l.criado)}</div></td>
+      <td><a href="#" data-ed="${l.id}">${esc(l.nome)}</a><div class="small muted">${esc(l.tel)} · ${esc(l.cidade)}</div>${l.nota ? `<div class="small muted">${esc(l.nota)}</div>` : ""}</td>
+      <td>${esc(l.interesse || "—")}</td><td>${esc(l.origem)}</td><td>${dueTag(l.prox)}${l.prox ? `<div class="small muted">${fmtDate(l.prox)}</div>` : ""}</td>
+      <td class="small">${u ? `${esc(u.kind)} · ${rel(u.at)}<div class="muted">${esc(u.text)}</div>` : `<span class="muted">nenhum</span>`}</td><td>${esc(l.resp)}</td>
+      <td style="min-width:230px">${l.arq ? `<button class="btn ghost sm" data-desarq="${l.id}">Desarquivar</button>` : `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-cv="${l.id}">Virar prospect</button><button class="btn sec sm" data-orc="${l.id}">+ Orçamento</button></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn ghost sm" data-ct="${l.id}">Registrar contato</button><button class="btn ghost sm" data-arq="${l.id}">Arquivar</button></div>`}</td></tr>`; }).join("") || `<tr><td colspan="8" class="empty">Nenhum lead com esses filtros.</td></tr>`}
+    </table>
+    <p class="note">Quando o lead vira prospect, ele <b>sai desta lista</b>: os dados e os contatos passam para o cadastro do prospect (PSP), que mostra "veio do LEAD-…". Criar um orçamento também faz a conversão, porque orçamento só existe para prospect.</p>` };
+}
+
+function abaProspects(kind) {
+  const base = V.db.clients.filter(c => V.ativo(c)).map(c => ({ c, p: V.pausa(c) })).filter(x => x.p && x.p.kind === kind);
+  const list = base.filter(({ c }) => !st.resp || c.resp === st.resp)
+    .filter(({ p }) => !st.setor || p.deals.some(d => d.setor === st.setor))
+    .filter(({ p }) => !st.perda || p.deals.some(d => d.status === "perdida" && d.motivo === st.perda))
+    .filter(({ p }) => quandoOk(p.retomar))
+    .filter(({ c, p }) => busca(`${c.nome} ${c.psp} ${c.cli || ""} ${p.deals.map(d => `${d.id} ${d.titulo} ${d.motivo || ""} ${d.motivoTxt || ""}`).join(" ")}`, c.tel))
+    .sort((a, b) => (a.p.retomar || "9999").localeCompare(b.p.retomar || "9999"));
+  const perd = kind === "perdido";
+  return { base, list, html: `
+    <div class="filters">
+      <div class="grow"><label>Buscar</label><input id="q" placeholder="Prospect, código, orçamento ou motivo" value="${esc(st.q)}"></div>
+      <div><label>Retomar</label><select id="f-quando">${V.opts([["agora", "Já está na hora"], ["30", "Nos próximos 30 dias"], ["sem", "Sem data"]], st.quando, "Qualquer data")}</select></div>
+      ${perd ? `<div><label>Classificação da perda</label><select id="f-perda">${V.opts(V.PERDAS, st.perda, "Todas")}</select></div>` : ""}
+      <div><label>Setor</label><select id="f-setor">${V.opts(Object.keys(V.SETORES), st.setor, "Todos")}</select></div>
+      <div><label>Responsável</label><select id="f-resp">${V.opts(V.TEAM, st.resp, "Todos")}</select></div>
+      <span class="count muted small">${list.length} de ${base.length}</span>
+    </div>
+    <table><tr><th>Prospect</th><th>${perd ? "Orçamentos perdidos" : "Orçamentos congelados"}</th><th>Retomar</th><th>Resp.</th></tr>
+    ${list.map(({ c, p }) => { const hora = p.retomar && daysFromToday(p.retomar) <= 0;
+      const abertos = V.openDeals().filter(d => d.clientId === c.id).length;
+      return `<tr class="click" data-href="cliente.html?id=${c.id}"><td>${V.L.cliente(c)} ${V.clientTag(c)}<div class="small"><span class="code">${esc(c.psp)}</span>${c.cli ? ` → <span class="code">${esc(c.cli)}</span>` : ""} · ${esc(c.tel)}</div>${abertos ? `<div class="small muted">também tem ${abertos} orçamento(s) em andamento</div>` : ""}</td>
+      <td class="small">${p.deals.map(d => `<div style="margin-bottom:4px">${V.L.orc(d)} ${esc(d.titulo)} · ${money(d.valor)}<br><span class="muted">${perd ? `<b>${esc(d.motivo || "—")}</b>${d.motivoTxt ? " · " + esc(d.motivoTxt) : ""}` : esc(d.motivo || "")}${d.retomar ? ` · retomar ${fmtDate(d.retomar)}` : ""}</span> <button class="btn ghost sm" data-reo="${d.id}">Reabrir</button></div>`).join("")}</td>
+      <td class="small">${p.retomar ? `${hora ? `<span class="tag media">na hora</span> ` : ""}${fmtDate(p.retomar)}<br><span class="muted">${rel(p.retomar)}</span>` : `<span class="muted">sem data</span>`}</td><td>${esc(c.resp)}</td></tr>`; }).join("") || `<tr><td colspan="4" class="empty">Nenhum prospect ${kind}.</td></tr>`}
+    </table>
+    <p class="note">${perd ? "Aqui ficam os <b>prospects</b> cujos orçamentos foram <b>todos perdidos</b>. Cada perda tem uma classificação (preço, concorrente, desistência…)." : "Aqui ficam os <b>prospects</b> que têm pelo menos um orçamento <b>congelado</b>, com a data para retomar."} <b>Reabrir</b> volta o orçamento para o quadro; com isso o prospect sai desta aba.</p>` };
+}
+
+function render() {
+  const nL = V.db.leads.filter(V.ativo).length;
+  const nC = V.db.clients.filter(c => V.ativo(c) && (V.pausa(c) || {}).kind === "congelado").length;
+  const nP = V.db.clients.filter(c => V.ativo(c) && (V.pausa(c) || {}).kind === "perdido").length;
+  const n = { leads: nL, congelados: nC, perdidos: nP };
+  const r = st.aba === "leads" ? abaLeads() : abaProspects(st.aba === "perdidos" ? "perdido" : "congelado");
+  page.innerHTML = `<div class="card">
+    <div style="margin-bottom:12px"><div class="seg" id="abas">${ABAS.map(([k, l]) => `<button data-aba="${k}" class="${k === st.aba ? "on" : ""}">${l} (${n[k]})</button>`).join("")}</div></div>
+    ${r.html}</div>`;
+  page.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => { st.aba = b.dataset.aba; st.quando = st.perda = st.setor = ""; history.replaceState(null, "", "?aba=" + st.aba); render(); });
+  const qi = page.querySelector("#q");
+  qi.oninput = () => { st.q = qi.value; const pos = qi.selectionStart; render(); const nn = page.querySelector("#q"); nn.focus(); nn.setSelectionRange(pos, pos); };
+  [["f-contato", "contato"], ["f-origem", "origem"], ["f-interesse", "interesse"], ["f-resp", "resp"], ["f-arq", "arq"], ["f-quando", "quando"], ["f-perda", "perda"], ["f-setor", "setor"]]
+    .forEach(([id, k]) => { const el = page.querySelector("#" + id); if (el) el.onchange = e => { st[k] = e.target.value; render(); }; });
+  const L = id => V.lead(id);
+  page.querySelectorAll("[data-ed]").forEach(a => a.onclick = e => { e.preventDefault(); V.leadForm(L(a.dataset.ed), render); });
+  page.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => V.leadContact(L(b.dataset.ct), render));
+  page.querySelectorAll("[data-cv]").forEach(b => b.onclick = () => V.converterLead(L(b.dataset.cv), (c, orc) => orc ? render() : (location.href = "cliente.html?id=" + c.id), false));
+  page.querySelectorAll("[data-orc]").forEach(b => b.onclick = () => V.converterLead(L(b.dataset.orc), (c, orc) => orc ? render() : (location.href = "cliente.html?id=" + c.id), true));
+  page.querySelectorAll("[data-arq]").forEach(b => b.onclick = () => { const l = L(b.dataset.arq); V.arquivar(l, l.id, `o lead ${l.nome}`, render); });
+  page.querySelectorAll("[data-desarq]").forEach(b => b.onclick = () => { const l = L(b.dataset.desarq); V.desarquivar(l, l.id, render); });
+  page.querySelectorAll("[data-reo]").forEach(b => b.onclick = e => { e.stopPropagation(); V.reopenDeal(V.deal(b.dataset.reo), render); });
+  page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a,button")) location.href = tr.dataset.href; });
+}
+render();
+const aba = k => () => { if (st.aba !== k) { st.aba = k; render(); } };
+V.tutorial("leads-v5", [
+  { title: "Leads", text: "O caminho é <b>Lead → Prospect → Cliente</b>. O lead é um contato ainda não qualificado. Quando vira prospect, <b>sai desta lista</b> e fica só o prospect (diferente do prospect que vira cliente, que continua em Prospects)." },
+  { sel: "#abas", before: aba("leads"), title: "Três abas", text: "<b>Leads</b>: contatos novos. <b>Congelados</b>: prospects com algum orçamento congelado. <b>Perdidos</b>: prospects que perderam todos os orçamentos. As duas últimas guardam <b>prospects</b>, não orçamentos." },
+  { sel: "#novo", title: "Novo lead", text: "Basta o nome e um jeito de falar com a pessoa. O sistema avisa se o telefone ou o nome já existe como lead, prospect ou cliente." },
+  { sel: "[data-cv]", before: aba("leads"), title: "Virar prospect", text: "Quando o contato tem um serviço para orçar, clique em <b>Virar prospect</b>. <b>+ Orçamento</b> faz a mesma conversão e já abre o primeiro orçamento." },
+  { sel: "#abas", before: aba("perdidos"), title: "Congelados e perdidos", text: "Mostram quando retomar e, nos perdidos, a classificação de cada perda. <b>Reabrir</b> devolve o orçamento ao quadro." },
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hoje · Comercial · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script>
+const { esc, rel, daysFromToday } = V;
+const page = V.layout("hoje.html", "Hoje", "Leads, contatos de venda e tarefas atrasados ou para hoje.", V.scopeHtml() + ` <button class="btn sec sm" id="nt">+ Tarefa</button>`);
+const mine = V.bindScope(render);
+document.getElementById("nt").onclick = () => V.taskForm(null, render);
+const dueTag = s => { const n = daysFromToday(s); return n < 0 ? `<span class="tag alta">Atrasado ${-n}d</span>` : n === 0 ? `<span class="tag media">Hoje</span>` : `<span class="tag cold">${rel(s)}</span>`; };
+function render() {
+  const db = V.db;
+  const contatos = V.openDeals().filter(d => d.prox && daysFromToday(d.prox) <= 0 && mine(d.resp)).sort((a, b) => a.prox.localeCompare(b.prox));
+  const tarefas = V.areaTasks("comercial").filter(t => mine(t.resp) && daysFromToday(t.due) <= 7).sort((a, b) => a.due.localeCompare(b.due));
+  const reunioes = db.meetings.filter(m => V.ativo(m) && m.area === "comercial" && daysFromToday(m.at) === 0);
+  const leads = db.leads.filter(l => V.ativo(l) && mine(l.resp) && (!l.prox || daysFromToday(l.prox) <= 0)).sort((a, b) => (a.prox || "0000").localeCompare(b.prox || "0000"));
+  page.innerHTML = `
+  <div class="grid g2">
+    <div>
+    <div class="card" id="h-leads"><h2>Leads para contatar <span class="tag navy">${leads.length}</span></h2>
+      ${leads.map(l => `<div class="row"><div class="t">${l.prox ? (daysFromToday(l.prox) < 0 ? `<span class="tag alta">Atrasado ${-daysFromToday(l.prox)}d</span>` : `<span class="tag media">Hoje</span>`) : `<span class="tag media">novo, sem data</span>`} <a href="leads.html">${esc(l.nome)}</a> <span class="code">${esc(l.id)}</span>
+        <div class="small muted">${esc(l.interesse || "interesse a descobrir")} · ${esc(l.origem)} · ${esc(l.resp)}</div><div class="small">📞 ${esc(l.tel)}</div></div>
+        <span style="white-space:nowrap"><button class="btn ghost sm" data-lc="${l.id}">Registrar contato</button> <button class="btn sm" data-lv="${l.id}">Virar prospect</button></span></div>`).join("") || `<p class="empty">Nenhum lead esperando contato.</p>`}
+    </div>
+    <div class="card" id="h-contatos" style="margin-top:16px"><h2>Contatos de orçamentos <span class="tag navy">${contatos.length}</span></h2>
+      ${contatos.map(d => { const c = V.client(d.clientId); return `<div class="row"><div class="t">${dueTag(d.prox)} <a href="orcamento.html?id=${d.id}">${esc(c.nome)}</a> <span class="code">${d.id}</span> ${V.clientTag(c)}
+        <div class="small muted">${esc(d.titulo)} · ${esc(d.stage)} · ${d.temp} · prior. ${esc((d.prio || "").toLowerCase())} · ${esc(d.resp)}</div><div class="small">📞 ${esc(c.tel)}</div></div>
+        <button class="btn sm" data-d="${d.id}">Registrar contato</button></div>`; }).join("") || `<p class="empty">Nenhum contato pendente. Bom trabalho!</p>`}
+    </div>
+    </div>
+    <div>
+      <div class="card" id="h-tarefas"><h2>Tarefas de venda (até 7 dias)</h2>
+        ${V.taskRows(tarefas) || `<p class="empty">Sem tarefas.</p>`}
+        <p class="small muted">Itens de ação das reuniões comerciais entram aqui automaticamente.</p>
+      </div>
+      <div class="card" style="margin-top:16px"><h2>Reuniões de hoje</h2>
+        ${reunioes.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=reunioes">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)} · ${V.fmtDateTime(m.at)}</div></div></div>`).join("") || `<p class="empty">Nenhuma reunião comercial hoje.</p>`}
+      </div>
+    </div>
+  </div>`;
+  page.querySelectorAll("[data-d]").forEach(b => b.onclick = () => V.logContact(V.deal(b.dataset.d), render));
+  page.querySelectorAll("[data-lc]").forEach(b => b.onclick = () => V.leadContact(V.lead(b.dataset.lc), render));
+  page.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => V.converterLead(V.lead(b.dataset.lv), (c, orc) => orc ? render() : (location.href = "cliente.html?id=" + c.id), false));
+  V.bindTaskRows(page, tarefas, render);
+}
+render();
+V.tutorial("hoje-comercial-v5", [
+  { title: "Hoje — Comercial", text: "A lista de trabalho de vendas do dia. O Pós-venda tem a sua própria tela Hoje." },
+  { sel: "#h-leads", title: "Leads para contatar", text: "Leads novos (sem data) ou com contato atrasado ou para hoje. Depois de falar, registre o contato ou, se houver serviço para orçar, clique em <b>Virar prospect</b>." },
+  { sel: "#h-contatos", title: "Contatos de orçamentos", text: "Orçamentos com próximo contato <b>atrasado</b> ou <b>para hoje</b>, com o telefone à mão. Clique no nome para abrir o orçamento." },
+  { sel: "[data-d]", title: "Registrar contato", text: "Depois de falar com o cliente, registre o que foi conversado e a <b>data do próximo contato</b>. O item sai da lista e volta na data marcada." },
+  { sel: "#h-tarefas", title: "Tarefas", text: "Tarefas de venda e itens de ação das reuniões comerciais. Marque quando terminar; <b>arquivar</b> tira da lista sem apagar." },
+  { sel: "#nt", title: "Nova tarefa", text: "Crie um lembrete avulso para você ou para outra pessoa." },
+]);
+</script>
+</body>
+</html>

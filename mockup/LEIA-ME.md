@@ -1,0 +1,59 @@
+# Viktra CRM: protótipo de telas
+
+Este é um **protótipo** para mostrar à equipe como o CRM vai funcionar e colher opiniões antes de construir o sistema de verdade.
+
+## Como abrir
+
+1. Abra a pasta `mockup`.
+2. Dê dois cliques em `index.html`. Ele abre no Chrome ou no Edge.
+3. Escolha seu nome em **"Quem é você?"** (menu à esquerda). Contatos, reuniões e alterações saem com esse nome.
+
+Na primeira vez que você abre cada tela, um **tutorial** mostra passo a passo como usá-la. Para ver de novo, clique em **"? Como usar esta tela"**. O botão **Modo escuro / Modo claro** troca o tema.
+
+Não precisa de internet nem de instalar nada.
+
+O significado de cada palavra (lead, prospect, cliente, empreendimento, obra, orçamento, projeto…) está em [GLOSSARIO.md](GLOSSARIO.md).
+
+## Importante
+
+- **Todos os dados são fictícios.** Nomes como "Maria Exemplo da Silva" são inventados. Não digite dados reais de clientes aqui.
+- **O que você altera fica só no seu navegador, neste computador.** Outra pessoa, em outro computador, vê os dados de exemplo originais.
+- Para voltar ao início, clique em **"Restaurar dados de exemplo"** (faixa laranja no topo).
+
+## As duas áreas
+
+No topo do menu há dois botões: **Comercial** e **Pós-venda**. Os dados são os mesmos; muda o que cada área vê.
+
+| Comercial | Pós-venda |
+|---|---|
+| **Painel**: orçamentos, prontos para fechar, **meta do mês**, funil, leads para retomar | **Painel**: clientes, serviços concluídos (semana / mês / ano), agenda, projetos parados |
+| **Hoje**: contatos de venda e tarefas | **Hoje**: contratos para assinar, projetos para agendar, instalações da semana, tarefas |
+| **Prospects**: pessoas qualificadas (quem já fechou aparece como **JÁ É CLIENTE**) | **Clientes**: quem já fechou (CLI) |
+| **Orçamentos**: quadro por etapa, com versões, prioridade e filtros | **Projetos**: cada serviço vendido, do contrato à conclusão |
+| **Leads**: contatos novos (LEAD) e, em abas, prospects congelados e perdidos | **Obras**: locais com serviço fechado (OBR) |
+| **Empreendimentos**: todos os locais (quem já fechou aparece como **JÁ É OBRA**) | |
+
+## O que dá para experimentar
+
+- **Lead → Prospect**: em **Leads**, clique em **Virar prospect** (ou **+ Orçamento**) num lead. Ele some da lista e nasce um prospect (PSP) com os mesmos dados e contatos, marcado "veio do LEAD-…".
+- **Ganhar um orçamento** (por exemplo, o `ORC-201` do Carlos). O sistema pede a versão aprovada e o local, e então:
+  - gera o projeto;
+  - transforma o empreendimento em obra e o prospect em cliente.
+
+  Depois, veja que o Carlos continua em Prospects com a marca **JÁ É CLIENTE**, e que o outro orçamento dele (boiler) mostra o aviso "não é o primeiro contato".
+- **Contrato e agendamento**: no **Hoje** do pós-venda, clique em **Contrato assinado** e depois em **Agendar**.
+- **Versões do orçamento**: na página do orçamento, use **+ Versão** para registrar uma nova proposta com preço.
+- **Perder ou congelar**: perder pede a **classificação da perda**. Um prospect com orçamento congelado aparece em **Leads → Congelados**; um prospect com todos os orçamentos perdidos, em **Leads → Perdidos**.
+- **Metas**: no painel comercial, **Editar metas** muda a meta do mês da empresa e de cada vendedor.
+- **Arquivar**: qualquer cadastro pode ser arquivado e desarquivado. Nada é apagado de verdade.
+- **Editar qualquer cadastro**: cada página tem a aba **Alterações**, que mostra quem mudou o quê e quando.
+- **Duplicados**: em "+ Novo prospect" ou "+ Novo lead", digite o telefone `(16) 99100-0001` para ver o aviso. O aviso também acha leads.
+
+## Ainda em aberto
+
+- A lista definitiva de **etapas** de cada tipo de serviço. A que aparece hoje é provisória.
+- As **opções de equipamento** (kits) dentro de uma versão do orçamento.
+
+## O que este protótipo não é
+
+Ele não é o sistema. Não tem banco de dados compartilhado nem backup. O sistema real será feito em Django, como está em `docs/system-design.md`. Deste protótipo serão reaproveitados o visual, a organização das telas e a linguagem do glossário.

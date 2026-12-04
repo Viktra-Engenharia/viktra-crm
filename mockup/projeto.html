@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Projeto · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script src="assets/forms.js"></script>
+<script>
+const { esc, money, fmtDate, rel } = V;
+V.load();
+const found = V.projeto(V.qs("id")) || { p: V.db.locais[0].projetos[0], o: V.db.locais[0] };
+const p = found.p, o = found.o, c = V.client(o.clientId);
+let tab = V.qs("tab") || "etapas";
+const page = V.layout("projetos.html", `${p.code} · ${p.tipo}`, "", `<button class="btn ghost" id="ed">Editar projeto</button> <button class="btn ghost" id="arq"></button>`);
+document.getElementById("ed").onclick = () => V.projetoForm(p, o, () => { document.querySelector("h1").textContent = `${p.code} · ${p.tipo}`; render(); });
+document.getElementById("arq").onclick = () => p.arq ? V.desarquivar(p, p.code, render) : V.arquivar(p, p.code, `o projeto ${p.code}`, render);
+/* dados técnicos ficam no projeto (a obra guarda só tipo e endereço) */
+const INFO_LABELS = { uc: "Unidade consumidora (UC)", conc: "Concessionária", padrao: "Padrão de entrada", telhado: "Telhado", contato: "Contato no local", potencia: "Potência / capacidade", equipamentos: "Equipamentos", garantia: "Garantias", obs: "Observações técnicas" };
+
+function etapas() {
+  const n = p.etapas.length, k = p.etapas.filter(e => e.ok).length;
+  const proxima = p.etapas.find(e => !e.ok);
+  return `${k === n && n && p.sit !== "Concluído" && p.sit !== "Cancelado" ? `<div class="warn" style="margin:0 0 12px">Todas as etapas foram feitas. <button class="btn sm" id="concluir">Marcar projeto como concluído</button></div>` : ""}
+  <div class="card" id="p-etapas"><h2><span>Etapas · ${k} de ${n}</span><span>${V.progress(p)}</span></h2>
+    ${p.etapas.map((e, i) => `<div class="etapa ${e.ok ? "ok" : ""}"><span class="num">${i + 1}</span><input type="checkbox" data-et="${i}" ${e.ok ? "checked" : ""} ${p.sit === "Cancelado" ? "disabled" : ""} aria-label="${esc(e.nome)}">
+      <span class="n">${esc(e.nome)}${e.nome === V.CONTRATO ? ` <span class="small muted">(pós-venda)</span>` : ""}${e === proxima ? ` <span class="tag media">próxima</span>` : ""}</span><span class="small muted">${e.ok ? `${fmtDate(e.em)}${e.por ? " · " + esc(e.por) : ""}` : ""}</span></div>`).join("")}
+    <div class="adds" style="margin-top:12px"><input id="nova-et" placeholder="Adicionar etapa a este projeto (ex.: troca do disjuntor)"><button class="btn sec sm" id="add-et">Adicionar</button></div>
+    <p class="note">O contrato é a primeira atividade de todo projeto e é feito pelo pós-venda. As demais etapas de ${esc(p.setor)} são provisórias: a engenharia vai confirmar.</p>
+  </div>`;
+}
+function info() {
+  const i = p.info; const inp = (k, ph) => `<div><label>${INFO_LABELS[k]}</label><input name="${k}" value="${esc(i[k])}" placeholder="${ph || ""}"></div>`;
+  return `<div class="card" id="p-info"><form id="fi">
+    <h3 style="margin:0 0 4px">Dados do local para este serviço</h3>
+    <div class="grid g2">${inp("uc")}${inp("conc")}</div>
+    <div class="grid g3">${inp("padrao", "Ex.: Bifásico 63 A")}<div><label>${INFO_LABELS.telhado}</label><select name="telhado">${V.opts(V.TELHADOS, i.telhado, "—")}</select></div>${inp("contato", "Ex.: síndico, caseiro")}</div>
+    <h3 style="margin:16px 0 4px">Dados do serviço</h3>
+    <div class="grid g2">${inp("potencia", "Ex.: 6 kWp, 300 L")}${inp("garantia")}</div>
+    <label>${INFO_LABELS.equipamentos}</label><textarea name="equipamentos" style="min-height:70px">${esc(i.equipamentos)}</textarea>
+    <label>${INFO_LABELS.obs}</label><textarea name="obs" style="min-height:90px">${esc(i.obs)}</textarea>
+    <div style="margin-top:12px"><button class="btn">Salvar informações</button></div></form>
+    <p class="note">No sistema real entram aqui também as fotos e os documentos (contrato, ART, homologação).</p></div>`;
+}
+function render() {
+  document.getElementById("arq").textContent = p.arq ? "Desarquivar" : "Arquivar";
+  const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
+  const tabs = [["etapas", "Etapas"], ["info", "Informações"], ["hist", "Alterações"]];
+  page.innerHTML = `${V.arqBanner(p)}
+  <div class="card" id="p-resumo">
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
+      <div><label style="margin-top:0">Situação</label><select id="sit" style="min-width:240px">${V.opts(V.SITUACOES, p.sit)}</select></div>
+      ${p.sit === "Aguardando contrato" ? `<button class="btn sm" id="contrato">Contrato assinado</button>` : ""}
+      ${p.sit === "Aguardando agendamento" || p.sit === "Agendada" ? `<button class="btn sec sm" id="agendar">${p.agendado ? "Reagendar" : "Agendar"}</button>` : ""}
+      <span>${V.sitTag(p.sit)}</span>
+    </div>
+    <div class="kv">
+      ${f("Cliente", `${V.L.cliente(c)} <span class="code">${esc(V.code(c))}</span>`)}${f("Obra", `${V.L.local(o)}<div class="small">${esc(o.end)} · ${esc(o.cidade)}</div>`)}
+      ${f("Serviço", `${esc(p.setor)} · ${esc(p.tipo)}`)}${f("Responsável técnico", esc(p.resp))}${f("Valor", money(p.valor))}
+      ${f("Gerado pelo orçamento", p.orc ? `<a class="code" href="orcamento.html?id=${p.orc}">${p.orc}</a>` : `<span class="muted">criado direto na obra</span>`)}
+      ${f("Contrato assinado", p.contrato ? `${fmtDate(p.contrato)} · ${rel(p.contrato)}` : `<span class="tag media">pendente</span>`)}${f("Agendado para", p.agendado ? `${fmtDate(p.agendado)} · ${rel(p.agendado)}` : "")}${f("Concluído em", fmtDate(p.concluido))}
+    </div>
+  </div>
+  <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
+  ${tab === "etapas" ? etapas() : tab === "info" ? info() : V.histHtml([p.code])}`;
+
+  page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", `?id=${p.code}&tab=${tab}`); render(); });
+  page.querySelector("#sit").onchange = e => {
+    if (!V.needActor()) { e.target.value = p.sit; return; }
+    if (e.target.value === "Agendada") { e.target.value = p.sit; V.agendarForm(p, render); return; }
+    if (!p.contrato && !["Aguardando contrato", "Cancelado"].includes(e.target.value)) { e.target.value = p.sit; V.toast("Primeiro registre o contrato assinado."); return; }
+    V.setSituacao(p, e.target.value); V.toast(`${p.code}: ${p.sit}.`); render();
+  };
+  const ct = page.querySelector("#contrato"); if (ct) ct.onclick = () => { if (!V.needActor()) return; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast("Contrato registrado. Agora o projeto aguarda agendamento."); render(); };
+  const ag = page.querySelector("#agendar"); if (ag) ag.onclick = () => V.agendarForm(p, render);
+  const cc = page.querySelector("#concluir"); if (cc) cc.onclick = () => { if (!V.needActor()) return; V.setSituacao(p, "Concluído"); V.toast(`${p.code} concluído. Já conta no painel do pós-venda.`); render(); };
+  page.querySelectorAll("[data-et]").forEach(cb => cb.onchange = () => {
+    if (!V.needActor()) { cb.checked = !cb.checked; return; }
+    V.marcarEtapa(p, +cb.dataset.et, cb.checked); render();
+  });
+  const add = page.querySelector("#add-et");
+  if (add) add.onclick = () => { const i = page.querySelector("#nova-et"); if (!i.value.trim()) return i.focus(); if (!V.needActor()) return; p.etapas.push({ nome: i.value.trim(), ok: false, em: null, por: null }); V.track(p.code, "Etapa adicionada", "—", i.value.trim()); V.save(); render(); };
+  const fi = page.querySelector("#fi");
+  if (fi) fi.onsubmit = ev => { ev.preventDefault(); if (!V.needActor()) return; const data = {}; Object.keys(INFO_LABELS).forEach(k => { data[k] = fi[k].value.trim(); }); const n = V.applyEdits(p.info, data, INFO_LABELS, p.code); V.save(); V.toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); render(); };
+}
+render();
+const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
+V.tutorial("projeto", [
+  { title: "Página do projeto", text: "Um projeto é um serviço vendido (solar, boiler, piscina, elétrica) numa obra. Ele é <b>gerado</b> por um orçamento ganho. Aqui se acompanha a execução." },
+  { sel: "#p-resumo", title: "Situação e dados", text: "Aguardando contrato → Aguardando agendamento → Agendada → Em andamento → Concluído (ou Cancelado). O <b>contrato</b> é feito pelo pós-venda: só depois dele dá para agendar." },
+  { sel: "#p-etapas", before: abaTour("etapas"), title: "Etapas", text: "Marque cada etapa quando for feita: o sistema guarda a data e quem marcou. A primeira é sempre a assinatura do contrato. Dá para adicionar etapas específicas deste projeto." },
+  { sel: ".tabs", title: "Informações e alterações", text: "<b>Informações</b>: unidade consumidora, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. <b>Alterações</b>: tudo o que mudou, com nome e data." },
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel pós-venda · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script>
+const { esc, money, fmtDate, rel, daysFromToday, periodRange, inRange } = V;
+let periodo = "mes";
+const page = V.layout("pv-painel.html", "Painel pós-venda", "Execução: projetos, obras, instalações e o relacionamento depois da venda.", V.scopeHtml());
+const mine = V.bindScope(render);
+function bars(rows, max, cls) {
+  return rows.map(([l, v, txt, href]) => `<div class="bar"><span class="l">${href ? `<a href="${href}">${esc(l)}</a>` : esc(l)}</span><span class="b"><i class="${cls || ""}" style="width:${max ? Math.max(2, 100 * v / max) : 0}%"></i></span><span class="v">${txt}</span></div>`).join("");
+}
+function render() {
+  const db = V.db;
+  const projs = V.allProjects().filter(p => mine(p.resp));
+  const clientes = db.clients.filter(c => V.isClient(c) && V.ativo(c) && mine(c.resp));
+  const novosMes = new Set(db.deals.filter(d => d.status === "ganha" && inRange(d.fechado, periodRange("mes", 0))).map(d => d.clientId)).size;
+  const andamento = projs.filter(p => p.sit === "Em andamento");
+  const aguard = projs.filter(p => p.sit === "Aguardando agendamento");
+  const semContrato = projs.filter(p => p.sit === "Aguardando contrato");
+  const agenda = projs.filter(p => p.sit === "Agendada" && p.agendado && daysFromToday(p.agendado) >= 0 && daysFromToday(p.agendado) <= 14).sort((a, b) => a.agendado.localeCompare(b.agendado));
+  const tarefas = V.areaTasks("posvenda").filter(t => mine(t.resp) && daysFromToday(t.due) <= 0).length;
+  const done = projs.filter(p => p.sit === "Concluído");
+  const cur = done.filter(p => inRange(p.concluido, periodRange(periodo, 0)));
+  const prev = done.filter(p => inRange(p.concluido, periodRange(periodo, -1)));
+  const diff = cur.length - prev.length;
+  const nomeP = { semana: "semana passada", mes: "mês passado", ano: "ano passado" }[periodo];
+  const porSetor = Object.keys(V.SETORES).map(s => [s, cur.filter(p => p.setor === s).length]);
+  const maxS = Math.max(1, ...porSetor.map(x => x[1]));
+  const al = V.alerts("posvenda").filter(a => mine(a.c.resp));
+  const porSit = V.SITUACOES.map(s => [s, projs.filter(p => p.sit === s).length]);
+  const maxSit = Math.max(1, ...porSit.map(x => x[1]));
+  const meet = db.meetings.filter(m => V.ativo(m) && m.area === "posvenda");
+  const prox7 = meet.filter(m => { const n = daysFromToday(m.at); return n >= 0 && n <= 7; });
+  const semNotas = meet.filter(m => !m.notes.trim() && daysFromToday(m.at) < 0 && mine(V.client(m.clientId).resp));
+
+  page.innerHTML = `
+  <div class="hojebar"><span>HOJE: <b>${semContrato.length}</b> contratos para assinar · <b>${aguard.length}</b> projetos para agendar · <b>${agenda.filter(p => daysFromToday(p.agendado) <= 7).length}</b> instalações em 7 dias · <b>${tarefas}</b> tarefas</span><a href="pv-hoje.html">Abrir Hoje →</a></div>
+  <div class="grid g5">
+    <a class="card kpi" href="clientes.html"><div class="lbl">Total de clientes</div><div class="num">${clientes.length}</div><div class="sub">+${novosMes} este mês</div></a>
+    <a class="card kpi" href="projetos.html?sit=Em%20andamento"><div class="lbl">Projetos em andamento</div><div class="num">${andamento.length}</div><div class="sub">${money(andamento.reduce((t, p) => t + p.valor, 0))}</div></a>
+    <a class="card kpi" href="projetos.html?sit=Aguardando%20agendamento"><div class="lbl">Aguardando agendamento</div><div class="num">${aguard.length}</div><div class="sub">+ ${semContrato.length} aguardando contrato</div></a>
+    <a class="card kpi" href="projetos.html?sit=Agendada"><div class="lbl">Agendados (14 dias)</div><div class="num">${agenda.length}</div><div class="sub">ver agenda abaixo</div></a>
+    <div class="card kpi"><div class="lbl">Concluídos no mês</div><div class="num">${done.filter(p => inRange(p.concluido, periodRange("mes", 0))).length}</div><div class="sub">${done.length} no total</div></div>
+  </div>
+  <div class="grid g21" style="margin-top:16px">
+    <div class="card" id="w-servicos"><h2>Serviços concluídos <span class="seg">${["semana", "mes", "ano"].map(p => `<button data-p="${p}" class="${p === periodo ? "on" : ""}">${{ semana: "Semana", mes: "Mês", ano: "Ano" }[p]}</button>`).join("")}</span></h2>
+      <div style="display:flex;align-items:baseline;gap:14px"><span class="num" style="font-size:3rem;color:var(--heading)">${cur.length}</span>
+      <span class="delta ${diff >= 0 ? "up" : "down"}">${diff >= 0 ? "+" : ""}${diff} vs ${nomeP} (${prev.length})</span></div>
+      ${bars(porSetor.map(([s, n]) => [s, n, n + (n === 1 ? " serviço" : " serviços"), "projetos.html?sit=Conclu%C3%ADdo"]), maxS)}
+      <p class="muted small">Conta Projetos marcados como “Concluído” no período. Semana = segunda a domingo.</p>
+    </div>
+    <div class="card" id="w-atencao"><h2>Atenção máxima <span class="tag alta">${al.length}</span></h2>
+      ${al.slice(0, 7).map(a => `<div class="row"><div class="t">${V.sevTag(a.sev)} <a href="${a.href}">${esc(a.c.nome)}</a><div class="small muted">${esc(a.reason)}${a.count > 1 ? ` · +${a.count - 1} alerta(s)` : ""} · ${esc(a.c.resp)}</div></div></div>`).join("") || `<p class="empty">Nenhum alerta de pós-venda.</p>`}
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card" id="w-agenda"><h2>Agenda de instalações (14 dias)</h2>
+      ${agenda.map(p => `<div class="row"><div class="t">${V.L.proj(p)} · ${esc(V.client(p.obra.clientId).nome)}<div class="small muted">${esc(p.tipo)} · ${esc(p.obra.end)} · ${esc(p.resp)}</div></div><span class="small right">${fmtDate(p.agendado)}<br><span class="muted">${rel(p.agendado)}</span></span></div>`).join("") || `<p class="empty">Nada agendado.</p>`}
+    </div>
+    <div class="card" id="w-andamento"><h2>Em andamento</h2>
+      ${andamento.map(p => `<div class="row"><div class="t">${V.L.proj(p)} · ${esc(V.client(p.obra.clientId).nome)}<div class="small muted">${esc(p.tipo)} · última etapa ${rel(V.lastEtapa(p))}</div></div><span>${V.progress(p)}</span></div>`).join("") || `<p class="empty">Nenhum.</p>`}
+      <h3 style="margin:14px 0 6px">Por situação</h3>${bars(porSit.map(([s, n]) => [s, n, String(n), "projetos.html?sit=" + encodeURIComponent(s)]), maxSit)}
+    </div>
+    <div class="card" id="w-reunioes"><h2>Reuniões de pós-venda</h2>
+      <h3 style="margin:4px 0">Próximos 7 dias</h3>
+      ${prox7.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=reunioes">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)}</div></div><span class="small">${V.fmtDateTime(m.at)}</span></div>`).join("") || `<p class="empty">Nenhuma.</p>`}
+      <h3 style="margin:12px 0 4px">Sem anotações</h3>
+      ${semNotas.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=reunioes">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)} de ${fmtDate(m.at)}</div></div><button class="btn sm" data-m="${m.id}">Anotar</button></div>`).join("") || `<p class="empty">Todas têm anotações.</p>`}
+    </div>
+  </div>`;
+  page.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { periodo = b.dataset.p; render(); });
+  page.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = V.db.meetings.find(x => x.id === +b.dataset.m); V.meetingForm(m.clientId, m, render); });
+}
+render();
+V.tutorial("painel-posvenda", [
+  { title: "Painel do Pós-venda", text: "Aqui ficam os clientes que já fecharam: projetos, obras, instalações e o relacionamento depois da venda." },
+  { sel: ".g5", title: "Números do pós-venda", text: "Clientes, projetos em andamento, aguardando agendamento, agendados e concluídos. Clique para ver a lista." },
+  { sel: "#w-servicos", title: "Serviços concluídos", text: "Quantos serviços foram terminados na <b>semana, mês ou ano</b>, por setor, comparado ao período anterior." },
+  { sel: "#w-atencao", title: "Atenção máxima", text: "Contrato pendente, projeto sem agendamento depois do contrato, projeto parado na mesma etapa, cliente sem contato depois do serviço, reunião sem anotações." },
+  { sel: "#w-agenda", title: "Agenda de instalações", text: "Projetos agendados para os próximos 14 dias, com endereço e responsável." },
+  { sel: "#w-andamento", title: "Em andamento", text: "Quanto de cada projeto já foi feito (etapas concluídas) e há quanto tempo andou pela última vez." },
+]);
+</script>
+</body>
+</html>

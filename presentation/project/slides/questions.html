@@ -1,0 +1,14 @@
+<section id="questions" class="dark">
+<p class="eyebrow">PARA DECIDIR COM A ENGENHARIA</p>
+<h2>Cinco perguntas antes de construir</h2>
+<div style="display:flex; flex-direction:column; gap:24px">
+<div class="q"><p class="n">1</p><p class="t"><b>Alembic desde já?</b> <span style="color:#B9C4D6">Recomendo sim: o esquema vai crescer cerca de doze tabelas.</span></p></div>
+<div class="q"><p class="n">2</p><p class="t"><b>SQLite ou PostgreSQL?</b> <span style="color:#B9C4D6">Recomendo SQLite em WAL; migrar se passar de 20 usuários simultâneos.</span></p></div>
+<div class="q"><p class="n">3</p><p class="t"><b>Tabela Setor, Tipo e Atividade.</b> <span style="color:#B9C4D6">Boiler em Climatização está certo?</span></p></div>
+<div class="q"><p class="n">4</p><p class="t"><b>Prospect e Cliente em um só registro</b> <span style="color:#B9C4D6">com dois códigos (PSP e CLI): alguma objeção?</span></p></div>
+<div class="q"><p class="n">5</p><p class="t"><b>Opções do orçamento</b> <span style="color:#B9C4D6">como JSON reaproveitando os campos do gerador, ou itens normalizados com catálogo de produtos?</span></p></div>
+</div>
+<p class="foot">Próximo passo: plano de implementação das Fases 0 e 1</p>
+<p class="pg"></p>
+<aside>Pergunta 5: a recomendação é JSON agora, porque o gerador de contratos já define os campos de cada tipo. Catálogo normalizado só vale quando houver necessidade de relatório por componente.</aside>
+</section>

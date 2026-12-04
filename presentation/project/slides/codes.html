@@ -1,0 +1,26 @@
+<section id="codes" class="light2">
+<p class="eyebrow">CÓDIGOS</p>
+<h2>Um código para cada objeto do domínio</h2>
+<div class="row" style="gap:48px; align-items:flex-start">
+<table style="width:1060px; font-size:28px; color:#101A2B">
+<tr><th style="width:36%">Objeto</th><th style="width:34%">Código</th><th style="width:30%">Exemplo</th></tr>
+<tr><td>Prospect → Cliente</td><td>PSP-### → CLI-###</td><td>CLI-058</td></tr>
+<tr><td>Empreendimento</td><td>EMP-###</td><td>EMP-007</td></tr>
+<tr><td>Obra</td><td>OBR-###</td><td>OBR-103</td></tr>
+<tr><td>Projeto</td><td>OBR-###-PRO-##</td><td>OBR-103-PRO-02</td></tr>
+<tr><td>Oportunidade</td><td>OPO-###</td><td>OPO-311</td></tr>
+<tr><td>Orçamento</td><td>ORC-### (+ revisão)</td><td>ORC-045 R2</td></tr>
+<tr><td>Contrato</td><td>CTR-###</td><td>CTR-021</td></tr>
+<tr><td>Subregistros</td><td>pai + sequência</td><td>CTR-021/P3</td></tr>
+</table>
+<div class="card-d" style="flex:1">
+<p class="label">REGRAS</p>
+<p style="color:#F5F3EC">Gerados pelo banco, dentro de uma transação.</p>
+<p style="color:#F5F3EC">Nunca digitados, nunca reutilizados.</p>
+<p style="color:#F5F3EC">O Projeto herda o código da Obra: a hierarquia se lê no próprio código.</p>
+</div>
+</div>
+<p class="foot">Hoje os códigos vêm pré-listados nas planilhas, o mesmo contador manual da aba Nº VA</p>
+<p class="pg"></p>
+<aside>A regra: objetos de primeiro nível e referenciados pelo negócio recebem código PREFIXO-NNN. Subregistros (parcela, etapa, interação) usam o código do pai mais uma sequência. A numeração do Projeto é por Obra.</aside>
+</section>
