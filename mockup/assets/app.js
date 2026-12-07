@@ -230,12 +230,13 @@
     return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: 4, emp: 45, obr: 112 }, alertas: { contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
   }
 
-  /* equipe: contas de acesso (no sistema real, criadas por um Admin; sem cadastro aberto) */
+  /* equipe: contas de acesso (no sistema real, criadas por um Admin; sem cadastro aberto).
+     Todos usam as duas áreas (Comercial e Pós-venda); ao entrar, abre a última área que a pessoa usou. */
   function seedTeam() {
     return [
-      { usuario: "joao", nome: "João", area: "comercial", admin: true, ativo: true, trocar: false, ultimo: off(0) + "T08:12" },
-      { usuario: "andrey", nome: "Andrey", area: "comercial", admin: false, ativo: true, trocar: false, ultimo: off(-1) + "T17:40" },
-      { usuario: "jessica", nome: "Jessica", area: "posvenda", admin: false, ativo: true, trocar: false, ultimo: off(0) + "T09:05" },
+      { usuario: "joao", nome: "João", admin: true, ativo: true, trocar: false, ultimo: off(0) + "T08:12" },
+      { usuario: "andrey", nome: "Andrey", admin: false, ativo: true, trocar: false, ultimo: off(-1) + "T17:40" },
+      { usuario: "jessica", nome: "Jessica", admin: false, ultimaArea: "posvenda", ativo: true, trocar: false, ultimo: off(0) + "T09:05" },
     ];
   }
 
@@ -264,13 +265,13 @@
   }
   function member() { const s = session(); if (!s) return null; load(); return DB.team.find(t => t.usuario === s.usuario && t.ativo) || null; }
   function actor() { const m = member(); return m ? m.nome : ""; }
-  function perfil(m) { return (m.admin ? "Admin · " : "") + (m.area === "posvenda" ? "Pós-venda" : "Comercial"); }
+  function perfil(m) { return m.admin ? "Admin" : "Equipe"; }
   function login(usuario, manter) {
     const s = { usuario, em: Date.now(), ate: manter ? Date.now() + 30 * 864e5 : null };
     sessionStorage.setItem(SESS, JSON.stringify(s));
     if (manter) localStorage.setItem(SESS, JSON.stringify(s)); else localStorage.removeItem(SESS);
     const m = DB.team.find(t => t.usuario === usuario); m.ultimo = now(); save();
-    localStorage.setItem(KEY + "-area", m.area);
+    localStorage.setItem(KEY + "-area", m.ultimaArea || "comercial");
   }
   function logout(silent) { sessionStorage.removeItem(SESS); localStorage.removeItem(SESS); if (!silent) location.href = "entrar.html"; }
   function pageName() { return location.pathname.split("/").pop() || "index.html"; }
@@ -443,8 +444,9 @@
     load();
     AREA = AREA_OF[active] || (opt && opt.area) || lastArea();
     localStorage.setItem(KEY + "-area", AREA);
+    { const m = member(); if (m && m.ultimaArea !== AREA) { m.ultimaArea = AREA; save(); } }
     document.title = title + " · Viktra CRM (protótipo)";
-    const me = member() || { nome: "", area: "comercial", admin: false };
+    const me = member() || { nome: "", admin: false };
     document.body.innerHTML = `
       <div class="shell">
         <aside class="side">

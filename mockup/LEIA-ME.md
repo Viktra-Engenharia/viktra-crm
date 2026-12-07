@@ -6,7 +6,7 @@ Este é um **protótipo** para mostrar à equipe como o CRM vai funcionar e colh
 
 1. Abra a pasta `mockup`.
 2. Dê dois cliques em `index.html`. Ele abre no Chrome ou no Edge.
-3. **Entre** com um usuário: `joao` (Admin), `andrey` (Comercial) ou `jessica` (Pós-venda). No protótipo, qualquer senha serve. **Não digite uma senha real.** Contatos, reuniões e alterações saem com o nome de quem entrou; para trocar de pessoa, clique em **Sair**.
+3. **Entre** com um usuário: `joao` (Admin), `andrey` ou `jessica`. No protótipo, qualquer senha serve. **Não digite uma senha real.** Contatos, reuniões e alterações saem com o nome de quem entrou; para trocar de pessoa, clique em **Sair**.
 
 Na primeira vez que você abre cada tela, um **tutorial** mostra passo a passo como usá-la. Para ver de novo, clique em **"? Como usar esta tela"**. O botão **Modo escuro / Modo claro** troca o tema.
 
@@ -22,7 +22,7 @@ O significado de cada palavra (lead, prospect, cliente, empreendimento, obra, or
 
 ## As duas áreas
 
-No topo do menu há dois botões: **Comercial** e **Pós-venda**. Os dados são os mesmos; muda o que cada área vê.
+No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa as duas. Os dados são os mesmos; muda o que cada área mostra. Ao entrar, abre a última área que você usou.
 
 | Comercial | Pós-venda |
 |---|---|

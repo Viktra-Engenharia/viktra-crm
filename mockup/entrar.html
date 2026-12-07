@@ -12,7 +12,7 @@ V.load();
 const next = (() => { const n = V.qs("next") || "index.html"; return /^[a-z0-9-]+\.html(\?.*)?$/i.test(n) && !n.startsWith("entrar") ? n : "index.html"; })();
 const LIMITE = 5, BLOQUEIO_MIN = 15;
 
-function go() { const m = V.member(); location.replace(m && m.area === "posvenda" && next === "index.html" ? "pv-painel.html" : next); }
+function go() { const m = V.member(); location.replace(m && m.ultimaArea === "posvenda" && next === "index.html" ? "pv-painel.html" : next); }
 
 function shell(inner) {
   document.body.innerHTML = `<div class="login-wrap"><div class="login">
@@ -29,7 +29,7 @@ function telaEntrar(msg) {
       <button class="btn">Entrar</button>
     </form>
     <p class="small muted">Esqueceu a senha? Peça a um Admin para redefinir. Depois de ${LIMITE} senhas erradas, a conta fica bloqueada por ${BLOQUEIO_MIN} minutos.</p>
-    <div class="hint small"><b>Protótipo:</b> entre como <code>joao</code> (Admin), <code>andrey</code> (Comercial) ou <code>jessica</code> (Pós-venda), com qualquer senha. Contas criadas em <i>Equipe e acessos</i> usam a senha provisória mostrada lá. <b>Não digite uma senha real.</b></div>`);
+    <div class="hint small"><b>Protótipo:</b> entre como <code>joao</code> (Admin), <code>andrey</code> ou <code>jessica</code>, com qualquer senha. Contas criadas em <i>Equipe e acessos</i> usam a senha provisória mostrada lá. <b>Não digite uma senha real.</b></div>`);
   document.getElementById("u").focus();
   document.getElementById("f").onsubmit = e => {
     e.preventDefault();
