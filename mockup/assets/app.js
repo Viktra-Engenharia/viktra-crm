@@ -37,7 +37,7 @@
   const TIPOS_OBRA = ["Residencial", "Comercial", "Rural", "Industrial"];
   const TELHADOS = ["Cerâmica", "Fibrocimento", "Metálico", "Laje", "Solo", "Não se aplica"];
   const AREAS = {
-    comercial: { label: "Comercial", home: "index.html", nav: [["index.html", "Painel"], ["hoje.html", "Hoje"], ["prospects.html", "Prospects"], ["orcamentos.html", "Orçamentos"], ["leads.html", "Leads"], ["empreendimentos.html", "Empreendimentos"]] },
+    comercial: { label: "Comercial", home: "index.html", nav: [["index.html", "Painel"], ["hoje.html", "Hoje"], ["prospects.html", "Prospects"], ["orcamentos.html", "Orçamentos"], ["leads.html", "Leads"], ["empreendimentos.html", "Empreendimentos"], ["metas.html", "Metas"]] },
     posvenda: { label: "Pós-venda", home: "pv-painel.html", nav: [["pv-painel.html", "Painel"], ["pv-hoje.html", "Hoje"], ["clientes.html", "Clientes"], ["projetos.html", "Projetos"], ["obras.html", "Obras"]] },
   };
   const AREA_OF = {};
@@ -226,8 +226,8 @@
       { at: off(-3) + "T10:12", who: "Andrey", ref: "CLI-063", label: "Responsável", from: "João", to: "Jessica" },
       { at: off(-2) + "T16:40", who: "João", ref: "ORC-201", label: "Etapa", from: "Visita técnica", to: "Orçamento enviado" },
     ];
-    const metas = { empresa: 150000, "João": 60000, "Andrey": 60000, "Jessica": 30000 };
-    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: 4, emp: 45, obr: 112 }, alertas: { contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
+    const metas = seedMetas();
+    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: 4, emp: 45, obr: 112, meta: metas.length }, alertas: { contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
   }
 
   /* equipe: contas de acesso (no sistema real, criadas por um Admin; sem cadastro aberto).
@@ -240,6 +240,26 @@
     ];
   }
 
+  /* metas de exemplo: o ponto de partida sugerido (valor fechado e orçamentos enviados por vendedor,
+     novos leads da empresa) nos três últimos meses, mais exemplos de filtro por setor, trimestre e pós-venda */
+  function seedMetas() {
+    const t = today(), z = n => String(n).padStart(2, "0");
+    const mes = k => { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); return `${d.getFullYear()}-${z(d.getMonth() + 1)}`; };
+    const list = [];
+    const M = (ind, quem, per, alvo, ex) => list.push(Object.assign({ id: list.length + 1, ind, quem, per, alvo, setor: "", origem: "", arq: null }, ex || {}));
+    [-2, -1, 0].forEach(k => {
+      const p = mes(k);
+      M("valorFechado", "empresa", p, 150000);
+      M("valorFechado", "João", p, 60000); M("valorFechado", "Andrey", p, 60000); M("valorFechado", "Jessica", p, 30000);
+      M("enviados", "João", p, 4); M("enviados", "Andrey", p, 4); M("enviados", "Jessica", p, 2);
+      M("leads", "empresa", p, 8);
+    });
+    M("valorFechado", "empresa", mes(0), 100000, { setor: "Energia Solar" });
+    M("pvReunioes", "Jessica", mes(0), 3);
+    M("concluidos", "empresa", `${t.getFullYear()}-T${Math.floor(t.getMonth() / 3) + 1}`, 8);
+    return list;
+  }
+
   /* ---------- armazenamento ---------- */
   let DB;
   function load() {
@@ -247,6 +267,7 @@
     try { DB = JSON.parse(localStorage.getItem(KEY)); } catch (e) { DB = null; }
     if (!DB || !DB.leads) { DB = seed(); save(); }
     if (!DB.team) { DB.team = seedTeam(); save(); }
+    if (!Array.isArray(DB.metas)) { DB.metas = seedMetas(); DB.seq.meta = DB.metas.length; save(); } /* formato antigo: só R$ por pessoa */
     TEAM.splice(0, TEAM.length, ...DB.team.filter(t => t.ativo).map(t => t.nome));
     return DB;
   }

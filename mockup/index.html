@@ -5,6 +5,7 @@
 <body>
 <script src="assets/app.js"></script>
 <script src="assets/forms.js"></script>
+<script src="assets/metas.js"></script>
 <script>
 const { esc, money, fmtDate, rel, daysFromToday, periodRange, inRange } = V;
 const page = V.layout("index.html", "Painel comercial", "Vendas: prospects, orçamentos e o que precisa de ação.", V.scopeHtml());
@@ -42,9 +43,11 @@ function render() {
   const meet = db.meetings.filter(m => V.ativo(m) && m.area === "comercial");
   const prox7 = meet.filter(m => { const n = daysFromToday(m.at); return n >= 0 && n <= 7; }).sort((a, b) => a.at.localeCompare(b.at));
   const semNotas = meet.filter(m => !m.notes.trim() && daysFromToday(m.at) < 0 && mine(V.client(m.clientId).resp));
-  const mesAtual = periodRange("mes", 0);
-  const metaRows = [["Empresa", V.vendido(mesAtual), db.metas.empresa]].concat(V.TEAM.map(t => [t, V.vendido(mesAtual, t), db.metas[t] || 0]));
-  const diaMes = V.today().getDate(), diasMes = new Date(V.today().getFullYear(), V.today().getMonth() + 1, 0).getDate();
+  /* metas que valem hoje: as minhas e as da empresa (menos as de pós-venda, que ficam no painel do pós-venda) */
+  const me = V.member() || {};
+  const metasHoje = V.metasDoMes(V.perOf("mes")).filter(m => V.IND[m.ind].grupo !== "Pós-venda");
+  const minhas = metasHoje.filter(m => m.quem === me.nome), daEmpresa = metasHoje.filter(m => m.quem === "empresa");
+  const metaVenda = daEmpresa.find(m => m.ind === "valorFechado" && m.per === V.perOf("mes") && !m.setor && !m.origem);
 
   page.innerHTML = `
   <div class="hojebar"><span>HOJE: <b>${late}</b> contatos atrasados · <b>${hoje}</b> para hoje · <b>${leadsHoje}</b> leads para contatar · <b>${tarefas}</b> tarefas</span><a href="hoje.html">Abrir Hoje →</a></div>
@@ -52,7 +55,7 @@ function render() {
     <a class="card kpi" href="leads.html" id="k-leads"><div class="lbl">Leads</div><div class="num">${leads.length}</div><div class="sub">${leadsHoje} para contatar · ${prospAtivos} prospects ativos</div></a>
     <a class="card kpi" href="orcamentos.html"><div class="lbl">Orçamentos abertos</div><div class="num">${deals.length}</div><div class="sub">${money(deals.reduce((t, d) => t + d.valor, 0))}</div></a>
     <a class="card kpi" href="orcamentos.html#prontos"><div class="lbl">Prontos para fechar</div><div class="num">${prontos.length}</div><div class="sub">${money(prontos.reduce((t, d) => t + d.valor, 0))}</div></a>
-    <a class="card kpi" href="orcamentos.html?ver=ganha"><div class="lbl">Ganhos no mês</div><div class="num">${ganhosMes.length}</div><div class="sub">${money(ganhosMes.reduce((t, d) => t + d.valor, 0))} · ${db.metas.empresa ? Math.round(100 * V.vendido(mesAtual) / db.metas.empresa) : 0}% da meta</div></a>
+    <a class="card kpi" href="orcamentos.html?ver=ganha"><div class="lbl">Ganhos no mês</div><div class="num">${ganhosMes.length}</div><div class="sub">${money(ganhosMes.reduce((t, d) => t + d.valor, 0))} · ${metaVenda ? `${V.metaProgresso(metaVenda).pct}% da meta` : "sem meta"}</div></a>
     <div class="card kpi"><div class="lbl">Conversão (90 dias)</div><div class="num">${conv}%</div><div class="sub">${won} ganhos de ${closed90.length} fechados</div></div>
   </div>
   <div class="grid g21" style="margin-top:16px">
@@ -71,9 +74,11 @@ function render() {
       <p class="small"><b>Higiene de dados:</b> ${hig}% dos orçamentos abertos têm próximo contato futuro <span class="muted">(meta ≥ 95%)</span></p></div>
   </div>
   <div class="grid g3" style="margin-top:16px">
-    <div class="card" id="w-metas"><h2><span>Meta do mês</span><button class="btn ghost sm" id="metas">Editar metas</button></h2>
-      ${metaRows.map(([l, v, m]) => `<div class="bar"><span class="l">${esc(l)}</span><span class="b"><i class="${v >= m && m ? "" : "or"}" style="width:${m ? Math.min(100, Math.max(2, 100 * v / m)) : 0}%"></i></span><span class="v">${m ? Math.round(100 * v / m) : 0}%</span></div><div class="small muted" style="margin:-2px 0 8px">${money(v)} de ${money(m)}</div>`).join("")}
-      <p class="small muted">Valor dos orçamentos ganhos no mês. Já passaram ${diaMes} de ${diasMes} dias (${Math.round(100 * diaMes / diasMes)}% do mês).</p>
+    <div class="card" id="w-metas"><h2><span>Metas</span><a class="btn ghost sm" href="metas.html">${me.admin ? "Editar metas" : "Ver todas"}</a></h2>
+      ${minhas.length ? `<h3 style="margin:4px 0 0">Suas metas</h3>${minhas.map(m => V.metaLinha(m)).join("")}` : ""}
+      ${daEmpresa.length ? `<h3 style="margin:${minhas.length ? 14 : 4}px 0 0">Empresa</h3>${daEmpresa.map(m => V.metaLinha(m)).join("")}` : ""}
+      ${minhas.length || daEmpresa.length ? "" : `<p class="empty">Nenhuma meta para este mês.</p>`}
+      <p class="small"><a href="metas.html">Metas de toda a equipe e histórico →</a></p>
     </div>
     <div class="card" id="w-retomar"><h2>Prospects para retomar (14 dias)</h2>
       ${retomar.map(({ c, p }) => `<div class="row"><div class="t"><a href="cliente.html?id=${c.id}">${esc(c.nome)}</a> ${V.pausaTag(c)} ${V.clientTag(c)}<div class="small muted">${p.deals.map(d => `${d.id} ${esc(d.titulo)}${d.motivo ? " · " + esc(d.motivo) : ""}`).join("; ")}</div></div><span class="small">${fmtDate(p.retomar)}<br><span class="muted">${rel(p.retomar)}</span></span></div>`).join("") || `<p class="empty">Nada para retomar.</p>`}
@@ -87,11 +92,10 @@ function render() {
     </div>
   </div>`;
   page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
-  page.querySelector("#metas").onclick = () => V.metasForm(render);
   page.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = V.db.meetings.find(x => x.id === +b.dataset.m); V.meetingForm(m.clientId, m, render); });
 }
 render();
-V.tutorial("painel-comercial-v6", [
+V.tutorial("painel-comercial-v7", [
   { title: "Bem-vindo ao CRM da Viktra", text: "O sistema tem duas áreas: <b>Comercial</b> (vender) e <b>Pós-venda</b> (executar e acompanhar). Este é o painel do Comercial. Use <b>Próximo</b> ou as setas; <b>Esc</b> fecha. Para rever, clique em <b>“Como usar esta tela”</b>." },
   { sel: ".areas", title: "Trocar de área", text: "Clique em <b>Comercial</b> ou <b>Pós-venda</b>. Cada área tem o seu painel, a sua tela Hoje e as suas listas. Os dados são os mesmos: um cliente é um cadastro só." },
   { sel: ".side nav", title: "Menu do Comercial", text: "<b>Hoje</b> (lista do dia), <b>Prospects</b> (pessoas qualificadas), <b>Orçamentos</b> (funil de vendas), <b>Leads</b> (contatos novos e prospects congelados ou perdidos) e <b>Empreendimentos</b> (endereços)." },
@@ -102,7 +106,7 @@ V.tutorial("painel-comercial-v6", [
   { sel: "#w-prontos", title: "Prontos para fechar", text: "Orçamentos enviados ou em negociação, os quentes primeiro, com prioridade e a marca <b>JÁ É CLIENTE</b>. Clique na linha para abrir o orçamento." },
   { sel: "#w-atencao", title: "Atenção máxima", text: "Quem precisa de ação agora, com o motivo escrito: follow-up atrasado, orçamento sem retorno, reunião sem anotações." },
   { sel: "#w-funil", title: "Funil, origem e carga", text: "Quantos orçamentos há em cada etapa, de onde vêm os negócios e quanto cada pessoa tem em aberto." },
-  { sel: "#w-metas", title: "Meta do mês", text: "Quanto já foi vendido no mês (orçamentos ganhos) contra a meta da empresa e de cada vendedor. <b>Editar metas</b> muda os valores." },
+  { sel: "#w-metas", title: "Metas", text: "As suas metas e as da empresa, com o realizado contado pelo CRM. A marca fina na barra é onde ela deveria estar hoje. A tela <b>Metas</b> mostra a equipe toda e o histórico." },
   { sel: "#w-retomar", title: "Prospects para retomar", text: "Prospects das abas <b>Congelados</b> e <b>Perdidos</b> da tela Leads cuja data de retomar chega nos próximos 14 dias." },
 ]);
 </script>

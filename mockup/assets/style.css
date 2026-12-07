@@ -181,6 +181,21 @@ tr:hover td{background:var(--hover)}
 .crumb{font:700 .72rem Montserrat;text-transform:uppercase;letter-spacing:.08em;color:var(--tag-orange);margin-bottom:2px}
 .crumb a{color:inherit}
 .pagehead .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+/* metas: barra com a marca do ritmo esperado para hoje */
+.meta{margin:12px 0}
+.meta-top{display:flex;gap:8px;align-items:baseline;font-size:.88rem}
+.meta-top>span:first-child{margin-right:auto}
+.meta-foot{display:flex;gap:4px 12px;flex-wrap:wrap;justify-content:space-between}
+.meta-top .pct{min-width:48px;text-align:right;font-weight:700;font-family:Oswald;font-size:1.05rem;color:var(--heading)}
+.meta .mb{position:relative;background:var(--track);height:12px;margin:5px 0 4px}
+.meta .mb i{display:block;height:100%;background:var(--orange)}
+.meta .mb i.ok{background:var(--barfill)}
+.meta .mb s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--heading);opacity:.7}
+.meta-acts{white-space:nowrap}
+.meta-det{margin:6px 0 0;padding:6px 10px;border-left:3px solid var(--line);font-size:.84rem;display:grid;gap:3px}
+.lnk{background:none;border:0;padding:0;color:var(--link,var(--heading));text-decoration:underline;cursor:pointer;font:inherit;font-size:.8rem}
+.metas-hist td.c{text-align:center;font-weight:600}
+.metas-hist td.c.ok{color:var(--ok)} .metas-hist td.c.no{color:var(--danger)}
 /* botões de ação agrupados: grupos separados por um traço fino, e um menu "Mais" para o que se usa pouco */
 #acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 #acts .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}

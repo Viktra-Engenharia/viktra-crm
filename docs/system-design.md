@@ -1,6 +1,8 @@
-# Viktra CRM — System Design (v0.10)
+# Viktra CRM — System Design (v0.11)
 
 > **Status:** **design closed.** All defaults accepted by the owner on 2026-12-03 (including: meeting notes visible to everyone, client-side meeting participants recorded by name). Implementation plans: `docs/superpowers/plans/`. Visual reference: the HTML mockup in `mockup/`. **Vocabulary:** `mockup/GLOSSARIO.md` is the source of truth for every domain word; this document, the plans, the screens and the code follow it.
+>
+> **v0.11 (owner, 2026-12-07): configurable goals (metas).** A goal (`Goal`) = **indicator** + **who** (the company or one member) + **period** (month, quarter or year) + **target** + optional **filter** (setor, origem). Only indicators the CRM counts by itself from what the team already records: *Prospecção* — new leads, leads converted to prospect, contacts logged, technical visits held; *Funil* — quotes sent (count) and value sent; *Fechamento* — closed value and deals won; *Pós-venda* — after-sales meetings held and projects completed. Credit goes to the quote/lead responsável, to whoever logged the contact, to the meeting participants, or to the project's technical responsável. Each period keeps its own goals (editing December never rewrites November), so the history shows who hit each one; Admin creates, edits, archives and **copies last month's goals**. Progress shows the expected pace for today (business days). Conversion rate and average ticket are deliberately **not** goals (too noisy at a few deals a month / reward refusing small jobs); an effort goal goes with a result goal. New **Metas** screen; the dashboards show the viewer's goals and the company's.
 >
 > **v0.10 (owner, 2026-12-07): no versions inside the orçamento.** Until Viktra has its own quote generator, the quote document (spreadsheet, PDF) is made outside the CRM and kept in the company's Google Drive. The `Quote` stores only its **value**, a **Drive link** (`drive_link`, https only) and the date it was **sent** (`sent_on`); `QuoteVersion` is dropped. Winning asks for the **closed value** (prefilled) and the site; value and link changes are kept by the history. A generator with versions and equipment options is a later feature.
 >
@@ -66,7 +68,7 @@ Design input from the engineer who helped with the sketch; they are a schema pro
 | Orçamento | One record per sale (`ORC-###`) with a **value** and a **link to its document in the company's Google Drive** (no versions since v0.10). Stage Novo → Contato feito → Visita técnica → Orçamento enviado → Negociação; status aberta · congelada · ganha · perdida. Site optional until it is won. **Winning** asks for the closed value and the site. |
 | Leads (screen) | Tabs **Leads** (`Lead` records), **Congelados** (prospects with ≥ 1 frozen orçamento; resume date required on the freeze) and **Perdidos** (prospects whose orçamentos were **all** lost; classification required, resume date optional). The last two are **derived lists of prospects**. Reopening an orçamento sends it back to the board and the prospect leaves the tab. |
 | Prioridade / Temperatura | Prioridade Alta/Média/Baixa = importance **to Viktra**; temperatura Quente/Morno/Frio = **the client's** interest. Both on the orçamento. |
-| Metas | R$ sold per month, for the company and for each seller. Sold = sum of the closed value of orçamentos won in the month. |
+| Metas | Configurable goals (v0.11): indicator + who (company or member) + period (month/quarter/year) + target + optional setor/origem filter, from a fixed catalog of indicators the CRM counts itself (§3.2 decision 11). |
 | Contract | An activity inside the Projeto, done by pós-venda (first step; signed date + file). |
 | Projeto situação | **Aguardando contrato** · Aguardando agendamento · Agendada · Em andamento · Concluído · Cancelado. Scheduling requires the contract. |
 | Site fields | Tipo + address (with map link) only; technical data lives on the Projeto. |
@@ -202,7 +204,7 @@ erDiagram
   MEETING }o--o| PROJECT : "about (optional)"
   MEETING ||--o{ TASK : "action items"
   MEETING ||--o{ ATTACHMENT : "photos, PDFs, links"
-  TEAM_MEMBER ||--o{ SALES_TARGET : "meta do mês"
+  TEAM_MEMBER |o--o{ GOAL : "meta (member null = empresa)"
 
   LEAD { string code string nome string tipo "PF|PJ" string telefone string email string cidade string origem string interesse "setor or blank" date proximo_contato text obs datetime converted_at }
   CLIENT { string from_lead "LEAD code or blank" string code_prospect string code_client "null until first win" datetime became_client_at string nome string tipo "PF|PJ" string cpf_cnpj string origem }
@@ -212,7 +214,7 @@ erDiagram
   PROJECT { string code string setor string tipo string atividade string situacao "aguardando_contrato|aguardando_agendamento|agendada|em_andamento|concluido|cancelado" decimal valor string responsavel_tecnico date contrato_assinado_em datetime agendado_para date concluido_em string uc string concessionaria string padrao_entrada string telhado string contato_local string potencia text equipamentos text garantias text obs }
   STEP { int ordem string nome bool feito datetime feito_em string feito_por }
   INSTALLMENT { int seq string tipo decimal valor date vence_em date recebido_em }
-  SALES_TARGET { date mes "1st day" decimal valor "member null = empresa" }
+  GOAL { string indicador "catalog key" string periodo "2026-12|2026-T4|2026" decimal alvo string setor "optional" string origem "optional" }
   MEETING { string code "CLI-058/M3" string status "agendada|realizada|cancelada" string tipo "obra|escritorio|visita_tecnica|video|telefone" datetime agendada_para datetime realizada_em string titulo text notas text decisoes date proxima_reuniao }
   ATTACHMENT { string nome string arquivo_ou_url }
 ```
@@ -226,10 +228,11 @@ Every entity above also carries `archived_at`, `archived_by`, `archive_reason` (
 4. **Prospect and Client are one record; Empreendimento and Obra are one record** → no copy on conversion, and converted records stay in the commercial lists with a "Já é cliente" / "Já é obra" mark.
 5. **Quote → Project is 1 → 0..1:** an orçamento covers one service (one Setor/Tipo) and generates one Projeto; Solar + Boiler for the same client are two orçamentos. A Projeto created directly on an obra has no quote. `valor` feeds funnel value and metas; the document itself (items, equipment) stays in the Drive file behind `drive_link` until Viktra has its own quote generator.
 6. **The contract lives in the Projeto:** step *Assinatura do contrato* (date, who) plus the signed file as an attachment. Document generation (docxtpl-style merge, Phase 4) freezes a client snapshot inside the generated file, so editing the Client later never changes a generated contract.
-7. **Derived, never stored:** full Site address, a Project's client (via Site), "Já é cliente" (`code_client` set), "Já é obra" (`code_obr` set), sold-in-month for metas, amounts in words.
+7. **Derived, never stored:** full Site address, a Project's client (via Site), "Já é cliente" (`code_client` set), "Já é obra" (`code_obr` set), the achieved value of every goal, amounts in words.
 8. **Money** `Decimal(12,2)` BRL; **archive instead of delete** on every entity (restore screen; LGPD anonymize stays the only destructive path); `simple-history` on Client, Site, Quote (so earlier values and links are kept), Project, Step, Installment, Meeting.
 9. Indexes: `quote(responsavel, status, proximo_contato)` (Hoje), `quote(status, retomar_em)` (Congelados / Perdidos tabs), `lead(responsavel, proximo_contato) where converted_at is null`, `installment(vence_em) where recebido_em is null`, `project(situacao, concluido_em)` (dashboard), normalized phone/CPF keys for duplicate checks, `meeting(client, realizada_em desc)` for the timeline, and a PostgreSQL **full-text (GIN) index** over meeting title, notes and decisions (`portuguese` config, accent-insensitive through `unaccent`).
 10. **Meeting is its own entity, not a flavour of Interaction.** An Interaction is a one-line contact log (call, WhatsApp) that moves the next-contact date; a Meeting is a structured encounter with participants, long notes, decisions and action items. Both appear in one client timeline.
+11. **Goals count, they are never typed in.** The indicator catalog is code (one query per indicator over existing tables, filtered by period, credited person and optional setor/origem), not data: adding an indicator is a code change with a test. `Goal` stores only the target; `(indicador, member, periodo, setor, origem)` is unique among active goals. "Copy last month" duplicates monthly goals that do not exist yet. Pace = target × business days elapsed ÷ business days in the period.
 
 ### 3.3 Catalogs (editable data, seeded)
 | Setor | Tipos |
@@ -249,7 +252,7 @@ On an open Quote: *Ganhar* + the **closed value** (prefilled with `valor`) + the
 **Afterwards, in pós-venda:** marking *Assinatura do contrato* (with the signed file) sets `contrato_assinado_em` and moves the Project to *Aguardando agendamento*; *Agendar* and any later situação are refused until then (except *Cancelado*).
 
 ### 3.5 Main operations
-Create lead with duplicate check · log lead contact · lead → prospect · create prospect directly · create empreendimento · create orçamento (site optional) · set value + Drive link + sent date · log interaction + set next contact (one form, one transaction) · freeze / lose (classification) / reopen · **create/schedule meeting, save notes, create action items** · Hoje · win orçamento · sign contract · schedule · mark steps · archive / restore anything · edit metas · receive installment (idempotent) · dashboard widgets (each a GET returning an HTML partial).
+Create lead with duplicate check · log lead contact · lead → prospect · create prospect directly · create empreendimento · create orçamento (site optional) · set value + Drive link + sent date · log interaction + set next contact (one form, one transaction) · freeze / lose (classification) / reopen · **create/schedule meeting, save notes, create action items** · Hoje · win orçamento · sign contract · schedule · mark steps · archive / restore anything · create / edit / copy / archive metas · receive installment (idempotent) · dashboard widgets (each a GET returning an HTML partial).
 
 ### 3.6 Meeting history (CEO request)
 **Goal:** for every client, a chronological record of meetings and the notes the CEO (or anyone) writes after each one, easy to write on the spot and easy to find later.
@@ -288,7 +291,7 @@ COMERCIAL ─ Painel
 │ Prontos para fechar (prioridade, temperatura, marca   │ ATENÇÃO       │
 │ "Já é cliente")                                       │ MÁXIMA        │
 ├───────────────────────────────────────────────────────┤               │
-│ Metas do mês (empresa e cada vendedor)                │               │
+│ Metas (as minhas e as da empresa, com o ritmo)        │               │
 ├──────────────────────────────┬────────────────────────┴───────────────┤
 │ Funil por etapa + conversão  │ Origem · Carga por responsável         │
 ├──────────────────────────────┴────────────────────────────────────────┤
@@ -316,7 +319,7 @@ PÓS-VENDA ─ Painel
 | **Serviços concluídos** | Count of **Projects** with situação *Concluído* and `concluido_em` in the selected week / month / year; broken down by Setor/Tipo; delta vs the previous period (*"+3 vs mês passado"*); "Semana / Mês / Ano" tabs | `Project` (Phase 2+) |
 | **Prontos para fechar** | **Open orçamentos** whose `etapa` is *Orçamento enviado* or *Negociação* (prospect or client; clients carry the "Já é cliente" mark); show value, Drive link, days since it was sent, prioridade, temperatura; sorted hot first, then longest since sent. Companion tile *Prospects ativos* = clients without `CLI` with an open orçamento | `Quote` |
 | **Clientes que precisam de atenção máxima** | Rule-based alert list (§4.2): one row per client with the **worst reason**, severity, days late, responsável and a *Registrar contato* button | rules below |
-| **Metas do mês** | Per seller and for the company: sold in the month (sum of the closed `valor` of quotes with `ganho_em` in the month) vs `SalesTarget`; shown as a % bar with "R$ x de R$ y"; *Editar metas* | `Quote`, `SalesTarget` (Phase 2) |
+| **Metas** | The viewer's goals and the company's valid today (month, plus quarter/year goals that contain it), except after-sales ones (those sit on the pós-venda Painel): % bar with a pace mark, "x de y · faltam z em N dias úteis", status (no ritmo / abaixo do ritmo / batida); link to the **Metas** screen (all members, history of the last 6 months, indicator catalog) | `Goal` + the indicator's source tables (Phase 2) |
 
 ### 4.2 Attention rules (thresholds editable in a settings screen)
 | Rule | Area | Condition | Severity |

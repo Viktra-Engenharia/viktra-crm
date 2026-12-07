@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="assets/style.css"></head>
 <body>
 <script src="assets/app.js"></script>
+<script src="assets/metas.js"></script>
 <script>
 const { esc, money, fmtDate, rel, daysFromToday, periodRange, inRange } = V;
 let periodo = "mes";
@@ -37,6 +38,7 @@ function render() {
   const prox7 = meet.filter(m => { const n = daysFromToday(m.at); return n >= 0 && n <= 7; });
   const semNotas = meet.filter(m => !m.notes.trim() && daysFromToday(m.at) < 0 && mine(V.client(m.clientId).resp));
 
+  const metasPv = V.metasDoMes(V.perOf("mes")).filter(m => V.IND[m.ind].grupo === "Pós-venda" && mine(m.quem === "empresa" ? V.actor() : m.quem));
   page.innerHTML = `
   <div class="hojebar"><span>HOJE: <b>${semContrato.length}</b> contratos para assinar · <b>${aguard.length}</b> projetos para agendar · <b>${agenda.filter(p => daysFromToday(p.agendado) <= 7).length}</b> instalações em 7 dias · <b>${tarefas}</b> tarefas</span><a href="pv-hoje.html">Abrir Hoje →</a></div>
   <div class="grid g5">
@@ -55,6 +57,7 @@ function render() {
     </div>
     <div class="card" id="w-atencao"><h2>Atenção máxima <span class="tag alta">${al.length}</span></h2>
       ${al.slice(0, 7).map(a => `<div class="row"><div class="t">${V.sevTag(a.sev)} <a href="${a.href}">${esc(a.c.nome)}</a><div class="small muted">${esc(a.reason)}${a.count > 1 ? ` · +${a.count - 1} alerta(s)` : ""} · ${esc(a.c.resp)}</div></div></div>`).join("") || `<p class="empty">Nenhum alerta de pós-venda.</p>`}
+      ${metasPv.length ? `<h2 id="w-metas" style="margin-top:18px"><span>Metas do pós-venda</span><a class="btn ghost sm" href="metas.html">Ver metas</a></h2>${metasPv.map(m => V.metaLinha(m, { quem: true })).join("")}` : ""}
     </div>
   </div>
   <div class="grid g3" style="margin-top:16px">
@@ -80,7 +83,7 @@ V.tutorial("painel-posvenda", [
   { title: "Painel do Pós-venda", text: "Aqui ficam os clientes que já fecharam: projetos, obras, instalações e o relacionamento depois da venda." },
   { sel: ".g5", title: "Números do pós-venda", text: "Clientes, projetos em andamento, aguardando agendamento, agendados e concluídos. Clique para ver a lista." },
   { sel: "#w-servicos", title: "Serviços concluídos", text: "Quantos serviços foram terminados na <b>semana, mês ou ano</b>, por setor, comparado ao período anterior." },
-  { sel: "#w-atencao", title: "Atenção máxima", text: "Contrato pendente, projeto sem agendamento depois do contrato, projeto parado na mesma etapa, cliente sem contato depois do serviço, reunião sem anotações." },
+  { sel: "#w-atencao", title: "Atenção máxima e metas", text: "Contrato pendente, projeto sem agendamento depois do contrato, projeto parado na mesma etapa, cliente sem contato depois do serviço, reunião sem anotações. Abaixo, as <b>metas do pós-venda</b> (projetos concluídos, reuniões de pós-venda), se houver." },
   { sel: "#w-agenda", title: "Agenda de instalações", text: "Projetos agendados para os próximos 14 dias, com endereço e responsável." },
   { sel: "#w-andamento", title: "Em andamento", text: "Quanto de cada projeto já foi feito (etapas concluídas) e há quanto tempo andou pela última vez." },
 ]);

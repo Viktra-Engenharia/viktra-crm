@@ -197,7 +197,10 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
   As duas últimas guardam prospects, e não orçamentos. Reabrir um orçamento o devolve ao quadro, e o prospect sai da aba.
 - **Prioridade:** Alta, Média ou Baixa. Diz o quanto o negócio importa **para a Viktra**: valor, cliente estratégico, prazo.
 - **Temperatura:** Quente, Morno ou Frio. Diz o quanto **o cliente** está interessado. É diferente da prioridade.
-- **Meta:** valor em R$ vendido por mês, da empresa e de cada vendedor. "Vendido" é a soma dos orçamentos **ganhos** no mês, pelo **valor fechado**.
+- **Meta:** o que a empresa ou uma pessoa se propõe a fazer num **período** (mês, trimestre ou ano). Junta um **indicador**, **de quem** é (a empresa ou uma pessoa), o **alvo** e, se quiser, um **filtro** (setor ou origem). O CRM conta o realizado sozinho; ninguém digita. Código: `Goal` (`indicador`, `periodo`, `alvo`, `setor`, `origem`; pessoa vazia = empresa).
+- **Indicadores de meta:** *Prospecção*: novos leads, leads que viraram prospect, contatos registrados, visitas técnicas feitas. *Funil*: orçamentos enviados, valor orçado enviado. *Fechamento*: valor fechado (soma dos orçamentos **ganhos**, pelo **valor fechado**), vendas fechadas. *Pós-venda*: reuniões de pós-venda, projetos concluídos. Não são metas: taxa de conversão e ticket médio.
+- **Crédito da meta:** quem leva o número. Venda e orçamento enviado: o responsável pelo orçamento. Lead: o responsável pelo lead. Contato: quem registrou. Visita e reunião: quem participou. Projeto concluído: o responsável técnico.
+- **Ritmo:** onde a barra da meta deveria estar hoje para bater no fim do período, contando dias úteis. *No ritmo*, *Abaixo do ritmo*, *Meta batida*, *Não batida* (período encerrado).
 - **Etapa:** a palavra vale para duas coisas.
   - No **orçamento**, é a fase da venda (Novo … Negociação).
   - No **projeto**, é um passo da execução (Assinatura do contrato … Ativação).

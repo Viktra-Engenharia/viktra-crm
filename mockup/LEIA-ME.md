@@ -26,7 +26,7 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 
 | Comercial | Pós-venda |
 |---|---|
-| **Painel**: orçamentos, prontos para fechar, **meta do mês**, funil, leads para retomar | **Painel**: clientes, serviços concluídos (semana / mês / ano), agenda, projetos parados |
+| **Painel**: orçamentos, prontos para fechar, **suas metas e as da empresa**, funil, leads para retomar | **Painel**: clientes, serviços concluídos (semana / mês / ano), agenda, projetos parados |
 | **Hoje**: contatos de venda e tarefas | **Hoje**: contratos para assinar, projetos para agendar, instalações da semana, tarefas |
 | **Prospects**: pessoas qualificadas (quem já fechou aparece como **JÁ É CLIENTE**) | **Clientes**: quem já fechou (CLI) |
 | **Orçamentos**: quadro por etapa, com valor, link do arquivo no Drive, prioridade e filtros | **Projetos**: cada serviço vendido, do contrato à conclusão |
@@ -44,7 +44,7 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 - **Contrato e agendamento**: no **Hoje** do pós-venda, clique em **Contrato assinado** e depois em **Agendar**.
 - **Orçamento no Drive**: na página do orçamento, use **+ Link do Drive** para colar o link do arquivo, informar o valor e marcar que foi enviado ao cliente. O cartão do quadro ganha um 📎, e **Abrir no Drive** abre o arquivo. (Os links do protótipo são de exemplo e não abrem nada.)
 - **Perder ou congelar**: perder pede a **classificação da perda**. Um prospect com orçamento congelado aparece em **Leads → Congelados**; um prospect com todos os orçamentos perdidos, em **Leads → Perdidos**.
-- **Metas**: no painel comercial, **Editar metas** muda a meta do mês da empresa e de cada vendedor.
+- **Metas** (menu do Comercial): metas da empresa e de cada pessoa, por mês, trimestre ou ano, com o ritmo de hoje, **O que contou** (cada lead, orçamento ou reunião que entrou na conta), histórico dos últimos 6 meses e o catálogo de indicadores. Só Admin cria, edita, arquiva e **copia as metas do mês anterior**. O painel mostra as suas metas e as da empresa; o painel do pós-venda, as de pós-venda.
 - **Arquivar**: qualquer cadastro pode ser arquivado e desarquivado. Nada é apagado de verdade.
 - **Listas ao vivo**: abra o CRM em **duas abas**, entre como pessoas diferentes (por exemplo `joao` e `andrey`) e mude algo numa delas, como arrastar um orçamento. A lista da outra aba se atualiza sozinha em poucos segundos. No sistema real, cada computador ou celular vê as mudanças dos colegas assim, a cada 20 segundos.
 - **Equipe e acessos** (entrando como `joao`, que é Admin): crie uma conta e veja a **senha provisória**, que aparece uma vez só. Depois saia, entre com a conta nova e crie a senha. Teste também **Redefinir senha** e **Desativar**.
