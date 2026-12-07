@@ -9,34 +9,25 @@ const { esc, money, fmtDate, fmtDateTime, rel, daysFromToday } = V;
 V.load();
 const d = V.deal(V.qs("id")) || V.db.deals[0];
 const c = V.client(d.clientId);
-let tab = V.qs("tab") || "versoes";
+let tab = V.qs("tab") === "hist" ? "hist" : "contatos";
 const page = V.layout(d.status === "perdida" || d.status === "congelada" ? "leads.html" : "orcamentos.html", `${d.id} · ${d.titulo}`, "", `<span id="acts"></span>`);
 
 function actions() {
   const a = document.getElementById("acts");
   const ab = d.status === "aberta";
   a.innerHTML = `<button class="btn ghost" id="ed">Editar</button>
-    ${ab ? `<button class="btn sec" id="nv">+ Versão</button> <button class="btn ghost" id="ct">Registrar contato</button> <button class="btn" id="win">Ganhar</button> <button class="btn ghost" id="lose">Perder</button> <button class="btn ghost" id="frz">Congelar</button>` : ""}
+    ${d.link ? `<a class="btn sec" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">Abrir no Drive ↗</a> ` : ""}${ab ? `<button class="btn ${d.link ? "ghost" : "sec"}" id="nv">${d.link ? "Atualizar orçamento" : "+ Link do Drive"}</button> <button class="btn ghost" id="ct">Registrar contato</button> <button class="btn" id="win">Ganhar</button> <button class="btn ghost" id="lose">Perder</button> <button class="btn ghost" id="frz">Congelar</button>` : ""}
     ${d.status === "perdida" || d.status === "congelada" ? `<button class="btn" id="reo">Reabrir</button>` : ""}
     <button class="btn ghost" id="arq">${d.arq ? "Desarquivar" : "Arquivar"}</button>`;
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   on("ed", () => V.dealForm(c.id, d, () => { document.querySelector("h1").textContent = `${d.id} · ${d.titulo}`; render(); }));
-  on("nv", () => V.versaoForm(d, () => { tab = "versoes"; render(); }));
+  on("nv", () => V.driveForm(d, render));
   on("ct", () => V.logContact(d, () => { tab = "contatos"; render(); }));
   on("win", () => V.winDeal(d, render));
   on("lose", () => V.loseDeal(d, render));
   on("frz", () => V.freezeDeal(d, render));
   on("reo", () => V.reopenDeal(d, render));
   on("arq", () => d.arq ? V.desarquivar(d, d.id, render) : V.arquivar(d, d.id, `o orçamento ${d.id}`, render));
-}
-
-function versoes() {
-  const vs = d.versoes.slice().reverse();
-  return `<div class="card" id="o-versoes">
-    ${vs.map(v => `<div class="row"><div class="t"><b>v${v.n}</b> · ${money(v.valor)} ${v.n === d.aprovada ? `<span class="tag ok">aprovada</span>` : v.n === d.versoes.length && d.status === "aberta" ? `<span class="tag navy">atual</span>` : ""} ${v.enviada ? `<span class="tag cold">enviada</span>` : `<span class="tag media">não enviada</span>`}
-      <div>${esc(v.desc)}</div><div class="small muted">${fmtDate(v.at)} · ${esc(v.by)}</div></div></div>`).join("")
-      || `<p class="empty">Ainda não há versão com preço. ${d.valor ? `O valor mostrado (${money(d.valor)}) é só uma estimativa.` : ""} Use <b>+ Versão</b> quando montar a proposta para o cliente.</p>`}
-    <p class="note">Cada versão guarda o valor e o que está incluído. Ao ganhar, escolhe-se a versão aprovada; ela define o valor do projeto. Opções de equipamento (kits) dentro de uma versão: a definir com a equipe.</p></div>`;
 }
 
 function render() {
@@ -51,7 +42,7 @@ function render() {
   <div class="card" id="o-etapas" style="margin-bottom:16px">
     <div class="stepper">${V.STAGES.map((s, i) => `<div class="st ${i < idx ? "done" : i === idx ? "cur" : ""}">${i + 1}. ${esc(s)}</div>`).join("")}</div>
     <div style="margin-top:10px">${V.statusTag(d.status)} ${d.status === "aberta" ? `${V.prioTag(d.prio)} ${V.tempTag(d.temp)}` : ""}
-      ${d.status === "ganha" && d.projeto ? ` Ganho em ${fmtDate(d.fechado)}${d.aprovada ? ` (versão v${d.aprovada})` : ""}. <b>Gerou o projeto <a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a></b> no pós-venda.` : ""}
+      ${d.status === "ganha" && d.projeto ? ` Ganho em ${fmtDate(d.fechado)} por ${money(d.valor)}. <b>Gerou o projeto <a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a></b> no pós-venda.` : ""}
       ${d.status === "congelada" ? ` O prospect está em <a href="leads.html?aba=congelados">Leads → Congelados</a>. Retomar em <b>${fmtDate(d.retomar)}</b> (${rel(d.retomar)}). ${esc(d.motivo || "")}` : ""}
       ${d.status === "perdida" ? `${V.pausa(c) && V.pausa(c).kind === "perdido" ? ` Todos os orçamentos do prospect foram perdidos: ele está em <a href="leads.html?aba=perdidos">Leads → Perdidos</a>.` : ""} Perda: <b>${esc(d.motivo || "—")}</b>${d.motivoTxt ? ` · ${esc(d.motivoTxt)}` : ""}${d.retomar ? ` · tentar de novo em <b>${fmtDate(d.retomar)}</b>` : ""}` : ""}</div>
   </div>
@@ -60,25 +51,26 @@ function render() {
     <div class="kv">
       ${f("Prospect / cliente", `${V.L.cliente(c)} <span class="code">${esc(V.code(c))}</span> ${V.clientTag(c)}`)}
       ${f("Telefone", esc(c.tel))}${f("Setor / tipo", `${esc(d.setor)} · ${esc(d.tipo)}`)}
-      ${f(d.versoes.length ? "Valor (última versão)" : "Valor estimado", `<b>${money(d.valor)}</b>`)}
+      ${f(d.orcEnviado || d.status === "ganha" ? "Valor" : "Valor estimado", d.valor ? `<b>${money(d.valor)}</b>` : "")}
+      ${f("Orçamento (arquivo)", d.link ? V.driveLink(d) : `<span class="muted">sem link${d.status === "aberta" ? " · use <b>+ Link do Drive</b>" : ""}</span>`)}
       ${f("Local", o ? `${V.L.local(o)} ${V.obraTag(o)}<div class="small">${esc(o.end)} · ${esc(o.cidade)}</div>` : `<span class="muted">a definir</span>`)}
       ${f("Prioridade", d.prio)}${f("Temperatura", d.temp)}${f("Responsável", esc(d.resp))}${f("Origem", esc(d.origem))}
       ${f("Próximo contato", d.prox ? `<span style="${late ? "color:var(--danger);font-weight:700" : ""}">${fmtDate(d.prox)} · ${rel(d.prox)}</span>` : "")}
-      ${f("Última versão enviada em", d.orcEnviado ? fmtDate(d.orcEnviado) : "")}${f("Criado em", fmtDate(d.criado))}${d.fechado ? f("Fechado em", fmtDate(d.fechado)) : ""}
+      ${f("Enviado ao cliente em", d.orcEnviado ? fmtDate(d.orcEnviado) : "")}${f("Criado em", fmtDate(d.criado))}${d.fechado ? f("Fechado em", fmtDate(d.fechado)) : ""}
     </div>
   </div>
-  <div class="tabs">${[["versoes", `Versões (${d.versoes.length})`], ["contatos", `Contatos (${contatos.length})`], ["hist", "Alterações"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
-  ${tab === "versoes" ? versoes() : tab === "contatos" ? `<div class="card"><div class="tl">${contatos.map(i => `<div class="it"><div class="when">${fmtDate(i.at)} · ${rel(i.at)}</div><b>${esc(i.kind)}</b> · ${esc(i.by)}<div>${esc(i.text)}</div></div>`).join("") || `<p class="empty">Nenhum contato registrado.</p>`}</div></div>`
+  <div class="tabs">${[["contatos", `Contatos (${contatos.length})`], ["hist", "Alterações"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
+  ${tab === "contatos" ? `<div class="card"><div class="tl">${contatos.map(i => `<div class="it"><div class="when">${fmtDate(i.at)} · ${rel(i.at)}</div><b>${esc(i.kind)}</b> · ${esc(i.by)}<div>${esc(i.text)}</div></div>`).join("") || `<p class="empty">Nenhum contato registrado.</p>`}</div></div>`
     : V.histHtml([d.id])}`;
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
 }
 render();
-V.tutorial("orcamento", [
-  { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato, recebe versões com preço e, quando é ganho, <b>gera um projeto</b> no pós-venda. Ele continua guardado aqui." },
+V.tutorial("orcamento-v2", [
+  { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato e, quando é ganho, <b>gera um projeto</b> no pós-venda. O arquivo do orçamento (planilha, PDF) fica no <b>Drive</b>; aqui ficam o valor e o link." },
   { sel: "#o-etapas", title: "Etapa e status", text: "Em que etapa a venda está. Ganho: mostra o projeto gerado. Congelado: o prospect aparece em <b>Leads → Congelados</b>. Perdido: se todos os orçamentos dele forem perdidos, aparece em <b>Leads → Perdidos</b>." },
-  { sel: "#o-info", title: "Informações", text: "Prospect ou cliente (com a marca <b>JÁ É CLIENTE</b>), o <b>local</b> do serviço (empreendimento ou obra), prioridade, temperatura e próximo contato." },
-  { sel: "#acts", title: "Ações", text: "<b>+ Versão</b> registra uma proposta com preço. <b>Ganhar</b> pede a versão aprovada e o local, e gera o projeto. <b>Perder</b> pede a classificação da perda. <b>Congelar</b> pede a data para retomar. <b>Arquivar</b> esconde sem apagar." },
-  { sel: ".tabs", title: "Versões, contatos e alterações", text: "Todas as versões (v1, v2…), os contatos com o cliente e quem mudou o quê." },
+  { sel: "#o-info", title: "Informações", text: "Prospect ou cliente (com a marca <b>JÁ É CLIENTE</b>), valor, <b>link do orçamento no Drive</b>, o <b>local</b> do serviço (empreendimento ou obra), prioridade, temperatura e próximo contato." },
+  { sel: "#acts", title: "Ações", text: "<b>+ Link do Drive</b> guarda o link do arquivo do orçamento, o valor e a data de envio. <b>Ganhar</b> pede o valor fechado e o local, e gera o projeto. <b>Perder</b> pede a classificação da perda. <b>Congelar</b> pede a data para retomar. <b>Arquivar</b> esconde sem apagar." },
+  { sel: ".tabs", title: "Contatos e alterações", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores." },
 ]);
 </script>
 </body>

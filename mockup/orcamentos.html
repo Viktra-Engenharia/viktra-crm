@@ -21,9 +21,9 @@ function filtered(status) {
 function card(d) {
   const c = V.client(d.clientId); const late = d.prox && daysFromToday(d.prox) < 0; const o = d.local && V.local(d.local);
   return `<a class="dcard ${late ? "late" : d.temp === "Quente" ? "quente" : ""}" draggable="true" data-id="${d.id}" href="orcamento.html?id=${d.id}">
-    <div class="nm">${esc(c.nome)}</div><div class="small"><span class="code">${d.id}</span>${d.versoes.length ? ` v${d.versoes.length}` : ""} · <span class="code">${esc(c.psp)}</span> ${V.clientTag(c)}</div>
+    <div class="nm">${esc(c.nome)}</div><div class="small"><span class="code">${d.id}</span>${d.link ? ` <span title="Orçamento no Drive">📎</span>` : ""} · <span class="code">${esc(c.psp)}</span> ${V.clientTag(c)}</div>
     <div>${esc(d.titulo)}</div><div class="small muted">${o ? `📍 ${esc(V.lcode(o))} · ${esc(o.end)}` : "📍 local a definir"}</div>
-    <div class="small" style="display:flex;justify-content:space-between;gap:6px;margin-top:4px;flex-wrap:wrap"><b>${d.versoes.length ? money(d.valor) : d.valor ? `~${money(d.valor)}` : "sem valor"}</b><span>${V.prioTag(d.prio)} ${V.tempTag(d.temp)}</span></div>
+    <div class="small" style="display:flex;justify-content:space-between;gap:6px;margin-top:4px;flex-wrap:wrap"><b>${d.valor ? money(d.valor) : "sem valor"}</b><span>${V.prioTag(d.prio)} ${V.tempTag(d.temp)}</span></div>
     <div class="small ${late ? "" : "muted"}" style="${late ? "color:var(--danger);font-weight:700" : ""}">Próximo contato: ${d.prox ? (late ? "atrasado · " : "") + rel(d.prox) : "—"}</div>
     <div class="small muted">${esc(d.resp)}</div></a>`;
 }
@@ -50,7 +50,7 @@ function render() {
       return `<div class="col" data-stage="${esc(s)}"><h3><span>${esc(s)}</span><span>${ds.length}</span></h3><div class="sum">${money(ds.reduce((t, d) => t + d.valor, 0))}</div>${ds.map(card).join("")}</div>`; }).join("")}</div>`;
   } else {
     body = `<div class="card"><table><tr><th>Orçamento</th><th>Cliente</th><th>Título</th><th class="right">Valor</th><th>Ganho em</th><th>Gerou o projeto</th></tr>
-      ${list.sort((a, b) => b.fechado.localeCompare(a.fechado)).map(d => { const c = V.client(d.clientId); return `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)}${d.aprovada ? ` <span class="small muted">v${d.aprovada}</span>` : ""}</td><td>${esc(c.nome)}</td><td>${esc(d.titulo)}</td><td class="right">${money(d.valor)}</td>
+      ${list.sort((a, b) => b.fechado.localeCompare(a.fechado)).map(d => { const c = V.client(d.clientId); return `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)}</td><td>${esc(c.nome)}</td><td>${esc(d.titulo)}</td><td class="right">${money(d.valor)}</td>
         <td class="small">${fmtDate(d.fechado)}</td><td class="small">${d.projeto ? `<a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a>` : "—"}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">Nenhum.</td></tr>`}</table></div>`;
   }
   page.innerHTML = `<div class="card" style="margin-bottom:12px">${filtros}</div>${body}`;
@@ -73,8 +73,8 @@ function render() {
   });
 }
 render();
-V.tutorial("orcamentos", [
-  { title: "Orçamentos", text: "Cada cartão é um orçamento: nasce no primeiro contato e guarda as versões com preço (v1, v2…). As colunas são as etapas da venda." },
+V.tutorial("orcamentos-v2", [
+  { title: "Orçamentos", text: "Cada cartão é um orçamento: nasce no primeiro contato e guarda o valor e o link do arquivo no Drive (📎). As colunas são as etapas da venda." },
   { sel: "#ver", title: "Em andamento e ganhos", text: "O quadro mostra só o que está <b>em andamento</b>. Os <b>ganhos</b> ficam na outra lista, cada um com o projeto que gerou." },
   { sel: "#lk-leads", title: "Congelados e perdidos", text: "Quem tem orçamento congelado ou perdeu todos os orçamentos aparece na tela <b>Leads</b>, nas abas <b>Congelados</b> e <b>Perdidos</b>, com a data para retomar." },
   { sel: ".filters", title: "Filtros", text: "Os filtros <b>se somam</b>: por exemplo, responsável João <b>e</b> prioridade alta <b>e</b> só quem já é cliente. “Limpar filtros” volta a mostrar tudo." },

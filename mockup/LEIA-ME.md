@@ -29,20 +29,20 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 | **Painel**: orçamentos, prontos para fechar, **meta do mês**, funil, leads para retomar | **Painel**: clientes, serviços concluídos (semana / mês / ano), agenda, projetos parados |
 | **Hoje**: contatos de venda e tarefas | **Hoje**: contratos para assinar, projetos para agendar, instalações da semana, tarefas |
 | **Prospects**: pessoas qualificadas (quem já fechou aparece como **JÁ É CLIENTE**) | **Clientes**: quem já fechou (CLI) |
-| **Orçamentos**: quadro por etapa, com versões, prioridade e filtros | **Projetos**: cada serviço vendido, do contrato à conclusão |
+| **Orçamentos**: quadro por etapa, com valor, link do arquivo no Drive, prioridade e filtros | **Projetos**: cada serviço vendido, do contrato à conclusão |
 | **Leads**: contatos novos (LEAD) e, em abas, prospects congelados e perdidos | **Obras**: locais com serviço fechado (OBR) |
 | **Empreendimentos**: todos os locais (quem já fechou aparece como **JÁ É OBRA**) | |
 
 ## O que dá para experimentar
 
 - **Lead → Prospect**: em **Leads**, clique em **Virar prospect** (ou **+ Orçamento**) num lead. Ele some da lista e nasce um prospect (PSP) com os mesmos dados e contatos, marcado "veio do LEAD-…".
-- **Ganhar um orçamento** (por exemplo, o `ORC-201` do Carlos). O sistema pede a versão aprovada e o local, e então:
+- **Ganhar um orçamento** (por exemplo, o `ORC-201` do Carlos). O sistema pede o valor fechado e o local, e então:
   - gera o projeto;
   - transforma o empreendimento em obra e o prospect em cliente.
 
   Depois, veja que o Carlos continua em Prospects com a marca **JÁ É CLIENTE**, e que o outro orçamento dele (boiler) mostra o aviso "não é o primeiro contato".
 - **Contrato e agendamento**: no **Hoje** do pós-venda, clique em **Contrato assinado** e depois em **Agendar**.
-- **Versões do orçamento**: na página do orçamento, use **+ Versão** para registrar uma nova proposta com preço.
+- **Orçamento no Drive**: na página do orçamento, use **+ Link do Drive** para colar o link do arquivo, informar o valor e marcar que foi enviado ao cliente. O cartão do quadro ganha um 📎, e **Abrir no Drive** abre o arquivo. (Os links do protótipo são de exemplo e não abrem nada.)
 - **Perder ou congelar**: perder pede a **classificação da perda**. Um prospect com orçamento congelado aparece em **Leads → Congelados**; um prospect com todos os orçamentos perdidos, em **Leads → Perdidos**.
 - **Metas**: no painel comercial, **Editar metas** muda a meta do mês da empresa e de cada vendedor.
 - **Arquivar**: qualquer cadastro pode ser arquivado e desarquivado. Nada é apagado de verdade.
@@ -54,7 +54,7 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 ## Ainda em aberto
 
 - A lista definitiva de **etapas** de cada tipo de serviço. A que aparece hoje é provisória.
-- As **opções de equipamento** (kits) dentro de uma versão do orçamento.
+- Um **gerador de orçamentos** próprio (com equipamentos e versões). Por enquanto, o arquivo é feito fora e fica no Drive.
 
 ## O que este protótipo não é
 

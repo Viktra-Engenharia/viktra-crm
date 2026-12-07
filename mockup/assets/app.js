@@ -2,7 +2,7 @@
    Nada aqui é código de produção: serve para mostrar telas e colher opiniões.
    Linguagem: ver GLOSSARIO.md. Lead → Prospect → Cliente: o lead SOME quando vira prospect;
    Prospect→Cliente e Empreendimento→Obra são o mesmo cadastro com dois códigos;
-   o Orçamento (com versões) GERA um Projeto quando é ganho. */
+   o Orçamento (valor + link do arquivo no Drive) GERA um Projeto quando é ganho. */
 (function () {
   "use strict";
   /* tema: escolha salva no navegador; sem escolha, segue o sistema operacional */
@@ -11,7 +11,7 @@
   function applyTheme(t) { document.documentElement.dataset.theme = t; }
   applyTheme(theme());
 
-  const KEY = "viktra-crm-prototipo-v5";
+  const KEY = "viktra-crm-prototipo-v6";
   const TEAM = ["João", "Andrey", "Jessica"];
   const STAGES = ["Novo", "Contato feito", "Visita técnica", "Orçamento enviado", "Negociação"];
   const SITUACOES = ["Aguardando contrato", "Aguardando agendamento", "Agendada", "Em andamento", "Concluído", "Cancelado"];
@@ -100,9 +100,9 @@
     let o = 200;
     const D = (clientId, local, titulo, setor, tipo, stage, temp, prio, valor, prox, extra) => {
       const c = clients.find(x => x.id === clientId); const ex = extra || {};
-      const versoes = (ex.v || []).map(([vv, at, desc], i) => ({ n: i + 1, at: off(at), valor: vv, desc, by: c.resp, enviada: true }));
-      delete ex.v;
-      return Object.assign({ id: "ORC-" + (++o), clientId, local, titulo, setor, tipo, stage, status: "aberta", temp, prio, valor: versoes.length ? versoes[versoes.length - 1].valor : valor, versoes, prox, criado: off(-20), resp: c.resp, origem: c.origem, arq: null }, ex);
+      /* ex.v = propostas enviadas (só o valor da última conta); quem tem proposta tem o link do arquivo no Drive (exemplo) */
+      const v = ex.v || []; delete ex.v; const id = "ORC-" + (++o);
+      return Object.assign({ id, clientId, local, titulo, setor, tipo, stage, status: "aberta", temp, prio, valor: v.length ? v[v.length - 1][0] : valor, link: v.length ? `https://drive.google.com/drive/folders/exemplo-${id.toLowerCase()}` : "", prox, criado: off(-20), resp: c.resp, origem: c.origem, arq: null }, ex);
     };
     const deals = [
       D(4, "EMP-038", "Solar 6 kWp residência", "Energia Solar", "Fotovoltaico residencial", "Orçamento enviado", "Quente", "Média", 0, off(-2), { orcEnviado: off(-9), v: [[28500, -9, "6 kWp · 11 módulos 550 W + inversor 5 kW · instalação inclusa"]] }),
@@ -118,15 +118,15 @@
       D(9, "EMP-019", "Manutenção elétrica sítio", "Elétrica", "Manutenção", "Orçamento enviado", "Frio", "Baixa", 0, off(4), { orcEnviado: off(-3), v: [[3200, -3, "Revisão do quadro e troca de disjuntores"]] }),
       D(6, "EMP-040", "Bomba solar irrigação", "Energia Solar", "Fotovoltaico rural", "Contato feito", "Frio", "Média", 0, null, { status: "congelada", retomar: off(9), motivo: "Retomar após a colheita" }),
       D(10, "EMP-042", "Retrofit iluminação", "Elétrica", "Adequação", "Novo", "Frio", "Baixa", 0, null, { status: "congelada", retomar: off(4), motivo: "Retomar em dezembro" }),
-      D(3, "EMP-035", "Solar 10 kWp padaria", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(-12), projeto: "OBR-110-PRO-02", aprovada: 1, v: [[47000, -18, "10 kWp · 18 módulos 550 W"]] }),
-      D(2, "EMP-028", "Solar área comum", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Alta", 0, null, { status: "ganha", fechado: off(-40), projeto: "OBR-098-PRO-02", aprovada: 2, v: [[92000, -55, "20 kWp"], [88000, -45, "20 kWp · revisada depois da assembleia"]] }),
+      D(3, "EMP-035", "Solar 10 kWp padaria", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(-12), projeto: "OBR-110-PRO-02", v: [[47000, -18, "10 kWp · 18 módulos 550 W"]] }),
+      D(2, "EMP-028", "Solar área comum", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Alta", 0, null, { status: "ganha", fechado: off(-40), projeto: "OBR-098-PRO-02", v: [[92000, -55, "20 kWp"], [88000, -45, "20 kWp · revisada depois da assembleia"]] }),
       D(9, "EMP-012", "Boiler 500 L", "Climatização", "Boiler", "Orçamento enviado", "Morno", "Baixa", 0, null, { status: "perdida", fechado: off(-25), motivo: "Escolheu concorrente", motivoTxt: "Já instalou com outra empresa.", v: [[12000, -35, "Boiler 500 L + instalação"]] }),
-      D(7, "EMP-024", "Solar 5 kWp", "Energia Solar", "Fotovoltaico residencial", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(-70), projeto: "OBR-087-PRO-01", aprovada: 1, v: [[24000, -75, "5 kWp"]] }),
+      D(7, "EMP-024", "Solar 5 kWp", "Energia Solar", "Fotovoltaico residencial", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(-70), projeto: "OBR-087-PRO-01", v: [[24000, -75, "5 kWp"]] }),
       D(5, "EMP-039", "Elétrica consultórios", "Elétrica", "Adequação", "Orçamento enviado", "Frio", "Baixa", 0, null, { status: "perdida", fechado: off(-50), motivo: "Preço", motivoTxt: "Achou caro. Pediu para falar de novo no ano que vem.", retomar: off(40), v: [[8000, -55, "Adequação dos quadros dos consultórios"]] }),
       D(2, "EMP-028", "Carregadores veiculares na garagem", "Elétrica", "Carregador veicular", "Orçamento enviado", "Morno", "Média", 0, off(3), { orcEnviado: off(-4), v: [[42000, -4, "6 carregadores 7 kW + infraestrutura"]] }),
       D(13, "EMP-045", "Solar nas 60 casas do loteamento", "Energia Solar", "Fotovoltaico residencial", "Visita técnica", "Quente", "Alta", 380000, off(1)),
-      D(1, "EMP-031", "Carregador veicular na garagem", "Elétrica", "Carregador veicular", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(md), projeto: "OBR-103-PRO-03", aprovada: 1, v: [[9500, md - 6, "Carregador 7 kW + circuito dedicado"]] }),
-      D(2, "EMP-028", "Iluminação LED da área comum", "Elétrica", "Adequação", "Negociação", "Morno", "Baixa", 0, null, { status: "ganha", fechado: off(md), projeto: "OBR-098-PRO-03", aprovada: 1, v: [[18000, md - 8, "Troca de 120 luminárias por LED"]] }),
+      D(1, "EMP-031", "Carregador veicular na garagem", "Elétrica", "Carregador veicular", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(md), projeto: "OBR-103-PRO-03", v: [[9500, md - 6, "Carregador 7 kW + circuito dedicado"]] }),
+      D(2, "EMP-028", "Iluminação LED da área comum", "Elétrica", "Adequação", "Negociação", "Morno", "Baixa", 0, null, { status: "ganha", fechado: off(md), projeto: "OBR-098-PRO-03", v: [[18000, md - 8, "Troca de 120 luminárias por LED"]] }),
       /* prospects com TODOS os orçamentos perdidos: aparecem em Leads → Perdidos */
       D(14, null, "Solar 12 kWp mercado", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Morno", "Média", 0, null, { status: "perdida", fechado: off(-15), motivo: "Financiamento negado", motivoTxt: "Banco recusou o crédito. Tentar de novo com outra linha.", retomar: off(20), v: [[54000, -30, "12 kWp · financiamento 48x"]] }),
       D(15, null, "Boiler 200 L", "Climatização", "Boiler", "Orçamento enviado", "Frio", "Baixa", 0, null, { status: "perdida", fechado: off(-35), motivo: "Escolheu concorrente", motivoTxt: "Fechou com outra empresa.", v: [[6900, -45, "Boiler 200 L + instalação"]] }),
@@ -199,7 +199,7 @@
       { id: 2, area: "posvenda", clientId: 1, code: "CLI-058/M2", at: off(-20) + "T15:30", kind: "Reunião de alinhamento", team: ["Andrey", "João"], cliPart: "Maria e o marido", notes: "Satisfeitos com a geração do primeiro mês. Pediram ampliação de 3 kWp para o carro elétrico que vão comprar em 2027.\nAndrey ofereceu condição especial se fecharem até o fim do ano.", actions: [{ t: "Orçamento da ampliação +3 kWp", done: true, due: off(-15), resp: "João" }, { t: "Confirmar prazo do boiler com fornecedor", done: false, due: off(-2), resp: "Andrey" }], by: "Andrey" },
       { id: 3, area: "comercial", clientId: 5, code: "PSP-150/M1", at: off(-8) + "T09:00", kind: "Apresentação de orçamento", team: ["Andrey"], cliPart: "Dr. Exemplo (sócio)", notes: "Gostaram do orçamento. Dúvida principal: financiamento em 60x. Sócio decide com o contador até sexta.", actions: [{ t: "Simular financiamento 60x", done: false, due: off(0), resp: "Andrey" }], by: "Andrey" },
       { id: 4, area: "comercial", clientId: 6, code: "PSP-131/M1", at: off(-2) + "T14:00", kind: "Visita técnica", team: ["Jessica"], cliPart: "Gerente da fazenda", notes: "", actions: [], by: "Jessica" },
-      { id: 5, area: "comercial", clientId: 10, code: "PSP-120/M1", at: off(-12) + "T11:00", kind: "Apresentação de orçamento", team: ["Andrey"], cliPart: "Diretora do hotel", notes: "Hotel quer começar pelo boiler (custo de gás alto). Solar fica para o segundo semestre.", actions: [{ t: "Fazer versão do orçamento em duas fases", done: false, due: off(-5), resp: "Andrey" }], by: "Andrey" },
+      { id: 5, area: "comercial", clientId: 10, code: "PSP-120/M1", at: off(-12) + "T11:00", kind: "Apresentação de orçamento", team: ["Andrey"], cliPart: "Diretora do hotel", notes: "Hotel quer começar pelo boiler (custo de gás alto). Solar fica para o segundo semestre.", actions: [{ t: "Refazer o orçamento em duas fases", done: false, due: off(-5), resp: "Andrey" }], by: "Andrey" },
       { id: 6, area: "comercial", clientId: 12, code: "CLI-052/M1", at: off(2) + "T10:00", kind: "Visita técnica", team: ["João", "Andrey"], cliPart: "Engenheiro da planta", notes: "", actions: [], by: "João" },
       { id: 7, area: "comercial", clientId: 4, code: "PSP-142/M1", at: off(4) + "T16:00", kind: "Apresentação de orçamento", team: ["Andrey", "João"], cliPart: "Carlos", notes: "", actions: [], by: "João" },
       { id: 8, area: "posvenda", clientId: 3, code: "CLI-063/M1", at: off(-5) + "T08:30", kind: "Pós-venda", team: ["Jessica"], cliPart: "Dono da padaria", notes: "", actions: [], by: "Jessica" },
@@ -207,7 +207,7 @@
     const interactions = [
       { id: 1, clientId: 4, dealId: "ORC-201", at: off(-9), kind: "E-mail", text: "Orçamento v1 enviado por e-mail.", by: "João" },
       { id: 2, clientId: 4, dealId: "ORC-201", at: off(-14), kind: "WhatsApp", text: "Cliente pediu orçamento depois de indicação da Maria.", by: "João" },
-      { id: 3, clientId: 5, dealId: "ORC-203", at: off(-6), kind: "E-mail", text: "Versão 2 enviada, com financiamento.", by: "Andrey" },
+      { id: 3, clientId: 5, dealId: "ORC-203", at: off(-6), kind: "E-mail", text: "Orçamento revisado enviado, com financiamento em 60x.", by: "Andrey" },
       { id: 4, clientId: 1, dealId: "ORC-208", at: off(-15), kind: "WhatsApp", text: "Orçamento da ampliação enviado.", by: "João" },
       { id: 5, clientId: 10, dealId: "ORC-206", at: off(-12), kind: "E-mail", text: "Orçamento enviado por e-mail.", by: "Andrey" },
       { id: 6, clientId: 12, dealId: "ORC-209", at: off(-3), kind: "Ligação", text: "Agendada visita técnica ao galpão novo.", by: "João" },
@@ -343,8 +343,7 @@
     return a.concat(b).sort().pop() || null;
   }
   function lastEtapa(p) { return p.etapas.filter(e => e.ok && e.em).map(e => e.em).sort().pop() || p.criado; }
-  function lastVersion(d) { return d.versoes.length ? d.versoes[d.versoes.length - 1] : null; }
-  /* "vendido" = orçamentos ganhos no período (valor da versão aprovada) */
+  /* "vendido" = orçamentos ganhos no período (valor fechado) */
   function vendido(range, resp) { return DB.deals.filter(d => d.status === "ganha" && ativo(d) && inRange(d.fechado, range) && (!resp || d.resp === resp)).reduce((t, d) => t + d.valor, 0); }
 
   /* links */
@@ -620,26 +619,29 @@
     return criarLocal(c, f.l_end.value.trim(), f.l_cidade.value.trim(), f.l_tipo.value).id;
   }
 
-  const DEAL_LABELS = { titulo: "Título", setor: "Setor", tipo: "Tipo", stage: "Etapa", temp: "Temperatura", prio: "Prioridade", valor: "valor", prox: "Próximo contato", resp: "Responsável", local: "Local" };
+  const DEAL_LABELS = { titulo: "Título", setor: "Setor", tipo: "Tipo", stage: "Etapa", temp: "Temperatura", prio: "Prioridade", valor: "Valor", link: "Link do Drive", orcEnviado: "Enviado ao cliente em", prox: "Próximo contato", resp: "Responsável", local: "Local" };
+  /* link do arquivo do orçamento: só endereços https (normalmente uma pasta ou arquivo do Google Drive) */
+  function linkOk(v) { return !v || /^https:\/\/\S+$/i.test(v); }
+  function driveLink(d, label) { return d.link ? `<a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">${label || "Abrir no Drive ↗"}</a>` : ""; }
   function dealForm(clientId, d, after, preset) {
     const isNew = !d; const c = client(clientId);
-    d = d || Object.assign({ titulo: "", setor: "Energia Solar", tipo: "", stage: "Novo", temp: "Morno", prio: "Média", valor: 0, prox: off(2), resp: c.resp, local: "", versoes: [] }, preset || {});
-    const temVersao = d.versoes && d.versoes.length;
+    d = d || Object.assign({ titulo: "", setor: "Energia Solar", tipo: "", stage: "Novo", temp: "Morno", prio: "Média", valor: 0, link: "", prox: off(2), resp: c.resp, local: "" }, preset || {});
     const bg = modal(isNew ? `Novo orçamento · ${c.nome}` : `Editar ${d.id}`, `
       ${isNew && c.cli ? `<div class="warn" style="margin:0 0 8px">${esc(c.nome)} <b>já é cliente</b> (${esc(c.cli)}). Não é o primeiro contato: veja o histórico antes de ligar.</div>` : ""}
       <label>Título</label><input name="titulo" required value="${esc(d.titulo)}" placeholder="Ex.: Solar 8 kWp residência">
       <div class="grid g2"><div><label>Setor</label><select name="setor">${opts(Object.keys(SETORES), d.setor)}</select></div><div><label>Tipo</label><select name="tipo"></select></div></div>
       <div class="grid g3"><div><label>Etapa</label><select name="stage">${opts(STAGES, d.stage)}</select></div><div><label>Temperatura <span class="muted small">(interesse do cliente)</span></label><select name="temp">${opts(["Quente", "Morno", "Frio"], d.temp)}</select></div>
         <div><label>Prioridade <span class="muted small">(para a Viktra)</span></label><select name="prio">${opts(PRIORIDADES, d.prio)}</select></div></div>
-      <div class="grid g2"><div>${temVersao ? `<label>Valor</label><p class="small" style="margin:6px 0">${money(d.valor)} <span class="muted">(da versão v${d.versoes.length}; para mudar, crie uma nova versão)</span></p>` : `<label>Valor estimado (R$)</label><input name="valor" type="number" min="0" value="${d.valor}">`}</div><div><label>Próximo contato</label><input type="date" name="prox" value="${d.prox || ""}"></div></div>
+      <div class="grid g2"><div><label>Valor (R$)</label><input name="valor" type="number" min="0" value="${d.valor || ""}" placeholder="estimado, até enviar o orçamento"></div><div><label>Próximo contato</label><input type="date" name="prox" value="${d.prox || ""}"></div></div>
+      <label>Link do orçamento no Drive <span class="muted small">(opcional)</span></label><input name="link" type="url" value="${esc(d.link || "")}" placeholder="https://drive.google.com/…">
       <div class="grid g2"><div><label>Responsável</label><select name="resp">${opts(TEAM, d.resp)}</select></div><div><label>Local (empreendimento ou obra)</label><select name="local">${localOpts(c, d.local, "— a definir —")}</select></div></div>
       ${novoLocalHtml(c)}`, f => {
       const who = needActor(); if (!who) return false;
       const loc = lerLocal(f, c); if (loc === undefined) return false;
-      const data = { titulo: f.titulo.value.trim(), setor: f.setor.value, tipo: f.tipo.value, stage: f.stage.value, temp: f.temp.value, prio: f.prio.value, prox: f.prox.value || null, resp: f.resp.value, local: loc };
-      if (!temVersao) data.valor = +f.valor.value || 0;
+      const link = f.link.value.trim(); if (!linkOk(link)) { toast("O link precisa começar com https://"); f.link.focus(); return false; }
+      const data = { titulo: f.titulo.value.trim(), setor: f.setor.value, tipo: f.tipo.value, stage: f.stage.value, temp: f.temp.value, prio: f.prio.value, valor: +f.valor.value || 0, link, prox: f.prox.value || null, resp: f.resp.value, local: loc };
       if (isNew) {
-        const nd = Object.assign({ id: "ORC-" + (++DB.seq.orc), clientId: c.id, status: "aberta", criado: off(0), origem: c.origem, versoes: [], arq: null }, data);
+        const nd = Object.assign({ id: "ORC-" + (++DB.seq.orc), clientId: c.id, status: "aberta", criado: off(0), origem: c.origem, arq: null }, data);
         DB.deals.push(nd); track(nd.id, "Orçamento", "—", "criado"); save(); toast(`${nd.id} criado na etapa “${nd.stage}”.`); after && after(nd);
       } else {
         if (data.stage === "Orçamento enviado" && d.stage !== data.stage && !d.orcEnviado) d.orcEnviado = off(0);
@@ -650,24 +652,23 @@
     const fill = () => { f.tipo.innerHTML = opts(SETORES[f.setor.value], d.tipo); };
     f.setor.onchange = fill; fill(); bindNovoLocal(bg);
   }
-  /* nova versão do orçamento (v1, v2…): o valor do orçamento passa a ser o da última versão */
-  function versaoForm(d, after) {
-    const last = lastVersion(d); const n = d.versoes.length + 1;
-    modal(`Nova versão · ${d.id} v${n}`, `
-      <div class="grid g2"><div><label>Valor desta versão (R$)</label><input name="valor" type="number" min="0" required value="${last ? last.valor : d.valor || ""}"></div><div><label>Data</label><input type="date" name="at" value="${off(0)}"></div></div>
-      <label>O que está incluído / o que mudou</label><textarea name="desc" required style="min-height:90px" placeholder="Ex.: 8 kWp, inversor 6 kW; desconto de 5% à vista">${last ? "" : ""}</textarea>
-      <label class="inline"><input type="checkbox" name="env" checked> Enviada ao cliente</label>
-      <p class="note">As versões anteriores ficam guardadas. Ao ganhar, escolhe-se qual versão o cliente aprovou.</p>`, f => {
+  /* orçamento feito fora do CRM (planilha, PDF…): guarda o valor e o link do arquivo no Drive.
+     Marcar "enviado ao cliente" registra a data e leva o orçamento para a etapa "Orçamento enviado". */
+  function driveForm(d, after) {
+    modal(`Orçamento no Drive · ${d.id}`, `
+      <label>Link do orçamento no Drive</label><input name="link" type="url" required value="${esc(d.link || "")}" placeholder="https://drive.google.com/…">
+      <div class="grid g2"><div><label>Valor (R$)</label><input name="valor" type="number" min="0" required value="${d.valor || ""}"></div>
+        <div><label>Enviado ao cliente em</label><input type="date" name="env" value="${d.orcEnviado || off(0)}"></div></div>
+      <label class="inline"><input type="checkbox" name="foi" ${d.orcEnviado || STAGES.indexOf(d.stage) < STAGES.indexOf("Orçamento enviado") ? "checked" : ""}> Já foi enviado ao cliente</label>
+      <p class="note">O arquivo fica no Drive da Viktra; o CRM guarda o link e o valor. Se o orçamento mudar, atualize o arquivo (ou troque o link) e o valor: a aba <b>Alterações</b> guarda os valores anteriores.</p>`, f => {
       const who = needActor(); if (!who) return false;
-      const v = { n, at: f.at.value || off(0), valor: +f.valor.value || 0, desc: f.desc.value.trim(), by: who, enviada: f.env.checked };
-      d.versoes.push(v); track(d.id, "Versão", last ? `v${last.n} · ${money(last.valor)}` : "—", `v${n} · ${money(v.valor)}`);
-      if (d.valor !== v.valor) { track(d.id, "Valor", money(d.valor), money(v.valor)); d.valor = v.valor; }
-      if (v.enviada) {
-        d.orcEnviado = v.at;
-        if (STAGES.indexOf(d.stage) < STAGES.indexOf("Orçamento enviado")) { track(d.id, "Etapa", d.stage, "Orçamento enviado"); d.stage = "Orçamento enviado"; }
-      }
-      save(); toast(`Versão v${n} registrada${v.enviada ? " e marcada como enviada" : ""}.`); after && after();
-    }, "Salvar versão");
+      const link = f.link.value.trim(); if (!linkOk(link) || !link) { toast("O link precisa começar com https://"); f.link.focus(); return false; }
+      const data = { link, valor: +f.valor.value || 0 };
+      if (f.foi.checked) data.orcEnviado = f.env.value || off(0);
+      applyEdits(d, data, DEAL_LABELS, d.id);
+      if (f.foi.checked && d.status === "aberta" && STAGES.indexOf(d.stage) < STAGES.indexOf("Orçamento enviado")) { track(d.id, "Etapa", d.stage, "Orçamento enviado"); d.stage = "Orçamento enviado"; }
+      save(); toast(f.foi.checked ? "Orçamento salvo e marcado como enviado." : "Link do orçamento salvo."); after && after();
+    }, "Salvar");
   }
   function logContact(d, after) {
     const c = client(d.clientId);
@@ -685,11 +686,10 @@
      Nenhum dos dois some: continuam no comercial, marcados, para novos orçamentos. */
   function winDeal(d, after) {
     const c = client(d.clientId);
-    const vs = d.versoes;
     const bg = modal(`Ganhar ${d.id} · ${c.nome}`, `
       <p class="small">O orçamento fica registrado como <b>ganho</b> e <b>gera um projeto</b> no pós-venda.${c.cli ? "" : ` <b>${esc(c.psp)}</b> recebe também o código de cliente (CLI).`}</p>
-      ${vs.length ? `<label>Versão aprovada pelo cliente</label><select name="ver">${opts(vs.map(v => [v.n, `v${v.n} · ${money(v.valor)} · ${v.desc}`]), vs[vs.length - 1].n)}</select>`
-        : `<label>Valor fechado (R$)</label><input name="valor" type="number" min="0" required value="${d.valor || ""}"><p class="note">Este orçamento não tem versões registradas.</p>`}
+      <label>Valor fechado (R$)</label><input name="valor" type="number" min="0" required value="${d.valor || ""}">
+      <p class="note">Confira com o orçamento aprovado pelo cliente${d.link ? ` (${driveLink(d)})` : ""}. Este valor conta para a meta e vira o valor do projeto.</p>
       <label>Local do serviço</label><select name="local">${localOpts(c, d.local || "", "— escolha —")}</select>
       ${novoLocalHtml(c)}
       <p class="small muted" id="vira"></p>
@@ -698,18 +698,17 @@
       if (!f.local.value) { f.local.focus(); toast("Escolha o local do serviço."); return false; }
       const lid = lerLocal(f, c); if (lid === undefined) return false;
       const o = local(lid); const msgs = [];
-      let valor, ver = null;
-      if (vs.length) { ver = +f.ver.value; valor = vs.find(v => v.n === ver).valor; } else valor = +f.valor.value || 0;
+      const valor = +f.valor.value || 0;
       if (!o.obr) { o.obr = "OBR-" + (++DB.seq.obr); o.virouObra = off(0); track(o.id, "Código de obra", "—", o.obr); msgs.push(`${o.id} virou a obra ${o.obr}`); }
       const pc = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`;
       o.projetos.push({ code: pc, setor: d.setor, tipo: d.tipo, sit: "Aguardando contrato", resp: f.resp.value, valor, orc: d.id, criado: off(0), contrato: null, concluido: null, agendado: null, arq: null,
-        etapas: ETAPAS[d.setor].map(nome => ({ nome, ok: false, em: null, por: null })), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: ver ? vs.find(v => v.n === ver).desc : "", garantia: "", obs: "" } });
+        etapas: ETAPAS[d.setor].map(nome => ({ nome, ok: false, em: null, por: null })), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } });
       track(pc, "Projeto", "—", "gerado pelo " + d.id);
       if (!c.cli) { c.cli = "CLI-" + String(++DB.seq.cli).padStart(3, "0"); track(c.psp, "Código de cliente", "—", c.cli); msgs.push(`${c.psp} agora também é ${c.cli}`); }
-      track(d.id, "Status", "em andamento", "ganho" + (ver ? ` (v${ver})` : ""));
+      track(d.id, "Status", "em andamento", "ganho");
       if (d.local !== o.id) { track(d.id, "Local", d.local || "—", o.id); d.local = o.id; }
       if (d.valor !== valor) { track(d.id, "Valor", money(d.valor), money(valor)); d.valor = valor; }
-      d.status = "ganha"; d.aprovada = ver; d.fechado = off(0); d.prox = null; d.projeto = pc;
+      d.status = "ganha"; d.fechado = off(0); d.prox = null; d.projeto = pc;
       save();
       toast(`Ganho! O ${d.id} gerou o projeto ${pc}.${msgs.length ? " " + msgs.join("; ") + "." : ""}`);
       after && after(pc);
@@ -859,10 +858,10 @@
 
   window.V = {
     TEAM, STAGES, SITUACOES, PRIORIDADES, PERDAS, SETORES, ETAPAS, CONTRATO, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
-    load, save, get db() { return DB; }, actor, member, perfil, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, lastVersion, vendido,
+    load, save, get db() { return DB; }, actor, member, perfil, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, criarLocal,
-    clientForm, dealForm, versaoForm, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, areaTasks, taskForm, taskRows, bindTaskRows,
+    clientForm, dealForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, areaTasks, taskForm, taskRows, bindTaskRows,
     off, now, iso, parse, today, addDays, daysFromToday, periodRange, inRange, startOfWeek, fmtDate, fmtDateTime, rel, money, esc, digits, fold, qs,
   };
 })();

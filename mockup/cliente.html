@@ -73,7 +73,7 @@ function reunioes() {
 function orcamentos() {
   const ds = V.db.deals.filter(d => d.clientId === c.id);
   return `<div class="card"><table><tr><th>Orçamento</th><th>Título</th><th>Local</th><th>Etapa</th><th>Status</th><th class="right">Valor</th><th>Próximo contato</th></tr>
-    ${ds.map(d => { const o = d.local && V.local(d.local); return `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)} ${V.arqTag(d)}</td><td>${esc(d.titulo)}<div class="small muted">${esc(d.setor)} · ${esc(d.tipo)}${d.versoes.length ? ` · v${d.versoes.length}` : ""}</div></td><td>${o ? V.L.local(o) : `<span class="muted">a definir</span>`}</td><td>${esc(d.stage)}</td>
+    ${ds.map(d => { const o = d.local && V.local(d.local); return `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)} ${V.arqTag(d)}</td><td>${esc(d.titulo)}<div class="small muted">${esc(d.setor)} · ${esc(d.tipo)}${d.link ? ` · ${V.driveLink(d, "orçamento no Drive ↗")}` : ""}</div></td><td>${o ? V.L.local(o) : `<span class="muted">a definir</span>`}</td><td>${esc(d.stage)}</td>
     <td>${V.statusTag(d.status)}${d.status === "ganha" && d.projeto ? `<div class="small">gerou <a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a></div>` : ""}</td><td class="right">${money(d.valor)}</td><td class="small">${d.prox ? fmtDate(d.prox) + `<br><span class="muted">${rel(d.prox)}</span>` : d.retomar ? "retomar " + fmtDate(d.retomar) : "—"}</td></tr>`; }).join("") || `<tr><td colspan="7" class="empty">Nenhum orçamento.</td></tr>`}</table></div>`;
 }
 

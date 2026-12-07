@@ -82,7 +82,7 @@
     modal("Metas de venda do mês (R$)", `
       <label>Empresa</label><input name="empresa" type="number" min="0" value="${m.empresa}">
       <div class="grid g3">${V.TEAM.map(t => `<div><label>${esc(t)}</label><input name="v_${esc(t)}" type="number" min="0" value="${m[t] || 0}"></div>`).join("")}</div>
-      <p class="note">Conta o valor dos orçamentos <b>ganhos</b> no mês (versão aprovada), pela data em que foram ganhos.</p>`, f => {
+      <p class="note">Conta o valor dos orçamentos <b>ganhos</b> no mês (valor fechado), pela data em que foram ganhos.</p>`, f => {
       if (!needActor()) return false;
       const lab = { empresa: "Meta da empresa" }; V.TEAM.forEach(t => { lab[t] = "Meta de " + t; });
       const data = { empresa: +f.empresa.value || 0 }; V.TEAM.forEach(t => { data[t] = +f["v_" + t].value || 0; });

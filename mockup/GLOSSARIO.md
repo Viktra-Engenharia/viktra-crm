@@ -133,11 +133,11 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 
 **Código:** `ORC-###`, por exemplo `ORC-203`.
 
-**Versões:** o orçamento guarda as **propostas com preço** dentro dele, como versões: v1, v2, v3… Cada versão tem um valor e uma descrição do que está incluído. Antes da primeira versão, o orçamento pode ter só um **valor estimado**. Opções de equipamento (kits) dentro de uma versão: em aberto.
+**Valor e arquivo:** o documento do orçamento (planilha, PDF) é feito **fora do CRM** e fica no **Drive da Viktra**. O orçamento no CRM guarda só o **valor** e o **link do arquivo no Drive**, e a data em que foi **enviado ao cliente**. Antes do envio, o valor é uma estimativa. Se a proposta mudar, atualiza-se o arquivo (ou o link) e o valor; a aba *Alterações* guarda os valores anteriores. **Não há versões (v1, v2…) dentro do CRM** enquanto não existir um gerador de orçamentos próprio.
 
 **O que guarda:**
 - serviço (setor e tipo);
-- versões e valor;
+- valor e link do arquivo no Drive;
 - etapa da venda: Novo → Contato feito → Visita técnica → Orçamento enviado → Negociação;
 - **prioridade**;
 - **temperatura**;
@@ -145,7 +145,7 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - **local**: um empreendimento ou uma obra. Pode ficar "a definir" no começo, mas é obrigatório para ganhar.
 
 **Como termina:**
-- **Ganho:** escolhe-se a versão aprovada e o local. O orçamento fica guardado como ganho e **gera um projeto**.
+- **Ganho:** confirma-se o **valor fechado** e o local. O orçamento fica guardado como ganho e **gera um projeto**.
 - **Perdido:** exige uma **classificação da perda** (Preço, Escolheu concorrente, Desistiu do serviço, Sem retorno do cliente, Sem viabilidade técnica, Financiamento negado, Outro). A data para tentar de novo é opcional. Se **todos** os orçamentos do prospect forem perdidos, o **prospect** aparece em **Leads → Perdidos**.
 - **Congelado:** exige uma data para retomar. O **prospect** aparece em **Leads → Congelados**.
 
@@ -154,7 +154,7 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - na página do prospect, inclusive os perdidos e congelados (a tela Leads lista os **prospects**, não os orçamentos);
 - na página do orçamento.
 
-**Nome no código:** `Quote`, com `QuoteVersion` para as versões.
+**Nome no código:** `Quote` (campos `value`, `drive_link`, `sent_on`).
 
 ## Projeto
 
@@ -197,7 +197,7 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
   As duas últimas guardam prospects, e não orçamentos. Reabrir um orçamento o devolve ao quadro, e o prospect sai da aba.
 - **Prioridade:** Alta, Média ou Baixa. Diz o quanto o negócio importa **para a Viktra**: valor, cliente estratégico, prazo.
 - **Temperatura:** Quente, Morno ou Frio. Diz o quanto **o cliente** está interessado. É diferente da prioridade.
-- **Meta:** valor em R$ vendido por mês, da empresa e de cada vendedor. "Vendido" é a soma dos orçamentos **ganhos** no mês, pelo valor da versão aprovada.
+- **Meta:** valor em R$ vendido por mês, da empresa e de cada vendedor. "Vendido" é a soma dos orçamentos **ganhos** no mês, pelo **valor fechado**.
 - **Etapa:** a palavra vale para duas coisas.
   - No **orçamento**, é a fase da venda (Novo … Negociação).
   - No **projeto**, é um passo da execução (Assinatura do contrato … Ativação).
