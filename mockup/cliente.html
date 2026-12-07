@@ -106,7 +106,7 @@ function render() {
 }
 render();
 const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
-V.tutorial("cliente", [
+V.tutorial("cliente-v2", [
   { title: "Página do prospect / cliente", text: "Um cadastro só para a pessoa ou empresa. Normalmente começa como <b>lead</b>; ao virar prospect ganha o código PSP (o lead deixa de existir) e, quando fecha o primeiro serviço, ganha também o código de cliente (CLI)." },
   { sel: "#c-resumo", title: "Códigos, marca e alertas", text: "Os dois códigos (PSP → CLI), a marca <b>JÁ É CLIENTE</b> (não é o primeiro contato), os dados de contato, o responsável e os <b>alertas</b>." },
   { sel: "#ed", title: "Editar dados", text: "Altera qualquer informação, inclusive o <b>responsável</b>. Cada mudança fica registrada na aba <b>Alterações</b>." },
@@ -114,6 +114,7 @@ V.tutorial("cliente", [
   { sel: "#nm", title: "Nova reunião", text: "Depois de cada reunião, registre as <b>anotações</b> e os <b>itens de ação</b>. Cada item vira uma tarefa na tela Hoje da área escolhida." },
   { sel: "#busca", before: abaTour("reunioes"), title: "Buscar nas reuniões", text: "Procure qualquer palavra nas anotações, por exemplo “financiamento”. <b>Imprimir histórico</b> gera uma versão para papel ou PDF." },
   { sel: "#nd", title: "Novo orçamento", text: "Abre uma nova venda para esta pessoa, mesmo que ela já seja cliente. Ela entra no quadro de Orçamentos." },
+  { sel: "#nt", title: "Nova tarefa", text: "Um lembrete ligado a esta pessoa, para você ou para um colega. Aparece na tela Hoje." },
   { sel: "#arq", title: "Arquivar", text: "Nada é apagado de verdade. <b>Arquivar</b> tira o cadastro das listas e dos painéis; o histórico continua guardado e dá para desarquivar." },
 ]);
 </script>

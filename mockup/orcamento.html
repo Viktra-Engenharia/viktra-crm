@@ -75,11 +75,11 @@ function render() {
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
 }
 render();
-V.tutorial("orcamento-v2", [
+V.tutorial("orcamento-v3", [
   { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato e, quando é ganho, <b>gera um projeto</b> no pós-venda. O arquivo do orçamento (planilha, PDF) fica no <b>Drive</b>; aqui ficam o valor e o link." },
   { sel: "#o-etapas", title: "Etapa e status", text: "Em que etapa a venda está. Ganho: mostra o projeto gerado. Congelado: o prospect aparece em <b>Leads → Congelados</b>. Perdido: se todos os orçamentos dele forem perdidos, aparece em <b>Leads → Perdidos</b>." },
   { sel: "#o-info", title: "Informações", text: "Prospect ou cliente (com a marca <b>JÁ É CLIENTE</b>), valor, <b>link do orçamento no Drive</b>, o <b>local</b> do serviço (empreendimento ou obra), prioridade, temperatura e próximo contato." },
-  { sel: "#acts", title: "Ações", text: "À esquerda, o dia a dia: <b>Registrar contato</b>, <b>+ Link do Drive</b> (link do arquivo, valor e data de envio) e <b>Drive ↗</b> para abrir o arquivo. No meio, o desfecho: <b>Ganhar</b> pede o valor fechado e o local e gera o projeto; <b>Perder</b> pede a classificação da perda. Em <b>Mais</b>: editar dados, <b>Congelar</b> (pede a data para retomar) e <b>Arquivar</b> (esconde sem apagar)." },
+  { sel: "#acts", title: "Ações", text: "<b>Dia a dia:</b> <b>Registrar contato</b>; <b>+ Link do Drive</b> (depois vira <b>Atualizar orçamento</b>) guarda o link, o valor e a data de envio; <b>Drive ↗</b> abre o arquivo. <b>Desfecho:</b> <b>Ganhar</b> pede o valor fechado e o local e gera o projeto; <b>Perder</b> pede o motivo. Em <b>Mais ▾</b>: editar dados, <b>Congelar</b> (pede a data para retomar) e <b>Arquivar</b>. Se o orçamento estiver perdido ou congelado, aparece <b>Reabrir</b>." },
   { sel: ".tabs", title: "Contatos e alterações", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores." },
 ]);
 </script>
