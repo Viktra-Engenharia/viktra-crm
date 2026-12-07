@@ -74,6 +74,7 @@ function abaProspects(kind) {
     <p class="note">${perd ? "Aqui ficam os <b>prospects</b> cujos orçamentos foram <b>todos perdidos</b>. Cada perda tem uma classificação (preço, concorrente, desistência…)." : "Aqui ficam os <b>prospects</b> que têm pelo menos um orçamento <b>congelado</b>, com a data para retomar."} <b>Reabrir</b> volta o orçamento para o quadro; com isso o prospect sai desta aba.</p>` };
 }
 
+V.live(render);
 function render() {
   const nL = V.db.leads.filter(V.ativo).length;
   const nC = V.db.clients.filter(c => V.ativo(c) && (V.pausa(c) || {}).kind === "congelado").length;

@@ -6,11 +6,11 @@ Este é um **protótipo** para mostrar à equipe como o CRM vai funcionar e colh
 
 1. Abra a pasta `mockup`.
 2. Dê dois cliques em `index.html`. Ele abre no Chrome ou no Edge.
-3. Escolha seu nome em **"Quem é você?"** (menu à esquerda). Contatos, reuniões e alterações saem com esse nome.
+3. **Entre** com um usuário: `joao` (Admin), `andrey` (Comercial) ou `jessica` (Pós-venda). No protótipo, qualquer senha serve. **Não digite uma senha real.** Contatos, reuniões e alterações saem com o nome de quem entrou; para trocar de pessoa, clique em **Sair**.
 
 Na primeira vez que você abre cada tela, um **tutorial** mostra passo a passo como usá-la. Para ver de novo, clique em **"? Como usar esta tela"**. O botão **Modo escuro / Modo claro** troca o tema.
 
-Não precisa de internet nem de instalar nada.
+Também abre pelo link do GitHub Pages: https://viktra-engenharia.github.io/viktra-crm/. Não precisa instalar nada.
 
 O significado de cada palavra (lead, prospect, cliente, empreendimento, obra, orçamento, projeto…) está em [GLOSSARIO.md](GLOSSARIO.md).
 
@@ -46,6 +46,8 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Os dados são 
 - **Perder ou congelar**: perder pede a **classificação da perda**. Um prospect com orçamento congelado aparece em **Leads → Congelados**; um prospect com todos os orçamentos perdidos, em **Leads → Perdidos**.
 - **Metas**: no painel comercial, **Editar metas** muda a meta do mês da empresa e de cada vendedor.
 - **Arquivar**: qualquer cadastro pode ser arquivado e desarquivado. Nada é apagado de verdade.
+- **Listas ao vivo**: abra o CRM em **duas abas**, entre como pessoas diferentes (por exemplo `joao` e `andrey`) e mude algo numa delas, como arrastar um orçamento. A lista da outra aba se atualiza sozinha em poucos segundos. No sistema real, cada computador ou celular vê as mudanças dos colegas assim, a cada 20 segundos.
+- **Equipe e acessos** (entrando como `joao`, que é Admin): crie uma conta e veja a **senha provisória**, que aparece uma vez só. Depois saia, entre com a conta nova e crie a senha. Teste também **Redefinir senha** e **Desativar**.
 - **Editar qualquer cadastro**: cada página tem a aba **Alterações**, que mostra quem mudou o quê e quando.
 - **Duplicados**: em "+ Novo prospect" ou "+ Novo lead", digite o telefone `(16) 99100-0001` para ver o aviso. O aviso também acha leads.
 
@@ -56,4 +58,4 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Os dados são 
 
 ## O que este protótipo não é
 
-Ele não é o sistema. Não tem banco de dados compartilhado nem backup. O sistema real será feito em Django, como está em `docs/system-design.md`. Deste protótipo serão reaproveitados o visual, a organização das telas e a linguagem do glossário.
+Ele não é o sistema. Não tem banco de dados compartilhado, login de verdade nem backup. O sistema real será feito em Django e ficará na internet (Render + Supabase), com login, backup diário próprio e listas que se atualizam sozinhas, como está em `docs/system-design.md`. Deste protótipo serão reaproveitados o visual, a organização das telas e a linguagem do glossário.

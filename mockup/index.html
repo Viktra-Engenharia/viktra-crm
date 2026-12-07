@@ -12,6 +12,7 @@ const mine = V.bindScope(render);
 function bars(rows, max, cls) {
   return rows.map(([l, v, txt, href]) => `<div class="bar"><span class="l">${href ? `<a href="${href}">${esc(l)}</a>` : esc(l)}</span><span class="b"><i class="${cls || ""}" style="width:${max ? Math.max(2, 100 * v / max) : 0}%"></i></span><span class="v">${txt}</span></div>`).join("");
 }
+V.live(render);
 function render() {
   const db = V.db;
   const deals = V.openDeals().filter(d => mine(d.resp));
@@ -90,11 +91,12 @@ function render() {
   page.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = V.db.meetings.find(x => x.id === +b.dataset.m); V.meetingForm(m.clientId, m, render); });
 }
 render();
-V.tutorial("painel-comercial-v5", [
+V.tutorial("painel-comercial-v6", [
   { title: "Bem-vindo ao CRM da Viktra", text: "O sistema tem duas áreas: <b>Comercial</b> (vender) e <b>Pós-venda</b> (executar e acompanhar). Este é o painel do Comercial. Use <b>Próximo</b> ou as setas; <b>Esc</b> fecha. Para rever, clique em <b>“Como usar esta tela”</b>." },
   { sel: ".areas", title: "Trocar de área", text: "Clique em <b>Comercial</b> ou <b>Pós-venda</b>. Cada área tem o seu painel, a sua tela Hoje e as suas listas. Os dados são os mesmos: um cliente é um cadastro só." },
   { sel: ".side nav", title: "Menu do Comercial", text: "<b>Hoje</b> (lista do dia), <b>Prospects</b> (pessoas qualificadas), <b>Orçamentos</b> (funil de vendas), <b>Leads</b> (contatos novos e prospects congelados ou perdidos) e <b>Empreendimentos</b> (endereços)." },
-  { sel: "#actor", title: "Quem é você?", text: "Escolha seu nome antes de trabalhar. Contatos, reuniões e alterações ficam registrados com o nome de quem fez." },
+  { sel: "#me", title: "Você entrou com seu usuário", text: "Contatos, reuniões e alterações ficam registrados com o seu nome. Para trocar de pessoa, clique em Sair. Quem é Admin vê também Equipe e acessos." },
+  { sel: "#live", title: "Listas ao vivo", text: "As listas se atualizam sozinhas: o que um colega registra aparece na sua tela em poucos segundos, enquanto a aba estiver aberta. Nada é redesenhado enquanto você digita." },
   { sel: ".pagehead .seg", title: "Todos ou Meus", text: "<b>Meus</b> mostra só o que está sob sua responsabilidade." },
   { sel: ".g5", title: "Números do comercial", text: "Leads (e prospects ativos), orçamentos abertos, prontos para fechar, ganhos no mês e conversão. Clique para ver a lista por trás." },
   { sel: "#w-prontos", title: "Prontos para fechar", text: "Orçamentos enviados ou em negociação, os quentes primeiro, com prioridade e a marca <b>JÁ É CLIENTE</b>. Clique na linha para abrir o orçamento." },

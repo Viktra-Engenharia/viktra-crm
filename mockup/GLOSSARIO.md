@@ -205,6 +205,10 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - **Responsável:** a pessoa da Viktra que cuida daquele cadastro ou daquela venda. Não é o contato do cliente.
 - **Arquivar:** nada é apagado de verdade. Arquivar tira o registro das listas e dos painéis, guarda quem arquivou e por quê, e pode ser desfeito. Vale para prospects/clientes, orçamentos, empreendimentos/obras, projetos, reuniões e tarefas.
 - **Filtros:** os filtros das listas **se somam** (responsável **e** setor **e** prioridade…).
+- **Usuário:** a conta com que cada pessoa da equipe **entra** no CRM. Tudo o que ela registra sai com o nome dela. Só um **Admin** cria contas; não existe cadastro aberto.
+- **Área (Comercial / Pós-venda):** diz qual lado do CRM abre quando a pessoa entra. Todos veem e editam os mesmos cadastros.
+- **Admin:** quem, além do trabalho normal, cuida da **equipe e acessos** (criar conta, redefinir senha, desativar quem saiu), das metas, das listas e dos avisos.
+- **Desativar (uma conta):** a pessoa não entra mais, mas o histórico continua com o nome dela. Como em todo o CRM, nada é apagado.
 
 ## A cadeia completa
 

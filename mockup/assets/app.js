@@ -227,16 +227,88 @@
       { at: off(-2) + "T16:40", who: "João", ref: "ORC-201", label: "Etapa", from: "Visita técnica", to: "Orçamento enviado" },
     ];
     const metas = { empresa: 150000, "João": 60000, "Andrey": 60000, "Jessica": 30000 };
-    return { clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: 4, emp: 45, obr: 112 }, alertas: { contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
+    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: 4, emp: 45, obr: 112 }, alertas: { contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
+  }
+
+  /* equipe: contas de acesso (no sistema real, criadas por um Admin; sem cadastro aberto) */
+  function seedTeam() {
+    return [
+      { usuario: "joao", nome: "João", area: "comercial", admin: true, ativo: true, trocar: false, ultimo: off(0) + "T08:12" },
+      { usuario: "andrey", nome: "Andrey", area: "comercial", admin: false, ativo: true, trocar: false, ultimo: off(-1) + "T17:40" },
+      { usuario: "jessica", nome: "Jessica", area: "posvenda", admin: false, ativo: true, trocar: false, ultimo: off(0) + "T09:05" },
+    ];
   }
 
   /* ---------- armazenamento ---------- */
   let DB;
-  function load() { if (DB) return DB; try { DB = JSON.parse(localStorage.getItem(KEY)); } catch (e) { DB = null; } if (!DB || !DB.leads) { DB = seed(); save(); } return DB; }
+  function load() {
+    if (DB) return DB;
+    try { DB = JSON.parse(localStorage.getItem(KEY)); } catch (e) { DB = null; }
+    if (!DB || !DB.leads) { DB = seed(); save(); }
+    if (!DB.team) { DB.team = seedTeam(); save(); }
+    TEAM.splice(0, TEAM.length, ...DB.team.filter(t => t.ativo).map(t => t.nome));
+    return DB;
+  }
   function save() { localStorage.setItem(KEY, JSON.stringify(DB)); }
   function reset() { localStorage.removeItem(KEY); location.reload(); }
-  function actor() { return localStorage.getItem(KEY + "-actor") || ""; }
-  function setActor(v) { localStorage.setItem(KEY + "-actor", v); }
+
+  /* ---------- login (simulado) ----------
+     A sessão fica só nesta aba (sessionStorage); "Manter conectado" guarda por 30 dias (localStorage).
+     Assim dá para abrir duas abas, entrar como pessoas diferentes e ver uma lista se atualizar sozinha. */
+  const SESS = KEY + "-sessao";
+  function session() {
+    let s = null;
+    try { s = JSON.parse(sessionStorage.getItem(SESS) || localStorage.getItem(SESS)); } catch (e) { s = null; }
+    if (s && s.ate && s.ate < Date.now()) { logout(true); return null; }
+    return s;
+  }
+  function member() { const s = session(); if (!s) return null; load(); return DB.team.find(t => t.usuario === s.usuario && t.ativo) || null; }
+  function actor() { const m = member(); return m ? m.nome : ""; }
+  function perfil(m) { return (m.admin ? "Admin · " : "") + (m.area === "posvenda" ? "Pós-venda" : "Comercial"); }
+  function login(usuario, manter) {
+    const s = { usuario, em: Date.now(), ate: manter ? Date.now() + 30 * 864e5 : null };
+    sessionStorage.setItem(SESS, JSON.stringify(s));
+    if (manter) localStorage.setItem(SESS, JSON.stringify(s)); else localStorage.removeItem(SESS);
+    const m = DB.team.find(t => t.usuario === usuario); m.ultimo = now(); save();
+    localStorage.setItem(KEY + "-area", m.area);
+  }
+  function logout(silent) { sessionStorage.removeItem(SESS); localStorage.removeItem(SESS); if (!silent) location.href = "entrar.html"; }
+  function pageName() { return location.pathname.split("/").pop() || "index.html"; }
+  /* toda tela, menos a de entrar, exige login */
+  function requireLogin() {
+    if (pageName() === "entrar.html") return;
+    const m = member();
+    if (!m || m.trocar) { document.documentElement.style.visibility = "hidden"; location.replace("entrar.html?next=" + encodeURIComponent(pageName() + location.search)); }
+  }
+
+  /* ---------- listas ao vivo ----------
+     No sistema real: a lista pergunta ao servidor a cada 20 s, só com a aba visível.
+     Aqui: quando outra aba salva algo, esta aba redesenha a lista, sem atrapalhar quem está digitando. */
+  let liveFn = null, livePending = false;
+  function live(fn) { liveFn = fn; const el = document.getElementById("live"); if (el) el.hidden = false; }
+  function liveSafe() {
+    if (document.visibilityState !== "visible" || document.body.dataset.dragging === "1") return false;
+    if (document.querySelector(".modal-bg, .tour-catch, [data-live-pause]")) return false;
+    const a = document.activeElement;
+    return !(a && a !== document.body && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.closest("#page"));
+  }
+  function liveApply() {
+    if (!livePending || !liveSafe()) return;
+    livePending = false;
+    if (liveFn) liveFn();
+    const h = DB.hist[DB.hist.length - 1];
+    const el = document.getElementById("live");
+    if (el) { el.textContent = "● Atualizado agora" + (h && h.who && h.who !== actor() ? ` · alteração de ${h.who}` : ""); el.classList.add("pulse"); setTimeout(() => el.classList.remove("pulse"), 1600); }
+  }
+  window.addEventListener("storage", e => {
+    if (e.key === SESS && !member() && pageName() !== "entrar.html") { location.href = "entrar.html"; return; }
+    if (e.key !== KEY || !e.newValue) return;
+    DB = null; load();
+    if (pageName() !== "entrar.html" && (!member() || member().trocar)) { location.href = "entrar.html"; return; }
+    livePending = true; liveApply();
+  });
+  document.addEventListener("visibilitychange", liveApply);
+  setInterval(liveApply, 2000);
   let AREA = "comercial";
   function area() { return AREA; }
   function lastArea() { return localStorage.getItem(KEY + "-area") || "comercial"; }
@@ -372,28 +444,30 @@
     AREA = AREA_OF[active] || (opt && opt.area) || lastArea();
     localStorage.setItem(KEY + "-area", AREA);
     document.title = title + " · Viktra CRM (protótipo)";
-    const who = actor();
+    const me = member() || { nome: "", area: "comercial", admin: false };
     document.body.innerHTML = `
       <div class="shell">
         <aside class="side">
           <div class="logo"><img src="assets/logo-branca.svg" alt="Viktra"></div>
           <div class="areas" role="tablist" aria-label="Área">${Object.entries(AREAS).map(([k, a]) => `<a href="${a.home}" class="${k === AREA ? "on" : ""}" role="tab" aria-selected="${k === AREA}">${a.label}</a>`).join("")}</div>
           <nav>${AREAS[AREA].nav.map(([h, l]) => `<a href="${h}" class="${h === active ? "on" : ""}">${l}</a>`).join("")}</nav>
-          <div class="who">Quem é você?
-            <select id="actor"><option value="">— escolha —</option>${TEAM.map(t => `<option ${t === who ? "selected" : ""}>${t}</option>`).join("")}</select>
+          <div class="who" id="me">
+            <div class="me-name">${esc(me.nome)}</div><div class="me-role">${esc(me.nome ? perfil(me) : "")}</div>
+            ${me.admin ? `<a class="theme-btn" href="equipe.html">⚙ Equipe e acessos</a>` : ""}
+            <button type="button" class="theme-btn" id="sair">Sair</button>
             <button type="button" class="theme-btn" id="theme"></button>
             <button type="button" class="theme-btn" id="help">? Como usar esta tela</button>
           </div>
         </aside>
         <div class="main">
-          <div class="proto"><span>PROTÓTIPO · dados fictícios · nada aqui é salvo no servidor</span><button id="reset" title="Apaga as alterações feitas neste navegador">Restaurar dados de exemplo</button></div>
+          <div class="proto"><span>PROTÓTIPO · dados fictícios · nada aqui é salvo no servidor</span><span class="live" id="live" hidden title="No sistema real, as listas se atualizam sozinhas a cada 20 segundos enquanto a aba está aberta na tela.">● Ao vivo · atualiza sozinho</span><button id="reset" title="Apaga as alterações feitas neste navegador">Restaurar dados de exemplo</button></div>
           <div class="content">
             <div class="pagehead"><div><div class="crumb">${AREAS[AREA].label}</div><h1>${esc(title)}</h1>${subtitle ? `<p class="muted">${subtitle}</p>` : ""}</div><div class="actions">${actionsHtml || ""}</div></div>
             <div id="page"></div>
           </div>
         </div>
       </div>`;
-    document.getElementById("actor").onchange = e => { setActor(e.target.value); toast(e.target.value ? `Olá, ${e.target.value}. O que você registrar vai sair com seu nome.` : "Ninguém selecionado."); if (window.onActorChange) window.onActorChange(); };
+    document.getElementById("sair").onclick = () => logout();
     const tb = document.getElementById("theme");
     const label = () => { const dark = theme() === "dark"; tb.textContent = dark ? "☀ Modo claro" : "☾ Modo escuro"; tb.setAttribute("aria-pressed", dark); };
     tb.onclick = () => { const t = theme() === "dark" ? "light" : "dark"; localStorage.setItem(THEME_KEY, t); applyTheme(t); label(); };
@@ -406,7 +480,6 @@
   function bindScope(render) {
     const st = { v: "todos" };
     document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
-      if (b.dataset.s === "meus" && !actor()) { toast("Escolha seu nome em “Quem é você?” para ver só os seus."); return; }
       st.v = b.dataset.s; document.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x === b)); render();
     });
     window.onActorChange = render;
@@ -415,7 +488,7 @@
   function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 5200); }
   function modal(title, bodyHtml, onSave, saveLabel) {
     const bg = document.createElement("div"); bg.className = "modal-bg";
-    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h2>${esc(title)}</h2><form>${bodyHtml}<div class="foot"><button type="button" class="btn ghost" data-x>Cancelar</button>${onSave ? `<button class="btn">${saveLabel || "Salvar"}</button>` : ""}</div></form></div>`;
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h2>${esc(title)}</h2><form>${bodyHtml}<div class="foot"><button type="button" class="btn ghost" data-x>${onSave ? "Cancelar" : "Fechar"}</button>${onSave ? `<button class="btn">${saveLabel || "Salvar"}</button>` : ""}</div></form></div>`;
     const close = () => { bg.remove(); document.removeEventListener("keydown", k); };
     function k(e) { if (e.key === "Escape") close(); }
     bg.querySelector("[data-x]").onclick = close;
@@ -426,7 +499,7 @@
     const f = bg.querySelector("input,select,textarea"); if (f) f.focus();
     return bg;
   }
-  function needActor() { if (actor()) return actor(); toast("Escolha seu nome em “Quem é você?” no menu à esquerda."); document.getElementById("actor").focus(); return null; }
+  function needActor() { if (actor()) return actor(); logout(); return null; }
 
   /* ---------- formulários compartilhados ---------- */
   /* possíveis duplicados entre prospects/clientes e também entre leads */
@@ -780,9 +853,11 @@
     }
   }
 
+  requireLogin();
+
   window.V = {
     TEAM, STAGES, SITUACOES, PRIORIDADES, PERDAS, SETORES, ETAPAS, CONTRATO, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
-    load, save, get db() { return DB; }, actor, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, lastVersion, vendido,
+    load, save, get db() { return DB; }, actor, member, perfil, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, lastVersion, vendido,
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, criarLocal,
     clientForm, dealForm, versaoForm, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, areaTasks, taskForm, taskRows, bindTaskRows,

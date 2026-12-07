@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Entrar · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script>
+/* Tela de login (simulada). No sistema real: contas criadas por um Admin, senha guardada com segurança,
+   bloqueio de 15 minutos depois de 5 senhas erradas, e tudo por HTTPS. */
+const { esc } = V;
+V.load();
+const next = (() => { const n = V.qs("next") || "index.html"; return /^[a-z0-9-]+\.html(\?.*)?$/i.test(n) && !n.startsWith("entrar") ? n : "index.html"; })();
+const LIMITE = 5, BLOQUEIO_MIN = 15;
+
+function go() { const m = V.member(); location.replace(m && m.area === "posvenda" && next === "index.html" ? "pv-painel.html" : next); }
+
+function shell(inner) {
+  document.body.innerHTML = `<div class="login-wrap"><div class="login">
+    <div class="logo-box"><img src="assets/logo-branca.svg" alt="Viktra"></div>${inner}</div></div>`;
+}
+
+function telaEntrar(msg) {
+  shell(`<h1>Entrar</h1><p class="muted">Viktra CRM · use o usuário que o Admin criou para você.</p>
+    <form id="f" autocomplete="off">
+      <label for="u">Usuário</label><input type="text" id="u" name="u" autocapitalize="none" spellcheck="false" required>
+      <label for="p">Senha</label><input type="password" id="p" name="p" required>
+      <label class="check"><input type="checkbox" id="manter" style="width:auto"> Manter conectado neste aparelho</label>
+      ${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ""}
+      <button class="btn">Entrar</button>
+    </form>
+    <p class="small muted">Esqueceu a senha? Peça a um Admin para redefinir. Depois de ${LIMITE} senhas erradas, a conta fica bloqueada por ${BLOQUEIO_MIN} minutos.</p>
+    <div class="hint small"><b>Protótipo:</b> entre como <code>joao</code> (Admin), <code>andrey</code> (Comercial) ou <code>jessica</code> (Pós-venda), com qualquer senha. Contas criadas em <i>Equipe e acessos</i> usam a senha provisória mostrada lá. <b>Não digite uma senha real.</b></div>`);
+  document.getElementById("u").focus();
+  document.getElementById("f").onsubmit = e => {
+    e.preventDefault();
+    const u = e.target.u.value.trim().toLowerCase(), p = e.target.p.value;
+    const m = V.db.team.find(t => t.usuario === u);
+    if (!m || !m.ativo) return telaEntrar("Usuário ou senha incorretos.");
+    if (m.bloqueadoAte && m.bloqueadoAte > Date.now()) return telaEntrar(`Muitas tentativas. Tente de novo em ${Math.ceil((m.bloqueadoAte - Date.now()) / 60000)} minutos.`);
+    if (m.temp && p !== m.temp) {
+      m.falhas = (m.falhas || 0) + 1;
+      if (m.falhas >= LIMITE) { m.bloqueadoAte = Date.now() + BLOQUEIO_MIN * 60000; m.falhas = 0; V.save(); return telaEntrar(`Muitas tentativas. Tente de novo em ${BLOQUEIO_MIN} minutos.`); }
+      V.save(); return telaEntrar("Usuário ou senha incorretos.");
+    }
+    m.falhas = 0; m.bloqueadoAte = null; V.save();
+    V.login(m.usuario, e.target.querySelector("#manter").checked);
+    if (m.trocar) telaTrocar(); else go();
+  };
+}
+
+function telaTrocar(msg) {
+  const m = V.member();
+  shell(`<h1>Crie sua senha</h1><p class="muted">Olá, ${esc(m.nome)}. Você entrou com uma senha provisória. Escolha a sua antes de continuar.</p>
+    <form id="f">
+      <label for="n1">Nova senha (mínimo 10 caracteres)</label><input type="password" id="n1" required minlength="10">
+      <label for="n2">Repita a nova senha</label><input type="password" id="n2" required>
+      ${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ""}
+      <button class="btn">Salvar e entrar</button>
+    </form>
+    <div class="hint small"><b>Protótipo:</b> a senha não é guardada. <b>Não digite uma senha real.</b></div>`);
+  document.getElementById("n1").focus();
+  document.getElementById("f").onsubmit = e => {
+    e.preventDefault();
+    const a = e.target.querySelector("#n1").value, b = e.target.querySelector("#n2").value;
+    if (a.length < 10) return telaTrocar("A senha precisa ter pelo menos 10 caracteres.");
+    if (a !== b) return telaTrocar("As duas senhas não são iguais.");
+    if (a === m.temp) return telaTrocar("Escolha uma senha diferente da provisória.");
+    const mm = V.db.team.find(t => t.usuario === m.usuario); mm.trocar = false; delete mm.temp; V.save();
+    V.toast("Senha criada."); go();
+  };
+}
+
+const atual = V.member();
+if (atual && !atual.trocar) go();
+else if (atual && atual.trocar) telaTrocar();
+else telaEntrar();
+</script>
+</body>
+</html>

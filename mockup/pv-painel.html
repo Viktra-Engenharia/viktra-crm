@@ -12,6 +12,7 @@ const mine = V.bindScope(render);
 function bars(rows, max, cls) {
   return rows.map(([l, v, txt, href]) => `<div class="bar"><span class="l">${href ? `<a href="${href}">${esc(l)}</a>` : esc(l)}</span><span class="b"><i class="${cls || ""}" style="width:${max ? Math.max(2, 100 * v / max) : 0}%"></i></span><span class="v">${txt}</span></div>`).join("");
 }
+V.live(render);
 function render() {
   const db = V.db;
   const projs = V.allProjects().filter(p => mine(p.resp));

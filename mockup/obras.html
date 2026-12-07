@@ -9,6 +9,7 @@
 const { esc, fold } = V;
 const st = { q: "", tipo: "", cidade: "", sit: "", arq: "" };
 const page = V.layout("obras.html", "Obras", "Locais que já tiveram pelo menos um orçamento ganho (código OBR). Cada serviço feito numa obra é um projeto.");
+V.live(render);
 function render() {
   const db = V.db; const nq = fold(st.q);
   const obras = db.locais.filter(o => o.obr);

@@ -11,6 +11,7 @@ const { esc, money, fold } = V;
 const st = { q: "", tipo: "", cidade: "", sit: "", orc: "", arq: "" };
 const page = V.layout("empreendimentos.html", "Empreendimentos", "Os endereços onde a Viktra pode fazer um serviço. Quando um orçamento de um local é ganho, ele vira <b>obra</b>, mas continua aqui com a marca <b>JÁ É OBRA</b>.", `<button class="btn" id="novo">+ Novo empreendimento</button>`);
 document.getElementById("novo").onclick = () => V.localForm(null, null, o => { location.href = "local.html?id=" + o.id; });
+V.live(render);
 function render() {
   const db = V.db; const nq = fold(st.q);
   const base = db.locais.filter(o => st.arq === "sim" ? o.arq : st.arq === "todos" ? true : !o.arq);

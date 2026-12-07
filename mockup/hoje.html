@@ -10,6 +10,7 @@ const page = V.layout("hoje.html", "Hoje", "Leads, contatos de venda e tarefas a
 const mine = V.bindScope(render);
 document.getElementById("nt").onclick = () => V.taskForm(null, render);
 const dueTag = s => { const n = daysFromToday(s); return n < 0 ? `<span class="tag alta">Atrasado ${-n}d</span>` : n === 0 ? `<span class="tag media">Hoje</span>` : `<span class="tag cold">${rel(s)}</span>`; };
+V.live(render);
 function render() {
   const db = V.db;
   const contatos = V.openDeals().filter(d => d.prox && daysFromToday(d.prox) <= 0 && mine(d.resp)).sort((a, b) => a.prox.localeCompare(b.prox));

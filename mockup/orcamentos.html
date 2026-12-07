@@ -27,6 +27,7 @@ function card(d) {
     <div class="small ${late ? "" : "muted"}" style="${late ? "color:var(--danger);font-weight:700" : ""}">Próximo contato: ${d.prox ? (late ? "atrasado · " : "") + rel(d.prox) : "—"}</div>
     <div class="small muted">${esc(d.resp)}</div></a>`;
 }
+V.live(render);
 function render() {
   const list = filtered(st.ver);
   const total = V.db.deals.filter(d => d.status === st.ver && V.ativo(d)).length;
@@ -60,7 +61,7 @@ function render() {
   [["f-resp", "resp"], ["f-setor", "setor"], ["f-prio", "prio"], ["f-temp", "temp"], ["f-quem", "quem"]].forEach(([id, k]) => page.querySelector("#" + id).onchange = e => { st[k] = e.target.value; render(); });
   const lp = page.querySelector("#limpar"); if (lp) lp.onclick = e => { e.preventDefault(); Object.assign(st, { q: "", resp: "", setor: "", temp: "", prio: "", quem: "" }); render(); };
   page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
-  page.querySelectorAll(".dcard").forEach(el => { el.ondragstart = e => { e.dataTransfer.setData("text/plain", el.dataset.id); e.dataTransfer.effectAllowed = "move"; }; });
+  page.querySelectorAll(".dcard").forEach(el => { el.ondragstart = e => { document.body.dataset.dragging = "1"; e.dataTransfer.setData("text/plain", el.dataset.id); e.dataTransfer.effectAllowed = "move"; }; el.ondragend = () => { document.body.dataset.dragging = ""; }; });
   page.querySelectorAll(".col").forEach(col => {
     col.ondragover = e => { e.preventDefault(); col.classList.add("over"); };
     col.ondragleave = () => col.classList.remove("over");

@@ -8,6 +8,7 @@
 const { esc, money, fmtDate, fold } = V;
 const st = { q: "", sit: V.qs("sit") || "", setor: "", resp: "" };
 const page = V.layout("projetos.html", "Projetos", "Cada serviço vendido (solar, boiler, piscina, elétrica) é um projeto, gerado por um orçamento ganho e feito numa obra.");
+V.live(render);
 function render() {
   const all = V.allProjects(); const nq = fold(st.q);
   const list = all.filter(p => !st.sit || p.sit === st.sit).filter(p => !st.setor || p.setor === st.setor).filter(p => !st.resp || p.resp === st.resp)

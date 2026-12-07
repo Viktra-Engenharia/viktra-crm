@@ -11,6 +11,7 @@ function listaPessoas(tipo) {
     isP ? `<button class="btn" id="novo">+ Novo prospect</button>` : "");
   if (isP) document.getElementById("novo").onclick = () => V.clientForm(null, c => { location.href = "cliente.html?id=" + c.id; });
 
+  V.live(render);
   function render() {
     const db = V.db; const nq = fold(st.q), dq = digits(st.q);
     const base = db.clients.filter(c => (isP || V.isClient(c)) && (st.arq === "sim" ? c.arq : st.arq === "todos" ? true : !c.arq));

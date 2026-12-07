@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Equipe e acessos · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script>
+/* Só Admin. Cria contas (não existe cadastro aberto), redefine senhas e desativa quem saiu.
+   Ninguém é apagado: uma conta desativada não entra mais, mas o histórico continua com o nome dela. */
+const { esc, fmtDateTime } = V;
+const me = V.member();
+const page = V.layout("equipe.html", "Equipe e acessos", "Quem pode entrar no CRM. Só Admin vê esta tela.",
+  me && me.admin ? `<button class="btn" id="nova">+ Nova pessoa</button>` : "");
+
+function senhaProvisoria() {
+  const abc = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const r = new Uint32Array(12); crypto.getRandomValues(r);
+  return Array.from(r, x => abc[x % abc.length]).join("");
+}
+function mostrarSenha(m, titulo) {
+  V.modal(titulo, `<p>Passe esta senha provisória para <b>${esc(m.nome)}</b> (usuário <code>${esc(m.usuario)}</code>). Ela aparece <b>só agora</b>; no primeiro acesso a pessoa cria a própria senha.</p>
+    <div class="pw-once">${esc(m.temp)}</div><p class="small muted">Esqueceu de anotar? Use “Redefinir senha” de novo.</p>`, null);
+}
+function area(a) { return a === "posvenda" ? "Pós-venda" : "Comercial"; }
+
+function render() {
+  if (!me || !me.admin) { page.innerHTML = `<div class="card empty">Só quem é Admin pode ver esta tela.</div>`; return; }
+  const team = V.db.team;
+  page.innerHTML = `<div class="card"><table>
+    <tr><th>Pessoa</th><th>Usuário</th><th>Área</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th style="width:260px"></th></tr>
+    ${team.map(t => `<tr>
+      <td><b>${esc(t.nome)}</b>${t.usuario === me.usuario ? ` <span class="tag">você</span>` : ""}</td>
+      <td class="code">${esc(t.usuario)}</td>
+      <td>${area(t.area)}</td>
+      <td>${t.admin ? "Admin" : "Usuário"}</td>
+      <td>${!t.ativo ? `<span class="tag">Desativada</span>` : t.trocar ? `<span class="tag">Aguardando primeiro acesso</span>` : "Ativa"}${t.bloqueadoAte && t.bloqueadoAte > Date.now() ? ` <span class="tag">Bloqueada por tentativas</span>` : ""}</td>
+      <td class="small">${t.ultimo ? fmtDateTime(t.ultimo) : "—"}</td>
+      <td><div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn ghost sm" data-ed="${esc(t.usuario)}">Editar</button>
+        ${t.ativo ? `<button class="btn ghost sm" data-rs="${esc(t.usuario)}">Redefinir senha</button>` : ""}
+        ${t.usuario === me.usuario ? "" : `<button class="btn ghost sm" data-at="${esc(t.usuario)}">${t.ativo ? "Desativar" : "Reativar"}</button>`}
+      </div></td></tr>`).join("")}
+  </table>
+  <p class="small muted">Comercial e Pós-venda definem a área que abre ao entrar; todos veem e editam os mesmos cadastros. Admin também cuida da equipe, das metas, das listas e dos avisos. Ninguém é apagado: quem sai é desativado e o histórico continua com o nome da pessoa.</p></div>`;
+  const find = u => team.find(t => t.usuario === u);
+  page.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => form(find(b.dataset.ed)));
+  page.querySelectorAll("[data-rs]").forEach(b => b.onclick = () => {
+    const t = find(b.dataset.rs);
+    if (!confirm(`Criar uma nova senha provisória para ${t.nome}? A senha atual deixa de funcionar e a pessoa sai de todos os aparelhos.`)) return;
+    t.temp = senhaProvisoria(); t.trocar = true; t.falhas = 0; t.bloqueadoAte = null;
+    V.track(t.usuario, "Senha", "—", "redefinida (provisória)"); V.save(); render(); mostrarSenha(t, "Senha redefinida");
+  });
+  page.querySelectorAll("[data-at]").forEach(b => b.onclick = () => {
+    const t = find(b.dataset.at);
+    if (t.ativo && !confirm(`Desativar ${t.nome}? A pessoa não consegue mais entrar. O histórico e os cadastros dela continuam.`)) return;
+    t.ativo = !t.ativo; V.track(t.usuario, "Acesso", t.ativo ? "desativado" : "ativo", t.ativo ? "ativo" : "desativado"); V.save();
+    V.toast(t.ativo ? `${t.nome} pode entrar de novo.` : `${t.nome} foi desativada e saiu de todos os aparelhos.`); V.load(); render();
+  });
+}
+
+function form(t) {
+  const isNew = !t; t = t || { nome: "", usuario: "", area: "comercial", admin: false };
+  V.modal(isNew ? "Nova pessoa" : `Editar ${t.nome}`, `
+    <div class="grid g2"><div><label>Nome</label><input name="nome" value="${esc(t.nome)}" required></div>
+    <div><label>Usuário (para entrar)</label><input name="usuario" value="${esc(t.usuario)}" ${isNew ? "" : "readonly"} required pattern="[a-z0-9.]{3,30}" title="3 a 30 letras minúsculas, números ou ponto"></div></div>
+    <div class="grid g2"><div><label>Área ao entrar</label><select name="area">${V.opts([["comercial", "Comercial"], ["posvenda", "Pós-venda"]], t.area)}</select></div>
+    <div><label>Perfil</label><label class="check" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="admin" style="width:auto" ${t.admin ? "checked" : ""} ${t.usuario === me.usuario ? "disabled" : ""}> Admin (cuida da equipe, metas e listas)</label></div></div>
+    ${isNew ? `<p class="small muted">Ao salvar, o sistema mostra uma senha provisória para você passar à pessoa.</p>` : ""}`,
+    f => {
+      const nome = f.nome.value.trim(), usuario = f.usuario.value.trim().toLowerCase();
+      if (!nome) { V.toast("Informe o nome."); return false; }
+      if (V.db.team.some(x => x !== t && V.fold(x.nome) === V.fold(nome))) { V.toast("Já existe alguém com esse nome."); return false; }
+      if (isNew) {
+        if (!/^[a-z0-9.]{3,30}$/.test(usuario)) { V.toast("Usuário: 3 a 30 letras minúsculas, números ou ponto."); return false; }
+        if (V.db.team.some(x => x.usuario === usuario)) { V.toast("Esse usuário já existe."); return false; }
+        const n = { usuario, nome, area: f.area.value, admin: f.admin.checked, ativo: true, trocar: true, temp: senhaProvisoria(), ultimo: null };
+        V.db.team.push(n); V.track(usuario, "Conta", "—", "criada"); V.save(); V.load(); render(); mostrarSenha(n, "Conta criada");
+      } else {
+        if (t.nome !== nome) V.track(t.usuario, "Nome", t.nome, nome);
+        if (t.area !== f.area.value) V.track(t.usuario, "Área", area(t.area), area(f.area.value));
+        const adm = t.usuario === me.usuario ? t.admin : f.admin.checked;
+        if (t.admin !== adm) V.track(t.usuario, "Admin", t.admin ? "sim" : "não", adm ? "sim" : "não");
+        Object.assign(t, { nome, area: f.area.value, admin: adm }); V.save(); V.load(); render(); V.toast("Alterações salvas.");
+      }
+    });
+}
+
+V.live(render);
+render();
+if (me && me.admin) document.getElementById("nova").onclick = () => form();
+
+V.tutorial("equipe", [
+  { sel: "#nova", title: "Criar uma conta", text: "Não existe cadastro aberto: só um Admin cria contas. Ao salvar, aparece uma senha provisória, mostrada uma única vez, que você passa à pessoa. No primeiro acesso ela cria a própria senha." },
+  { sel: "#page table", title: "Redefinir, desativar", text: "Esqueceu a senha? Redefinir cria uma nova provisória. Alguém saiu da empresa? Desativar impede o acesso, e o histórico continua com o nome da pessoa. Nada é apagado." },
+]);
+</script>
+</body>
+</html>
