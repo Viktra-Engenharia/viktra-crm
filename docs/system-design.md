@@ -1,6 +1,13 @@
-# Viktra CRM — System Design (v0.8)
+# Viktra CRM — System Design (v0.9)
 
 > **Status:** **design closed.** All defaults accepted by the owner on 2026-12-03 (including: meeting notes visible to everyone, client-side meeting participants recorded by name). Implementation plans: `docs/superpowers/plans/`. Visual reference: the HTML mockup in `mockup/`. **Vocabulary:** `mockup/GLOSSARIO.md` is the source of truth for every domain word; this document, the plans, the screens and the code follow it.
+>
+> **v0.9 (owner, 2026-12-07): on the internet, with login, and our own backup.**
+> - **The office-PC server is dropped.** Django runs on **Render** (web service; free plan to start, the Starter plan, about US$7/month, when the ~1 min wake-up after 15 idle minutes bothers the team). The database is **PostgreSQL on Supabase** (free plan); attachments go to **Supabase Storage** (private bucket). App and database sit in the **same region (US East / Virginia)**: Render has no Brazilian region, and a page makes dozens of queries, so they must not cross the equator (~1 ms per query instead of ~120 ms). SQLite, waitress, the Windows service, firewall/LAN rules and Tailscale drop out. **Hostnet** keeps only the domain: an optional `crm.<domain>` CNAME points to Render (free HTTPS).
+> - **Login replaces "Quem é você?"** (§5): accounts created by an Admin (no self-signup), roles **Comercial / Pós-venda / Admin**, lockout after repeated wrong passwords, HTTPS only. Everyone still sees every record; roles set the start area and guard the admin screens.
+> - **Our own backup, independent of the providers** (§5): a daily job in a private GitHub repository dumps the database and the files, **encrypts** them and stores them in the company's Google Drive (30 daily + 12 monthly). The app shows a banner when the last one is older than 26 h; a restore drill is a go-live gate. The daily job also keeps the free Supabase project from pausing.
+> - **Lists refresh themselves** (§2.1) every 20 s **while the browser tab is visible**; dashboard widgets every 60 s. A refresh that finds nothing new costs one tiny query and sends nothing back.
+> - **Real usage:** 1–5 people at a time (fewer during the day), about 100–150 clients.
 >
 > **v0.8 (owner, 2026-12-04): Lead → Prospect → Cliente.**
 > - New entity **Lead** (`LEAD-###`): a contact not yet qualified (name, phone, origin, interest, responsável, next contact, contacts made). It becomes a Prospect with *Virar prospect* or when its first orçamento is created (an orçamento exists only for a prospect). **Unlike Prospect → Cliente, the lead disappears:** its data and contacts move to the new `Client` (which records "veio do LEAD-031"), and it leaves every list.
@@ -24,7 +31,7 @@
 > - **A dashboard is a first-class feature** — §4. It answers: how many clients, services done this week/month/year, prospects ready to become clients, clients that need the most attention, plus the extras I judged useful.
 > - Contract *document generation* is deferred (templates arrive later); contract *tracking* stays in the sale chain.
 >
-> **Recommendation in one line:** a boring Django monolith on SQLite, run as a Windows service on the office PC, organised as **Lead → Prospect / Empreendimento → Orçamento (versions)** in the commercial area and **Cliente → Obra → Projeto (contract first)** in pós-venda, where winning an orçamento is the one event that generates the Projeto and turns the prospect into a client and the empreendimento into an obra, with a **Hoje + dashboard** home screen per area that makes the team want to log contacts. Scale is irrelevant; adoption, duplicates and backups are the real risks.
+> **Recommendation in one line:** a boring Django monolith on Render with PostgreSQL on Supabase, behind a login, with our own encrypted daily backup, organised as **Lead → Prospect / Empreendimento → Orçamento (versions)** in the commercial area and **Cliente → Obra → Projeto (contract first)** in pós-venda, where winning an orçamento is the one event that generates the Projeto and turns the prospect into a client and the empreendimento into an obra, with a **Hoje + dashboard** home screen per area that makes the team want to log contacts. Scale is irrelevant; adoption, duplicates, backups and account security are the real risks.
 
 ---
 
@@ -43,8 +50,11 @@ Design input from the engineer who helped with the sketch; they are a schema pro
 ### 0.3 Decisions (cumulative)
 | Topic | Decision |
 |---|---|
-| Developer / stack | **Solo developer.** Django 6.1 (move to the 6.2 LTS when it ships) on the newest Python that Django officially supports — 3.15 is installed but must be confirmed in Django's support table, otherwise 3.14/3.13 via the `py` launcher + HTMX/Alpine, SQLite (WAL) → PostgreSQL-ready. Old Contract Builder: **not reused, not migrated**. |
-| Access | **Office LAN only, no login or roles.** A "Quem é você?" name picker attributes actions (not security). |
+| Developer / stack | **Solo developer.** Django 6.1 (move to the 6.2 LTS when it ships) on the newest Python that Django officially supports — 3.15 is installed but must be confirmed in Django's support table, otherwise 3.14/3.13 via the `py` launcher + HTMX/Alpine, **PostgreSQL** (Supabase). Old Contract Builder: **not reused, not migrated**. |
+| Hosting | **Render** (Django, US East) + **Supabase** (PostgreSQL + Storage, US East), free plans to start; Render Starter when the wake-up delay bothers. Code in the public repository `Viktra-Engenharia/viktra-crm` (no secrets, no real data); a push to `main` that passes the tests deploys. |
+| Access | **Internet, login required.** Accounts created by an Admin; roles Comercial / Pós-venda / Admin; every action is attributed to the logged-in person. (Until v0.8: office LAN, no login, a "Quem é você?" picker.) |
+| Backup | **Ours, daily, encrypted, in the company's Google Drive**, made by a scheduled job outside the app; the providers' own backups are not relied on. |
+| Live lists | Lists refresh every 20 s and dashboard widgets every 60 s, only while the tab is visible (§2.1). |
 | Vocabulary | `mockup/GLOSSARIO.md` (v0.8). "Oportunidade", "Proposta Comercial" and "Leads futuros" are not used. |
 | Codes | One code per domain object (§3.1): `LEAD`, `PSP`, `CLI`, `EMP`, `OBR`, `ORC`, `OBR-###-PRO-##`. |
 | Lead | A contact not yet qualified (`LEAD-###`). Becomes a Prospect by *Virar prospect* or by creating its first orçamento; then it **disappears** from every list and only the Prospect remains (with "veio do LEAD-…"). A lead that goes nowhere is archived. |
@@ -84,9 +94,9 @@ Design input from the engineer who helped with the sketch; they are a schema pro
 | F10 | Optional import of the open leads from the legacy tabs (dry-run + review) | — | 1 (optional) |
 | F11 | **Meeting history per client** (CEO request): schedule meetings, add notes afterwards, decisions, action items → tasks, attachments, search, printable history | WhatsApp/memory/paper notes | 1 |
 
-**Non-functional:** office hours; recover in ≤ 4 h; RPO ≤ 24 h; strong consistency; p95 < 500 ms on LAN; every change records *who* and *when*.
+**Non-functional:** office hours, reachable from any network (office, phone, home); recover in ≤ 4 h; RPO ≤ 24 h; strong consistency; p95 < 500 ms server time (plus ~150 ms of internet round trip from Brazil); every change records *who* and *when*; a change made by one person shows on the others' open lists within ~20 s.
 
-**Capacity:** ~8 users → ~10 RPS peak; ~600 leads and ~40 contracts a year → ~40 MB/yr of rows (+ files). Dashboard queries run over thousands of rows. **No cache, queue, replica or services.**
+**Capacity:** **1–5 people at a time** (fewer during the day), ~100–150 clients, ~600 leads and ~40 contracts a year → ~40 MB/yr of rows (+ files), far below the free database's 500 MB. Live lists: 5 people × 3 refreshes a minute × 8 h ≈ 7,000 small requests a day (< 1 per second), most answered "nothing new". Dashboard queries run over thousands of rows. **No cache, queue, replica or extra services.**
 
 ---
 
@@ -94,9 +104,9 @@ Design input from the engineer who helped with the sketch; they are a schema pro
 
 ```mermaid
 flowchart LR
-  subgraph Office["Viktra office LAN only"]
-    U["Browsers: HTMX + Alpine pages"]
-    subgraph PC["Office PC — Windows service (waitress)"]
+  U["Browsers (office, phones, home): HTMX + Alpine pages, login"]
+  subgraph Render["Render — US East (Virginia)"]
+    subgraph Web["Web service — gunicorn"]
       subgraph Django["Django project"]
         A1["core: codes, actor, audit, settings"]
         A2["crm: leads, clients, responsibles, quotes + versions, interactions, meetings, tasks, targets"]
@@ -106,20 +116,25 @@ flowchart LR
         A6["dashboard: queries + widgets"]
         A7["catalogs: setor, tipo, atividade, origem"]
       end
-      DB[("SQLite WAL")]
-      FS[["media/: signed contracts, uploads"]]
     end
-    BK["Nightly backup task"]
   end
-  EXT[["External disk"]]
-  CL[["Encrypted off-site copy"]]
-  U -->|HTTP LAN| Django
+  subgraph Supa["Supabase — US East"]
+    DB[("PostgreSQL")]
+    FS[["Storage: private bucket (contracts, uploads)"]]
+  end
+  subgraph GH["GitHub"]
+    REPO["viktra-crm (public): code + tests"]
+    BK["viktra-crm-backup (private): daily backup job"]
+  end
+  GD[["Company Google Drive: encrypted backups"]]
+  U -->|HTTPS| Django
   Django --> DB
   Django --> FS
-  BK --> DB
+  REPO -->|push to main, tests green → deploy| Web
+  BK -->|pg_dump + files| DB
   BK --> FS
-  BK --> EXT
-  BK --> CL
+  BK -->|age-encrypted| GD
+  BK -->|"backup row (banner)"| DB
 ```
 
 **Stack and why**
@@ -127,17 +142,27 @@ flowchart LR
 |---|---|---|
 | Framework | Django 6.1, Python version per §0.3 | forms, validation, migrations, admin for catalogs, ORM aggregations for the dashboard, all built in; one language; conventional layout is easy for AI agents to extend with tests |
 | UI | Server-rendered templates + **HTMX** (partial updates) + **Alpine.js** (small interactions) + **SortableJS** (kanban) | no Node build, no second codebase; each dashboard widget can load as its own partial |
-| DB | **SQLite**, WAL, `busy_timeout`, `foreign_keys` on, `transaction_mode=IMMEDIATE` | ~8 users, one writer at a time is plenty; backup is a file copy; PostgreSQL later = a settings change |
+| DB | **PostgreSQL on Supabase** (free plan, US East), reached through Supabase's **session pooler** (IPv4) with `sslmode=require`, `CONN_MAX_AGE=60` and health checks | managed, shared by every user over the internet; real row locks for the code allocator; full-text search in Portuguese (`unaccent` + `portuguese` config) |
+| Hosting | **Render** web service (US East): `gunicorn`, build = install + `collectstatic`, start = `migrate` + gunicorn, health check `/health`; free plan sleeps after 15 idle minutes (first request ~1 min), Starter (~US$7/month) never sleeps | no server to administer; deploy = `git push`; HTTPS and an optional custom domain (`crm.<domain>` CNAME at Hostnet) included |
+| Files | **Supabase Storage**, private bucket, via `django-storages` (S3 protocol); always served through a Django view that checks the login | Render's disk is wiped on every restart |
+| Login | `django.contrib.auth` + `django-axes` (lockout) | built in, well understood; no e-mail server needed (an Admin resets passwords) |
 | Audit | `django-simple-history` | per-model "who/what/when" without hand-written audit tables |
-| Other | `django-filter` (lists), `django-import-export` (optional lead import), `rapidfuzz` (duplicate names), `whitenoise` (static), `waitress` (server), `pytest-django` + `factory-boy` (tests) | small, boring, maintained |
-| Fonts/JS assets | **Vendored locally** (Oswald, Montserrat, HTMX, Alpine, SortableJS) | the LAN app must not depend on a CDN |
+| Other | `django-filter` (lists), `openpyxl` (optional lead import), `rapidfuzz` (duplicate names), `whitenoise` (static), `gunicorn` (server), `psycopg` + `dj-database-url` (database), `pytest-django` + `factory-boy` (tests) | small, boring, maintained |
+| Fonts/JS assets | **Vendored** in the app's static files (Oswald, Montserrat, HTMX, Alpine, SortableJS) | no third-party CDN to trust or wait for |
+| Development | Local **PostgreSQL** on the developer PC for runserver and tests; **GitHub Actions** runs the test suite (with a PostgreSQL service) on every push; Render deploys only after it passes | tests run against the same database engine as production |
 | Charts | Server-rendered SVG/CSS bars (a handful of simple charts); add a chart library only if a real need appears | fewer moving parts |
 | Locale | `LANGUAGE_CODE="pt-br"`, `TIME_ZONE="America/Sao_Paulo"`, Brazilian number/date formats | week/month boundaries and "hoje" must match the office clock |
 | Code language | English identifiers (`Client`, `Site`, `Quote`, `QuoteVersion`, `Project`…); Portuguese UI labels | glossary: `mockup/GLOSSARIO.md`, codes in §3.1 |
 
-**Foundations (Phase 0, before features):** git + private remote (pushed after every task) + a pre-commit hook running `pytest` · Django project and app skeleton · **code allocator** (`CodeCounter` row locked inside a transaction → `LEAD/PSP/CLI/EMP/OBR/ORC`, and per-obra `PRO-##`; never reused) · actor middleware (name picker → `created_by/updated_by`, history user) · archivable base model (archive/restore with who, when, why) · brand theme/base template (§7) · backup job to external disk **plus an off-site copy encrypted with a key kept outside the PC** (password manager + paper), with a **restore drill from the off-site copy** · Windows startup (Task Scheduler/NSSM), reserved IP, UPS recommended. Uploaded files (meeting attachments) are served by a Django view, since whitenoise serves only static files.
+**Foundations (Phase 0, before features):** the public repository (already created) + CI running `pytest` on every push + a pre-commit hook · Django project and app skeleton on PostgreSQL · **code allocator** (`CodeCounter` row locked inside a transaction → `LEAD/PSP/CLI/EMP/OBR/ORC`, and per-obra `PRO-##`; never reused) · **login, team members and roles**, actor (`created_by/updated_by`, history user = the logged-in person) · archivable base model (archive/restore with who, when, why) · brand theme/base template (§7) · **live lists** (§2.1) · deploy to Render + Supabase with HTTPS and production security settings · **our own encrypted daily backup to Google Drive**, with a **restore drill** · runbook. Uploaded files are served by a Django view (login checked), never by public URLs.
 
-**Why not Docker or PostgreSQL:** the app runs on one Windows PC; neither is forced by a requirement. Revisit PostgreSQL if concurrent users exceed ~20, the database passes ~5 GB, or you want trigram search / remote hosting.
+**Why Render + Supabase (and not the office PC, Hostnet or a VPS):** no machine in the office has to stay on, and nobody has to administer a server; both have free plans that fit 1–5 users, and both run standard Django and PostgreSQL, so moving elsewhere is a database copy plus a deploy, not a rewrite. Hostnet's shared hosting is built for PHP sites and a VPS would make the solo developer a system administrator; Hostnet keeps the domain. **Costs:** US$0 to start; Render Starter ~US$7/month when the wake-up delay bothers; Supabase Pro (~US$25/month) only if the database passes 500 MB or managed point-in-time recovery becomes worth it. **Data location (LGPD):** data is stored in the US; Render and Supabase are listed as operators in the privacy note. If the team later wants the data in Brazil, the same code moves to a host with a São Paulo region (e.g. Fly.io `gru`, paid) plus Supabase São Paulo; app and database must move together.
+
+### 2.1 Live lists (owner request, v0.9)
+- Every list (Prospects, Orçamentos board and list, Leads tabs, Hoje, Empreendimentos, Reuniões; in Phase 2 Clientes, Projetos, Obras) wraps its results in a **live region** that reloads itself **every 20 s**, and every dashboard widget **every 60 s** — **only while the browser tab is visible**; coming back to the tab refreshes at once.
+- **Cheap when nothing changed:** a single `DataVersion` number goes up on every save, archive or restore. Each refresh sends the version it is showing; if it is still current the server answers `204 No Content` after one tiny query, and nothing is redrawn.
+- **Never in the user's way:** a refresh is skipped while the person is typing inside the region, has a form or menu open in it, or is dragging a kanban card. Filters live outside the region and are sent with each refresh, so the list stays filtered.
+- No WebSockets or push service: polling a few thousand times a day is trivial for this size, and it works on Render's plans without extra parts.
 
 ---
 
@@ -203,7 +228,7 @@ Every entity above also carries `archived_at`, `archived_by`, `archive_reason` (
 6. **The contract lives in the Projeto:** step *Assinatura do contrato* (date, who) plus the signed file as an attachment. Document generation (docxtpl-style merge, Phase 4) freezes a client snapshot inside the generated file, so editing the Client later never changes a generated contract.
 7. **Derived, never stored:** full Site address, a Project's client (via Site), "Já é cliente" (`code_client` set), "Já é obra" (`code_obr` set), sold-in-month for metas, amounts in words.
 8. **Money** `Decimal(12,2)` BRL; **archive instead of delete** on every entity (restore screen; LGPD anonymize stays the only destructive path); `simple-history` on Client, Site, Quote, QuoteVersion, Project, Step, Installment, Meeting.
-9. Indexes: `quote(responsavel, status, proximo_contato)` (Hoje), `quote(status, retomar_em)` (Congelados / Perdidos tabs), `lead(responsavel, proximo_contato) where converted_at is null`, `installment(vence_em) where recebido_em is null`, `project(situacao, concluido_em)` (dashboard), normalized phone/CPF keys for duplicate checks, `meeting(client, realizada_em desc)` for the timeline, and an **FTS5** index over meeting notes.
+9. Indexes: `quote(responsavel, status, proximo_contato)` (Hoje), `quote(status, retomar_em)` (Congelados / Perdidos tabs), `lead(responsavel, proximo_contato) where converted_at is null`, `installment(vence_em) where recebido_em is null`, `project(situacao, concluido_em)` (dashboard), normalized phone/CPF keys for duplicate checks, `meeting(client, realizada_em desc)` for the timeline, and a PostgreSQL **full-text (GIN) index** over meeting title, notes and decisions (`portuguese` config, accent-insensitive through `unaccent`).
 10. **Meeting is its own entity, not a flavour of Interaction.** An Interaction is a one-line contact log (call, WhatsApp) that moves the next-contact date; a Meeting is a structured encounter with participants, long notes, decisions and action items. Both appear in one client timeline.
 
 ### 3.3 Catalogs (editable data, seeded)
@@ -236,19 +261,19 @@ Create lead with duplicate check · log lead contact · lead → prospect · cre
 | Fields | date/time · kind (na obra, escritório, visita técnica, videochamada, telefone) · **internal participants** (people from the name list) · **client participants** (that client's responsáveis, plus free text for others) · optional title · **notas** (long text, plain text with simple Markdown) · **decisões** · `proxima_reuniao` · attachments (photos, PDFs, Drive links). |
 | Action items | Each *próximo passo* typed in the meeting becomes a **Task** (owner + due date) linked to the meeting; it shows in **Hoje** and on the client page. A `proxima_reuniao` date also updates the Quote's next-contact date. |
 | Where it appears | Client page: a **Reuniões** tab and a **Linha do tempo** (meetings, interactions, quote, project and contract events, newest first). Quote, Site and Project pages show their linked meetings. A global **Reuniões** list filters by client, person, period and kind. |
-| Search | **Full-text search over notes and decisions** (SQLite FTS5): "what did we agree with Maria about the roof?" Results link to the meeting. |
+| Search | **Full-text search over notes and decisions** (PostgreSQL full-text, accent-insensitive): "what did we agree with Maria about the roof?" Results link to the meeting. |
 | Print/export | A print-friendly view of one client's meeting history (browser print/PDF), for the CEO. |
-| Entry experience | Minimum to save: date, kind, notes. One screen, large text area, works on a phone over the office Wi-Fi (native dictation works); entered by the CEO via the "Quem é você?" picker, so notes carry his name. |
+| Entry experience | Minimum to save: date, kind, notes. One screen, large text area, works on a phone on any network (native dictation works); written by the logged-in CEO, so notes carry his name. |
 | History | Every edit to notes is kept (`simple-history`), so nothing is silently overwritten. |
 | Nudge | A past meeting with **no notes** appears on the dashboard (*Reuniões sem anotações*) and raises a low-severity attention alert after 1 day. |
 | Out of scope | Audio recording, automatic transcription or AI summaries (no AI, no recurring cost); calendar sync (can be added later as an `.ics` export). |
-| Privacy | With no login (§5), **all notes are visible to everyone on the network**. If the CEO's negotiation notes must stay private, that needs accounts (question 4 below). |
+| Privacy | **All notes are visible to every logged-in user** (owner decision, 2026-12-03). Since v0.9 accounts exist, so private notes for the CEO would now be a small addition (a "privada" flag readable only by its author and Admins) if he asks. |
 
 ---
 
 ## 4. Dashboard (home screen)
 
-**Principles:** answer "what do I do now and how are we doing" in one screen; **every number is a link** to the filtered list behind it; a **Todos / Meus** switch (uses the name picker); each widget is its own HTMX partial (`hx-trigger="load, every 5m"`), so one slow query never blocks the page; all queries are plain ORM aggregations over indexed columns (thousands of rows — no caching, no materialized tables). Weeks run Monday–Sunday in `America/Sao_Paulo`.
+**Principles:** answer "what do I do now and how are we doing" in one screen; **every number is a link** to the filtered list behind it; a **Todos / Meus** switch ("Meus" = the logged-in person); each widget is its own HTMX partial and live region (loads at once, then every 60 s while the tab is visible, §2.1), so one slow query never blocks the page; all queries are plain ORM aggregations over indexed columns (thousands of rows — no caching, no materialized tables). Weeks run Monday–Sunday in `America/Sao_Paulo`.
 
 Each area has its own Painel and Hoje (same data, different questions):
 
@@ -336,14 +361,27 @@ Each alert shows its reason **in words** (e.g. "Parcela vencida há 12 dias"), n
 
 | Failure | User sees | Mitigation |
 |---|---|---|
-| PC dies / disk fails | system down | restore from the off-machine backup on any Windows PC (RTO ≤ 4 h); **rehearse before go-live** |
-| Power cut during write | brief restart | SQLite WAL is crash-safe; startup task restarts the service; UPS |
-| Bad migration or mass edit | wrong data | backup before each deploy; `simple-history` to inspect/revert rows |
+| Render down or the deploy broke | system down or error page | Render keeps the previous deploy: roll back with one click; deploys only happen after the tests pass |
+| Free web service asleep | first page takes ~1 min | expected on the free plan; Starter (~US$7/month) removes it |
+| Supabase project paused or lost | system down | the daily backup job keeps it active; restore our own backup into a new Supabase project (RTO ≤ 4 h); **rehearse before go-live** |
+| A provider changes or ends its free plan | warning e-mail, then downtime | standard Django/PostgreSQL: move with a backup restore + deploy elsewhere |
+| Bad migration or mass edit | wrong data | backup before each risky deploy; `simple-history` to inspect/revert rows |
+| Office internet down | no access from the office | use a phone's mobile data; the data is safe in the cloud |
 | Accidental deletion | record missing | nothing is deleted: archive + "Arquivados" filter with *Desarquivar* on every list |
 
-**No-login decision (applied):** anyone on the network can read and edit everything, CPFs included, and the "who" is spoofable. Acceptable for a trusted office *if the network is*: serve on the LAN only (firewall rule, private profile), **guests on a separate Wi-Fi**, **BitLocker** on the PC, encrypted off-site backup, nothing exposed through Tailscale until a login exists. Accounts can be added later without remodelling (every row stores the actor). LGPD still applies: keep a short retention note and an "export/delete this person" routine.
+**Login and security (v0.9, the system is on the internet):**
+- Every page needs a login except `/health`, the login page and static files. **No self-signup:** an Admin creates each account (name, user name, area, role) with a temporary password that must be changed at the first login; a forgotten password is reset by an Admin (no e-mail server to run). "Manter conectado neste aparelho" keeps a session for 30 days; otherwise it ends after 12 h.
+- **Roles:** *Comercial* and *Pós-venda* (start area; both see and edit all records, as today); *Admin* also manages accounts and the team, metas, catalogs, attention thresholds and LGPD export/anonymize. Hiding values from some roles is possible later, not planned.
+- **Lockout** after 5 wrong passwords for 15 minutes (`django-axes`); passwords of at least 10 characters checked against common ones; HTTPS only (HSTS, secure cookies, CSRF trusted origins); `manage.py check --deploy` clean.
+- **Secrets** live only in Render's and GitHub's secret settings, never in the public repository; the repository holds only code, tests, docs and invented data.
+- LGPD: a short privacy and retention note (what is stored, where — US, by Render and Supabase — and for how long) and the "export/anonymize this person" routine (Phase 1).
 
-**Observability (you are the only operator):** a `/health` page, a log file, and a **red banner on every page** when the last backup is > 26 h old or a backup destination failed — everyone sees it, so no e-mail credentials are needed. (Disk-space and service-down checks: later, if needed.) Product metric on the dashboard: % of open orçamentos with a future next contact.
+**Our own backup (owner decision, v0.9):**
+- A **private** repository `Viktra-Engenharia/viktra-crm-backup` holds one scheduled GitHub Actions job (daily, 03:00 Brasília): `pg_dump` of the database (read-only backup role) + a copy of the Storage bucket → one archive **encrypted with `age`** to a public key → uploaded to the company's **Google Drive** (`rclone`); keeps **30 daily + 12 monthly** copies. The private key that decrypts them lives only in the owner's password manager and on paper — never in GitHub, Render or Supabase.
+- At the end, the job writes a row into `BackupRun` (when, ok, size). The app shows a **red banner on every page** when the last successful backup is older than 26 h, so a silent failure is seen by everyone.
+- **Restore drill** (go-live gate, then every 3 months): download a copy from the Drive, decrypt, restore into a fresh database (a second free Supabase project or the developer's local PostgreSQL), start the app against it and compare row counts.
+
+**Observability (you are the only operator):** `/health` (database reachable, age of the last backup) used by Render's health check; Render's logs and e-mail alerts for failed deploys; GitHub's e-mail when the backup job fails; the backup banner. Product metric on the dashboard: % of open orçamentos with a future next contact.
 
 ---
 
@@ -351,12 +389,14 @@ Each alert shows its reason **in words** (e.g. "Parcela vencida há 12 dias"), n
 | Decision | Chosen | Alternative (cost) | Revisit when |
 |---|---|---|---|
 | Framework | **Django + HTMX** | FastAPI + React (two codebases; forms/validation/admin hand-built); Next.js + Prisma (more code, weaker pt-BR tooling) | you need a mobile/offline app or a public API |
-| Database | **SQLite (WAL)** | PostgreSQL (a service to run/back up) | > 20 concurrent users, > 5 GB, remote hosting |
+| Database | **PostgreSQL on Supabase** (since v0.9) | SQLite on an office PC (no login needed on a LAN, but one machine to keep alive and no access from outside) | the database passes 500 MB (Supabase Pro) |
+| Hosting | **Render + Supabase, US East, free plans first** | office PC (always-on machine, single point of failure); Hostnet shared hosting (PHP-oriented); a VPS (server administration); Fly.io São Paulo + Supabase São Paulo (data in Brazil, ~US$5/month, no free plan) | the wake-up delay bothers (Render Starter), or the data must stay in Brazil |
+| Live lists | **polling every 20 s while the tab is visible, 204 when nothing changed** | WebSockets/Server-Sent Events (instant, but another moving part) | many more users, or changes must appear within a second |
 | Prospect/Client, Empreendimento/Obra | **one record, two codes**, kept in the commercial lists with a mark | two tables each (duplicates on conversion; the seller loses the history) | — |
 | Sale unit | **one Orçamento with versions** | Oportunidade + separate Orçamentos (two records and two words for one sale; the glossary dropped "oportunidade") | several quotes per sale must be compared side by side |
 | Quote content | **version = `valor_total` + description**; kits open | normalized items + product catalog (reports by component) | when "which module model sells most" is a question |
 | Contract | **an activity (step + file) inside the Projeto; generation in Phase 4** | a separate Contract entity with its own status (a second lifecycle for one signature) | contracts need their own approvals or amendments |
-| Access | **none (LAN)** | shared password / accounts | remote access, or staff who shouldn't see money |
+| Access | **login with roles** (since v0.9) | no login on the office LAN (v0.8 and earlier) | staff who shouldn't see money (per-role hiding), or two-step login |
 | Dashboard data | **live aggregation** | caching/materialized tables (premature at this size) | page > 1 s |
 | Off-the-shelf CRM (Twenty, EspoCRM, Odoo) | **no** — the code hierarchy, Hoje/attention logic and quote-to-contract chain are exactly what they do worst | faster start, less control | time-to-value outranks fit |
 
@@ -380,7 +420,7 @@ Source: `viktra-landing/docs/design/DESIGN.md` and `src/styles/global.css`. The 
 
 - **Type:** **Oswald** (500–700, uppercase) for headings, nav, KPI numbers and button labels; **Montserrat** (400/600) for body, forms and tables. Both **self-hosted** (`@fontsource` files copied to Django static) with Latin + Latin-ext for pt-BR accents; Oswald multi-line headings with accents need `line-height ≈ 1.22`.
 - **Shape:** `border-radius: 0`, **no shadows or gradients**; primary buttons keep the **slanted right edge** (`clip-path`, with inset focus ring); list markers use the **inverted-triangle** from the logo; the sidebar uses `Logo Branca comTriangulo.svg` (from `Downloads/Logos Viktra`).
-- **Layout:** navy left sidebar (modules + "Quem é você?"), paper content area, white cards with 1 px `--c-line` borders, dense tables at 16 px body size; dashboard KPI numbers in Oswald 700.
+- **Layout:** navy left sidebar (modules, then the logged-in name with *Sair*), paper content area, white cards with 1 px `--c-line` borders, dense tables at 16 px body size; dashboard KPI numbers in Oswald 700.
 - **Status colours (a deliberate, small extension of the brand):** the guide forbids extra accent colours for the landing, but a CRM needs status. Use **orange-ink = atenção/média**, and add two semantic tokens only for chips: **danger `#b3261e`** (alta, vencido) and **ok `#1f7a4d`** (concluído/recebido). Chips always carry a text label ("Vencido há 12 dias"); colour is never the only signal.
 - **Charts:** navy `#0e1e48`, orange `#fc6e00`, slate `#5b6275`, light `#c4cbe0` — distinguished by lightness as well as hue; values written on the bars.
 - **Accessibility:** keep the guide's contrast table; visible focus on every control (inset outline for clipped buttons); minimum 44 px targets for primary actions on touch.
@@ -390,7 +430,7 @@ Source: `viktra-landing/docs/design/DESIGN.md` and `src/styles/global.css`. The 
 ## 8. Roadmap (one developer; estimates to re-baseline after Phase 1)
 | Phase | Scope | Exit check |
 |---|---|---|
-| **0 Foundations (~1 wk)** | git, Django skeleton, code allocator, name picker + history, archivable base model, brand theme/base template with the two areas, backups + off-site + restore drill, Windows service | restore drill passes; two simultaneous "new code" requests never collide |
+| **0 Foundations (~1–2 wks)** | CI, Django skeleton on PostgreSQL, code allocator, **login + team + roles** + history, archivable base model, brand theme/base template with the two areas, **live lists**, **deploy to Render + Supabase**, **our encrypted daily backup to Google Drive** + restore drill, runbook | the app answers over HTTPS with a login; restore drill passes; two simultaneous "new code" requests never collide |
 | **1 Comercial + dashboard v1 (~3–4 wks)** | Prospect/Responsible CRUD with duplicate warning and "Já é cliente" mark, archive/restore, LGPD export/anonymize, **Empreendimentos** (Site: tipo + address), **Orçamento** with versions, prioridade and temperatura, Interaction, **Leads** (capture → prospect; tabs Congelados / Perdidos), **Meeting history (§3.6)**, Task, **Hoje**, kanban, client timeline, comercial dashboard v1 (§4.4), optional lead import; **checkpoint 1a** walkthrough before the dashboard | tests green; restore drill repeated; walkthrough with the team and the CEO (meeting notes from his phone); feedback recorded here. Not expected to replace the sheets yet (owner decision). |
 | **2 Win + pós-venda (~3–4 wks)** | **Winning an orçamento** (§3.4: Obra, Cliente and Projeto in one transaction), Project with technical data, contract step + signed file, scheduling, Steps (free list until the per-Tipo lists exist), Obras/Clientes/Projetos lists, **Metas**, catalogs, **import of the existing client list** (`Cadastro Clientes.xlsx`, dry-run + review, CLI codes), pós-venda Painel/Hoje, dashboard v2 (services done, metas, project/contract alerts) | an orçamento goes lead → won → contract signed → scheduled without re-typing; 2 weeks of parallel use with the sheets; ≥ 95% of open orçamentos have a next contact; lead sheets then read-only |
 | **3 Money + operation (~2–3 wks)** | Installments, Steps per Tipo, installation agenda, dashboard v3 | FECHADOS and Controle Financeiro sheets retired |
@@ -403,17 +443,17 @@ Source: `viktra-landing/docs/design/DESIGN.md` and `src/styles/global.css`. The 
 ---
 
 ## 9. Risks, open questions, next steps
-**Risks:** (1) **Adoption** — Hoje and the dashboard must be the page people open first; (2) **single PC** — backups and the restore drill are go-live gates; (3) **open network + personal data** — §5 measures; (4) **scope creep toward ERP** — Steps stay a checklist; (5) **solo bus-factor** — keep the design doc, tests and a short runbook (install, backup, restore) in the repo.
+**Risks:** (1) **Adoption** — Hoje and the dashboard must be the page people open first; (2) **providers and free plans** — our own backup and the restore drill are go-live gates, and nothing ties the code to Render or Supabase; (3) **personal data on the internet** — login, lockout, HTTPS, secrets outside the public repository (§5); (4) **scope creep toward ERP** — Steps stay a checklist; (5) **solo bus-factor** — keep the design doc, tests and a short runbook (install, backup, restore) in the repo.
 
 **Decided questions (kept for the record; all defaults accepted on 2026-12-03):**
 1. **"Services done" = Projects with situação *Concluído*, dated by `concluido_em`** (not signed contracts, not installations scheduled). OK?
 2. **"Prospects standing by to be turned into clients" = open orçamentos *enviado* or in *Negociação*** (ready to close; since v0.7 clients asking for a new service appear too, with the "Já é cliente" mark), with a separate tile for all active prospects.
 3. **Attention thresholds** (7 days to schedule after signing, 5 days unsigned, 7 days quote without reply, 10 days stuck step): keep these defaults, editable in a settings screen?
-4. **Meeting notes visible to everyone on the network** (consistent with "no login")? If the CEO wants some notes private, we would need accounts or a per-note password, which breaks the no-login decision. Default: visible to all.
-5. **Who writes meeting notes?** Assumed: mainly the CEO, sometimes the team, always as the person picked in "Quem é você?". Should meetings also record **client-side participants** by name (yes by default)?
+4. **Meeting notes visible to everyone on the network** (consistent with "no login")? If the CEO wants some notes private, we would need accounts or a per-note password, which breaks the no-login decision. Default: visible to all. *(Since v0.9 there is a login: still visible to every logged-in user; private notes are now a small optional addition, §3.6.)*
+5. **Who writes meeting notes?** Assumed: mainly the CEO, sometimes the team, always as the person picked in "Quem é você?" (since v0.9: the logged-in person). Should meetings also record **client-side participants** by name (yes by default)?
 
 **Engineer's answers (2026-12-04), folded into v0.7:** one ORC with versions · a returning client reuses the prospect record with the "Já é cliente" mark · "locais" = the new Empreendimento · prioridade separate from temperatura · metas in R$ per month (company + seller) · a Leads futuros screen (since v0.8: the **Leads** screen) · perdidos and congelados both go there, perdidos with a classification (since v0.8 the tabs list **prospects**) · filters combine with AND · the contract is a pós-venda activity inside the projeto · etapas lists: later · site fields = tipo + address with map, the rest goes to the projeto · archive instead of delete.
 
 **Still open:** etapas per service (engineering) · equipment options (kits) inside a version.
 
-**Next:** execute the Phase 0 and Phase 1 plans in `docs/superpowers/plans/` (tests first, one task at a time).
+**Next:** create the Render and Supabase accounts (owner), then execute the Phase 0 and Phase 1 plans in `docs/superpowers/plans/` (tests first, one task at a time).
