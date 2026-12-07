@@ -1,6 +1,8 @@
-# Viktra CRM — System Design (v0.11)
+# Viktra CRM — System Design (v0.12)
 
 > **Status:** **design closed.** All defaults accepted by the owner on 2026-12-03 (including: meeting notes visible to everyone, client-side meeting participants recorded by name). Implementation plans: `docs/superpowers/plans/`. Visual reference: the HTML mockup in `mockup/`. **Vocabulary:** `mockup/GLOSSARIO.md` is the source of truth for every domain word; this document, the plans, the screens and the code follow it.
+>
+> **v0.12 (owner, 2026-12-07): a warmer ("solarized") light theme.** Pure white was harsh on the eyes, so the light theme's page and cards move to warm cream (`--bg #f8f2e5`, `--surface #fdf9f0`, warm hairlines), see §7. Navy, orange, type and shapes are unchanged; the dark theme is unchanged; printing stays on white paper. The cream is as warm as it can be while orange-ink text keeps 4.5:1.
 >
 > **v0.11 (owner, 2026-12-07): configurable goals (metas).** A goal (`Goal`) = **indicator** + **who** (the company or one member) + **period** (month, quarter or year) + **target** + optional **filter** (setor, origem). Only indicators the CRM counts by itself from what the team already records: *Prospecção* — new leads, leads converted to prospect, contacts logged, technical visits held; *Funil* — quotes sent (count) and value sent; *Fechamento* — closed value and deals won; *Pós-venda* — after-sales meetings held and projects completed. Credit goes to the quote/lead responsável, to whoever logged the contact, to the meeting participants, or to the project's technical responsável. Each period keeps its own goals (editing December never rewrites November), so the history shows who hit each one; Admin creates, edits, archives and **copies last month's goals**. Progress shows the expected pace for today (business days). Conversion rate and average ticket are deliberately **not** goals (too noisy at a few deals a month / reward refusing small jobs); an effort goal goes with a result goal. New **Metas** screen; the dashboards show the viewer's goals and the company's.
 >
@@ -415,15 +417,17 @@ Source: `viktra-landing/docs/design/DESIGN.md` and `src/styles/global.css`. The 
 | `--c-navy-2` | `#0e2855` | raised surfaces on navy (sidebar hover, dark cards) | |
 | `--c-orange` | `#fc6e00` | primary buttons, active nav marker, key numbers **on navy**, fills | **never as text on paper** (2.7:1) |
 | `--c-orange-ink` | `#b84f00` | orange *text* on light backgrounds (eyebrows, links, small alerts) | 4.7:1 on paper |
-| `--c-paper` | `#f7f7f7` | page background | |
-| `--c-white` | `#ffffff` | cards | |
+| `--c-paper` | `#f7f7f7` | landing page background (the CRM's light theme uses the warm `--bg` below) | |
+| `--c-white` | `#ffffff` | printing only (the CRM's light theme uses the warm `--surface` below) | |
+| `--bg` (CRM) | `#f8f2e5` | page background, light theme: warm cream, easier on the eyes than white (v0.12) | orange-ink on it 4.5:1: **do not darken further** |
+| `--surface` (CRM) | `#fdf9f0` | cards, forms, modals, light theme (v0.12) | orange-ink 4.8:1, muted 6.2:1 |
 | `--c-ink` | `#222222` | body text | |
 | `--c-muted` | `#5b6275` | secondary text | `#919191` is decorative only |
 | `--c-line` | `#dddddd` | hairlines | |
 
 - **Type:** **Oswald** (500–700, uppercase) for headings, nav, KPI numbers and button labels; **Montserrat** (400/600) for body, forms and tables. Both **self-hosted** (`@fontsource` files copied to Django static) with Latin + Latin-ext for pt-BR accents; Oswald multi-line headings with accents need `line-height ≈ 1.22`.
 - **Shape:** `border-radius: 0`, **no shadows or gradients**; primary buttons keep the **slanted right edge** (`clip-path`, with inset focus ring); list markers use the **inverted-triangle** from the logo; the sidebar uses `Logo Branca comTriangulo.svg` (from `Downloads/Logos Viktra`).
-- **Layout:** navy left sidebar (modules, then the logged-in name with *Sair*), paper content area, white cards with 1 px `--c-line` borders, dense tables at 16 px body size; dashboard KPI numbers in Oswald 700.
+- **Layout:** navy left sidebar (modules, then the logged-in name with *Sair*), cream content area (`--bg`), cream cards (`--surface`) with 1 px warm hairlines (`#e2d8c3`), dense tables at 16 px body size; dashboard KPI numbers in Oswald 700.
 - **Status colours (a deliberate, small extension of the brand):** the guide forbids extra accent colours for the landing, but a CRM needs status. Use **orange-ink = atenção/média**, and add two semantic tokens only for chips: **danger `#b3261e`** (alta, vencido) and **ok `#1f7a4d`** (concluído/recebido). Chips always carry a text label ("Vencido há 12 dias"); colour is never the only signal.
 - **Charts:** navy `#0e1e48`, orange `#fc6e00`, slate `#5b6275`, light `#c4cbe0` — distinguished by lightness as well as hue; values written on the bars.
 - **Accessibility:** keep the guide's contrast table; visible focus on every control (inset outline for clipped buttons); minimum 44 px targets for primary actions on touch.

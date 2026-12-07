@@ -10,12 +10,18 @@
 :root{
   --navy:#0e1e48; --navy2:#0e2855; --orange:#fc6e00; --orange-ink:#b84f00;
   --paper:#f7f7f7; --white:#fff; --ink:#222; --muted:#5b6275; --muted-dark:#c4cbe0;
-  --line:#ddd; --danger:#b3261e; --ok:#1f7a4d;
-  /* papéis (modo claro) */
-  --bg:var(--paper); --surface:#fff; --text:var(--ink); --heading:var(--navy); --link:var(--navy2);
-  --rule:var(--navy); --accent-bg:var(--navy); --hover:#fafafa; --track:#eceef4; --colbg:#ebedf3;
-  --warnbg:#fff4e8; --field-line:#9aa1b5; --barfill:var(--navy2); --tag-orange:var(--orange-ink);
+  --danger:#b3261e; --ok:#1f7a4d;
+  /* papéis (modo claro "solarizado"): fundo creme quente em vez de branco puro, para cansar menos a vista.
+     Azul-marinho e laranja da Viktra continuam iguais. O creme é o mais quente possível mantendo
+     o laranja-texto (orange-ink) com contraste 4,5:1 sobre o fundo; não escurecer além disso. */
+  --bg:#f8f2e5; --surface:#fdf9f0; --text:#2b2922; --heading:var(--navy); --link:var(--navy2); --muted:#5a5d6b;
+  --line:#e2d8c3; --rule:var(--navy); --accent-bg:var(--navy); --hover:#f9f4e8; --track:#ebe3d0; --colbg:#eee6d3;
+  --warnbg:#fbe8cf; --field-line:#a59b84; --barfill:var(--navy2); --tag-orange:var(--orange-ink);
   color-scheme:light;
+}
+/* a impressão sai em papel branco, sem o creme da tela */
+@media print{
+  :root{--bg:#fff; --surface:#fff; --hover:#fff; --line:#ddd; --track:#eceef4; --colbg:#ebedf3; --warnbg:#fff4e8; --field-line:#9aa1b5; --text:var(--ink)}
 }
 /* modo escuro: só na tela; a impressão sai sempre clara */
 @media screen{
@@ -106,6 +112,14 @@ tr:hover td{background:var(--hover)}
 .tag{display:inline-block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border:1px solid currentColor;white-space:nowrap}
 .tag.alta{color:var(--danger)} .tag.media{color:var(--tag-orange)} .tag.baixa{color:var(--muted)}
 .tag.ok{color:var(--ok)} .tag.navy{color:var(--heading)} .tag.cold{color:var(--muted)}
+/* lista de projetos dentro de uma célula: código | serviço | situação, uma linha por projeto */
+/* a coluna da situação tem 17em (cabe "Aguardando agendamento", o marcador mais largo, e alinha as linhas)
+   e nunca fica menor que o marcador, para não invadir a célula vizinha */
+.proj-list{display:grid;grid-template-columns:3.6em minmax(8em,1fr) minmax(max-content,17em);gap:7px 12px;align-items:center;font-size:.82rem}
+.proj-list .tag{justify-self:start}
+/* telas estreitas: o marcador desce para baixo do serviço, para a tabela caber no cartão */
+@media(max-width:1100px){.proj-list{grid-template-columns:3.6em 1fr;row-gap:4px}.proj-list .tag{grid-column:1/-1;margin-bottom:8px;white-space:normal;max-width:100%}}
+@media(min-width:1101px){.nowrap-wide{white-space:nowrap}}
 .code{font-family:Oswald;letter-spacing:.04em;color:var(--heading);font-weight:600;white-space:nowrap}
 .empty{color:var(--muted);padding:14px 0;font-size:.88rem}
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}

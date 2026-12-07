@@ -32,9 +32,9 @@ function render() {
     </div>
     <table><tr><th>Obra</th><th>Endereço</th><th>Cliente</th><th>Tipo</th><th>Projetos</th><th></th></tr>
     ${list.map(o => { const c = V.client(o.clientId);
-      return `<tr class="click" data-href="local.html?id=${o.id}"><td>${V.L.local(o)}<div class="small muted">era ${o.id}</div></td><td>${esc(o.end)} ${V.arqTag(o)}<div class="small muted">${esc(o.cidade)}</div></td><td>${V.L.cliente(c)}</td><td>${esc(o.tipo)}</td>
-      <td>${o.projetos.filter(V.ativo).map(p => `<div class="small"><a class="code" href="projeto.html?id=${p.code}">${p.code.slice(-6)}</a> ${esc(p.tipo)} ${V.sitTag(p.sit)}</div>`).join("") || `<span class="muted">—</span>`}</td>
-      <td><button class="btn ghost sm" data-edit="${o.id}">Editar</button></td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">Nada encontrado.</td></tr>`}
+      return `<tr class="click" data-href="local.html?id=${o.id}"><td>${V.L.local(o)}<div class="small muted nowrap-wide">era ${o.id}</div></td><td>${esc(o.end)} ${V.arqTag(o)}<div class="small muted">${esc(o.cidade)}</div></td><td>${V.L.cliente(c)}</td><td>${esc(o.tipo)}</td>
+      <td>${(ps => ps.length ? `<div class="proj-list">${ps.map(p => `<a class="code" href="projeto.html?id=${p.code}">${p.code.slice(-6)}</a><span>${esc(p.tipo)}</span>${V.sitTag(p.sit)}`).join("")}</div>` : `<span class="muted">—</span>`)(o.projetos.filter(V.ativo))}</td>
+      <td class="right"><button class="btn ghost sm" data-edit="${o.id}">Editar</button></td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">Nada encontrado.</td></tr>`}
     </table></div>`;
   const qi = page.querySelector("#q");
   qi.oninput = () => { st.q = qi.value; const pos = qi.selectionStart; render(); const n = page.querySelector("#q"); n.focus(); n.setSelectionRange(pos, pos); };
