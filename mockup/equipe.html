@@ -26,21 +26,25 @@ function render() {
   if (!me || !me.admin) { page.innerHTML = `<div class="card empty">Só quem é Admin pode ver esta tela.</div>`; return; }
   const team = V.db.team;
   page.innerHTML = `<div class="card"><table>
-    <tr><th>Pessoa</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th style="width:260px"></th></tr>
+    <tr><th>Pessoa</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th></th></tr>
     ${team.map(t => `<tr>
       <td><b>${esc(t.nome)}</b>${t.usuario === me.usuario ? ` <span class="tag">você</span>` : ""}</td>
       <td class="code">${esc(t.usuario)}</td>
       <td>${V.perfil(t)}</td>
       <td>${!t.ativo ? `<span class="tag">Desativada</span>` : t.trocar ? `<span class="tag">Aguardando primeiro acesso</span>` : "Ativa"}${t.bloqueadoAte && t.bloqueadoAte > Date.now() ? ` <span class="tag">Bloqueada por tentativas</span>` : ""}</td>
       <td class="small">${t.ultimo ? fmtDateTime(t.ultimo) : "—"}</td>
-      <td><div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn ghost sm" data-ed="${esc(t.usuario)}">Editar</button>
-        ${t.ativo ? `<button class="btn ghost sm" data-rs="${esc(t.usuario)}">Redefinir senha</button>` : ""}
-        ${t.usuario === me.usuario ? "" : `<button class="btn ghost sm" data-at="${esc(t.usuario)}">${t.ativo ? "Desativar" : "Reativar"}</button>`}
-      </div></td></tr>`).join("")}
+      <td class="right"><details class="more"><summary class="btn ghost sm" style="white-space:nowrap">Ações ▾</summary><div class="menu">
+        <button data-ed="${esc(t.usuario)}">Editar</button>
+        ${t.ativo ? `<button data-rs="${esc(t.usuario)}">Redefinir senha</button>` : ""}
+        ${t.usuario === me.usuario ? "" : `<button data-at="${esc(t.usuario)}">${t.ativo ? "Desativar" : "Reativar"}</button>`}
+      </div></details></td></tr>`).join("")}
   </table>
   <p class="small muted">Todos usam as duas áreas, <b>Comercial</b> e <b>Pós-venda</b>, e veem e editam os mesmos cadastros; ao entrar, abre a última área que a pessoa usou. <b>Admin</b> também cuida da equipe, das metas, das listas e dos avisos. Ninguém é apagado: quem sai é desativado e o histórico continua com o nome da pessoa.</p></div>`;
   const find = u => team.find(t => t.usuario === u);
+  /* Um menu aberto por vez; escolher uma opção fecha o menu. */
+  const menus = page.querySelectorAll("details.more");
+  menus.forEach(m => m.addEventListener("toggle", () => { if (m.open) menus.forEach(o => { if (o !== m) o.open = false; }); }));
+  page.querySelectorAll(".more .menu button").forEach(b => b.addEventListener("click", () => b.closest("details").open = false));
   page.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => form(find(b.dataset.ed)));
   page.querySelectorAll("[data-rs]").forEach(b => b.onclick = () => {
     const t = find(b.dataset.rs);
@@ -86,9 +90,12 @@ V.live(render);
 render();
 if (me && me.admin) document.getElementById("nova").onclick = () => form();
 
-V.tutorial("equipe", [
+/* Clique fora fecha o menu de ações. */
+document.addEventListener("click", e => { document.querySelectorAll("#page details.more[open]").forEach(m => { if (!m.contains(e.target)) m.open = false; }); });
+
+V.tutorial("equipe-v2", [
   { sel: "#nova", title: "Criar uma conta", text: "Não existe cadastro aberto: só um Admin cria contas. Ao salvar, aparece uma senha provisória, mostrada uma única vez, que você passa à pessoa. No primeiro acesso ela cria a própria senha." },
-  { sel: "#page table", title: "Redefinir, desativar", text: "Esqueceu a senha? Redefinir cria uma nova provisória. Alguém saiu da empresa? Desativar impede o acesso, e o histórico continua com o nome da pessoa. Nada é apagado." },
+  { sel: "#page details.more", title: "Ações ▾", text: "Cada pessoa tem um menu com <b>Editar</b>, <b>Redefinir senha</b> e <b>Desativar</b>. Esqueceu a senha? Redefinir cria uma nova provisória. Alguém saiu da empresa? Desativar impede o acesso, e o histórico continua com o nome da pessoa. Nada é apagado." },
 ]);
 </script>
 </body>
