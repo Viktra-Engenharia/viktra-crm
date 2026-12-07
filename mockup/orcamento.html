@@ -11,14 +11,24 @@ const d = V.deal(V.qs("id")) || V.db.deals[0];
 const c = V.client(d.clientId);
 let tab = V.qs("tab") === "hist" ? "hist" : "contatos";
 const page = V.layout(d.status === "perdida" || d.status === "congelada" ? "leads.html" : "orcamentos.html", `${d.id} · ${d.titulo}`, "", `<span id="acts"></span>`);
+document.addEventListener("click", e => document.querySelectorAll("details.more[open]").forEach(m => { if (!m.contains(e.target)) m.open = false; }));
 
 function actions() {
   const a = document.getElementById("acts");
   const ab = d.status === "aberta";
-  a.innerHTML = `<button class="btn ghost" id="ed">Editar</button>
-    ${d.link ? `<a class="btn sec" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">Abrir no Drive ↗</a> ` : ""}${ab ? `<button class="btn ${d.link ? "ghost" : "sec"}" id="nv">${d.link ? "Atualizar orçamento" : "+ Link do Drive"}</button> <button class="btn ghost" id="ct">Registrar contato</button> <button class="btn" id="win">Ganhar</button> <button class="btn ghost" id="lose">Perder</button> <button class="btn ghost" id="frz">Congelar</button>` : ""}
-    ${d.status === "perdida" || d.status === "congelada" ? `<button class="btn" id="reo">Reabrir</button>` : ""}
-    <button class="btn ghost" id="arq">${d.arq ? "Desarquivar" : "Arquivar"}</button>`;
+  /* Três grupos: o trabalho do dia a dia, o desfecho da venda e o menu "Mais" com o que se usa pouco. */
+  const drive = d.link ? `<a class="btn ghost" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer" title="Abre o arquivo do orçamento no Drive">Drive ↗</a>` : "";
+  const trabalho = ab ? `<button class="btn ghost" id="ct">Registrar contato</button>
+      <button class="btn ghost" id="nv">${d.link ? "Atualizar orçamento" : "+ Link do Drive"}</button>${drive}` : drive;
+  const desfecho = ab ? `<button class="btn ghost" id="lose">Perder</button><button class="btn sm" id="win">Ganhar</button>`
+    : d.status === "perdida" || d.status === "congelada" ? `<button class="btn sm" id="reo">Reabrir</button>` : "";
+  a.innerHTML = [trabalho, desfecho].filter(Boolean).map(g => `<span class="grp">${g}</span>`).join(`<span class="sep"></span>`)
+    + `<span class="sep"></span><details class="more"><summary class="btn ghost">Mais ▾</summary><div class="menu">
+      <button id="ed">Editar dados</button>
+      ${ab ? `<button id="frz">Congelar</button>` : ""}
+      <button id="arq">${d.arq ? "Desarquivar" : "Arquivar"}</button></div></details>`;
+  const more = a.querySelector(".more");
+  a.querySelectorAll(".menu button").forEach(b => b.addEventListener("click", () => more.open = false));
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   on("ed", () => V.dealForm(c.id, d, () => { document.querySelector("h1").textContent = `${d.id} · ${d.titulo}`; render(); }));
   on("nv", () => V.driveForm(d, render));
@@ -69,7 +79,7 @@ V.tutorial("orcamento-v2", [
   { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato e, quando é ganho, <b>gera um projeto</b> no pós-venda. O arquivo do orçamento (planilha, PDF) fica no <b>Drive</b>; aqui ficam o valor e o link." },
   { sel: "#o-etapas", title: "Etapa e status", text: "Em que etapa a venda está. Ganho: mostra o projeto gerado. Congelado: o prospect aparece em <b>Leads → Congelados</b>. Perdido: se todos os orçamentos dele forem perdidos, aparece em <b>Leads → Perdidos</b>." },
   { sel: "#o-info", title: "Informações", text: "Prospect ou cliente (com a marca <b>JÁ É CLIENTE</b>), valor, <b>link do orçamento no Drive</b>, o <b>local</b> do serviço (empreendimento ou obra), prioridade, temperatura e próximo contato." },
-  { sel: "#acts", title: "Ações", text: "<b>+ Link do Drive</b> guarda o link do arquivo do orçamento, o valor e a data de envio. <b>Ganhar</b> pede o valor fechado e o local, e gera o projeto. <b>Perder</b> pede a classificação da perda. <b>Congelar</b> pede a data para retomar. <b>Arquivar</b> esconde sem apagar." },
+  { sel: "#acts", title: "Ações", text: "À esquerda, o dia a dia: <b>Registrar contato</b>, <b>+ Link do Drive</b> (link do arquivo, valor e data de envio) e <b>Drive ↗</b> para abrir o arquivo. No meio, o desfecho: <b>Ganhar</b> pede o valor fechado e o local e gera o projeto; <b>Perder</b> pede a classificação da perda. Em <b>Mais</b>: editar dados, <b>Congelar</b> (pede a data para retomar) e <b>Arquivar</b> (esconde sem apagar)." },
   { sel: ".tabs", title: "Contatos e alterações", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores." },
 ]);
 </script>

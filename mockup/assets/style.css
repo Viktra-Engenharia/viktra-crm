@@ -181,6 +181,17 @@ tr:hover td{background:var(--hover)}
 .crumb{font:700 .72rem Montserrat;text-transform:uppercase;letter-spacing:.08em;color:var(--tag-orange);margin-bottom:2px}
 .crumb a{color:inherit}
 .pagehead .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+/* botões de ação agrupados: grupos separados por um traço fino, e um menu "Mais" para o que se usa pouco */
+#acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#acts .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#acts .sep{width:1px;height:26px;background:var(--rule)}
+#acts .btn.sm{padding:8px 22px}
+.more{position:relative}
+.more summary{list-style:none;user-select:none}
+.more summary::-webkit-details-marker{display:none}
+.more .menu{position:absolute;right:0;top:calc(100% + 4px);z-index:40;min-width:170px;display:flex;flex-direction:column;padding:4px;background:var(--surface);border:1px solid var(--rule);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.more .menu button{background:none;border:0;text-align:left;padding:9px 12px;cursor:pointer;color:var(--heading);font:600 .82rem Montserrat}
+.more .menu button:hover{background:var(--accent-bg);color:#fff}
 
 /* filtros, progresso, tabelas clicáveis, blocos de informação */
 .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
