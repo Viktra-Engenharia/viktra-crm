@@ -1,6 +1,8 @@
-# Viktra CRM — System Design (v0.12)
+# Viktra CRM — System Design (v0.13)
 
 > **Status:** **design closed.** All defaults accepted by the owner on 2026-12-03 (including: meeting notes visible to everyone, client-side meeting participants recorded by name). Implementation plans: `docs/superpowers/plans/`. Visual reference: the HTML mockup in `mockup/`. **Vocabulary:** `mockup/GLOSSARIO.md` is the source of truth for every domain word; this document, the plans, the screens and the code follow it.
+>
+> **v0.13 (2026-12-08): browser-journey tests.** After studying how a senior developer's monorepo (Karlbruder) tests whole user journeys in a real browser, the project adds a second test layer next to `pytest`: **Playwright for Python journeys** against Django's `live_server`, run as their own CI job (new **§8.1**). Nothing in the product changes. Phase 0 gains a harness task (plan Task 8), Phase 1 a list of Comercial journeys (plan Task 20), and Phase 2's pós-venda journeys are deliberately written **after** each pós-venda flow's spec closes, because those flows are expected to become more specific.
 >
 > **v0.12 (owner, 2026-12-07): a warmer ("solarized") light theme.** Pure white was harsh on the eyes, so the light theme's page and cards move to warm cream (`--bg #f8f2e5`, `--surface #fdf9f0`, warm hairlines), see §7. Navy, orange, type and shapes are unchanged; the dark theme is unchanged; printing stays on white paper. The cream is as warm as it can be while orange-ink text keeps 4.5:1.
 >
@@ -153,9 +155,9 @@ flowchart LR
 | Files | **Supabase Storage**, private bucket, via `django-storages` (S3 protocol); always served through a Django view that checks the login | Render's disk is wiped on every restart |
 | Login | `django.contrib.auth` + `django-axes` (lockout) | built in, well understood; no e-mail server needed (an Admin resets passwords) |
 | Audit | `django-simple-history` | per-model "who/what/when" without hand-written audit tables |
-| Other | `django-filter` (lists), `openpyxl` (optional lead import), `rapidfuzz` (duplicate names), `whitenoise` (static), `gunicorn` (server), `psycopg` + `dj-database-url` (database), `pytest-django` + `factory-boy` (tests) | small, boring, maintained |
+| Other | `django-filter` (lists), `openpyxl` (optional lead import), `rapidfuzz` (duplicate names), `whitenoise` (static), `gunicorn` (server), `psycopg` + `dj-database-url` (database), `pytest-django` + `factory-boy` (tests), `pytest-playwright` (browser journeys, §8.1) | small, boring, maintained |
 | Fonts/JS assets | **Vendored** in the app's static files (Oswald, Montserrat, HTMX, Alpine, SortableJS) | no third-party CDN to trust or wait for |
-| Development | Local **PostgreSQL** on the developer PC for runserver and tests; **GitHub Actions** runs the test suite (with a PostgreSQL service) on every push; Render deploys only after it passes | tests run against the same database engine as production |
+| Development | Local **PostgreSQL** on the developer PC for runserver and tests; **GitHub Actions** runs two jobs on every push, each with a PostgreSQL service: the fast `pytest` suite and the browser journeys (§8.1); Render deploys only after both pass | tests run against the same database engine as production |
 | Charts | Server-rendered SVG/CSS bars (a handful of simple charts); add a chart library only if a real need appears | fewer moving parts |
 | Locale | `LANGUAGE_CODE="pt-br"`, `TIME_ZONE="America/Sao_Paulo"`, Brazilian number/date formats | week/month boundaries and "hoje" must match the office clock |
 | Code language | English identifiers (`Client`, `Site`, `Quote`, `Project`…); Portuguese UI labels | glossary: `mockup/GLOSSARIO.md`, codes in §3.1 |
@@ -437,20 +439,45 @@ Source: `viktra-landing/docs/design/DESIGN.md` and `src/styles/global.css`. The 
 ## 8. Roadmap (one developer; estimates to re-baseline after Phase 1)
 | Phase | Scope | Exit check |
 |---|---|---|
-| **0 Foundations (~1–2 wks)** | CI, Django skeleton on PostgreSQL, code allocator, **login + team + Admin profile** + history, archivable base model, brand theme/base template with the two areas, **live lists**, **deploy to Render + Supabase**, **our encrypted daily backup to Google Drive** + restore drill, runbook | the app answers over HTTPS with a login; restore drill passes; two simultaneous "new code" requests never collide |
-| **1 Comercial + dashboard v1 (~3–4 wks)** | Prospect/Responsible CRUD with duplicate warning and "Já é cliente" mark, archive/restore, LGPD export/anonymize, **Empreendimentos** (Site: tipo + address), **Orçamento** with value, Drive link, prioridade and temperatura, Interaction, **Leads** (capture → prospect; tabs Congelados / Perdidos), **Meeting history (§3.6)**, Task, **Hoje**, kanban, client timeline, comercial dashboard v1 (§4.4), optional lead import; **checkpoint 1a** walkthrough before the dashboard | tests green; restore drill repeated; walkthrough with the team and the CEO (meeting notes from his phone); feedback recorded here. Not expected to replace the sheets yet (owner decision). |
-| **2 Win + pós-venda (~3–4 wks)** | **Winning an orçamento** (§3.4: Obra, Cliente and Projeto in one transaction), Project with technical data, contract step + signed file, scheduling, Steps (free list until the per-Tipo lists exist), Obras/Clientes/Projetos lists, **Metas**, catalogs, **import of the existing client list** (`Cadastro Clientes.xlsx`, dry-run + review, CLI codes), pós-venda Painel/Hoje, dashboard v2 (services done, metas, project/contract alerts) | an orçamento goes lead → won → contract signed → scheduled without re-typing; 2 weeks of parallel use with the sheets; ≥ 95% of open orçamentos have a next contact; lead sheets then read-only |
+| **0 Foundations (~1.5–2.5 wks)** | CI, Django skeleton on PostgreSQL, code allocator, **login + team + Admin profile** + history, archivable base model, brand theme/base template with the two areas, **live lists**, **browser-journey harness + route access table (§8.1)**, **deploy to Render + Supabase**, **our encrypted daily backup to Google Drive** + restore drill, runbook | the app answers over HTTPS with a login; restore drill passes; two simultaneous "new code" requests never collide; journey job green and gating the deploy |
+| **1 Comercial + dashboard v1 (~3–4 wks)** | Prospect/Responsible CRUD with duplicate warning and "Já é cliente" mark, archive/restore, LGPD export/anonymize, **Empreendimentos** (Site: tipo + address), **Orçamento** with value, Drive link, prioridade and temperatura, Interaction, **Leads** (capture → prospect; tabs Congelados / Perdidos), **Meeting history (§3.6)**, Task, **Hoje**, kanban, client timeline, comercial dashboard v1 (§4.4), optional lead import, **Comercial journeys J1.1–J1.7 (§8.1)**; **checkpoint 1a** walkthrough before the dashboard | tests and journeys green; restore drill repeated; walkthrough with the team and the CEO (meeting notes from his phone); feedback recorded here. Not expected to replace the sheets yet (owner decision). |
+| **2 Win + pós-venda (~3–4 wks)** | **Winning an orçamento** (§3.4: Obra, Cliente and Projeto in one transaction), Project with technical data, contract step + signed file, scheduling, Steps (free list until the per-Tipo lists exist), Obras/Clientes/Projetos lists, **Metas**, catalogs, **import of the existing client list** (`Cadastro Clientes.xlsx`, dry-run + review, CLI codes), pós-venda Painel/Hoje, dashboard v2 (services done, metas, project/contract alerts), **journeys for the win transaction and the contract-first rule; other pós-venda journeys only once that flow's spec is closed (§8.1)** | an orçamento goes lead → won → contract signed → scheduled without re-typing; 2 weeks of parallel use with the sheets; ≥ 95% of open orçamentos have a next contact; lead sheets then read-only |
 | **3 Money + operation (~2–3 wks)** | Installments, Steps per Tipo, installation agenda, dashboard v3 | FECHADOS and Controle Financeiro sheets retired |
 | **4 Documents + after-sales (when templates arrive)** | per-Tipo contract generation, maintenance/warranty reminders | per template: generated sample matches the reference |
 
 **Working method:** vertical slices, each with `pytest` tests (code allocator, duplicate detection, the win transaction and every dashboard definition get tests first); the design doc is the spec; cheaper agents implement one slice at a time from a written brief, and each slice is reviewed before the next.
+
+### 8.1 Test layers and browser journeys (v0.13)
+
+| Layer | Tool | Proves | Runs |
+|---|---|---|---|
+| Fast tests | `pytest`, `pytest-django`, `factory-boy`, Django test client | services, models, transitions, permissions, queries, dashboard numbers | every commit (pre-commit hook) and CI job `unit` |
+| Route access table | `tests/core/test_route_access.py` | every named URL declares who may open it (public / member / admin) and the response matches for anonymous, Equipe and Admin | with the fast tests |
+| Browser journeys | `pytest-playwright` (Chromium) against `live_server` | what only a browser sees: JavaScript, HTMX swaps, drag and drop, two people at once, a phone screen, a full multi-screen story | CI job `journeys`; on demand locally (`-m e2e`) |
+
+**Rules (adapted from the Karlbruder monorepo):**
+1. **A journey earns its place only for what the test client cannot see.** A rule a service function can prove stays a fast test; this keeps journeys few and fast (target: the whole job under ~5 minutes).
+2. **Seeds are code.** Each journey builds the rows it needs with its own seed function (factories) and gets a clean database; journeys never share rows or depend on order, so any one can run alone.
+3. **Separate people, separate browser contexts.** Equipe and Admin (or two Equipe members) never share cookies; reload after the other person acts and assert what is *persisted*, not only what the first screen showed.
+4. **Page objects.** One class per screen; locators by role and label, with the Portuguese text written once. A label or layout change edits one file, in the same commit as the change.
+5. **Evidence, not proof.** Journeys save a few numbered screenshots at meaningful states (`tests/e2e/…` → `e2e-artifacts/`, uploaded by CI, never committed, invented data only). Assertions prove behaviour; screenshots let a person (or the CEO) see it.
+6. **Never a remote database.** Any test run aborts if the database host is not local; journeys run against a throw-away PostgreSQL, never Supabase.
+7. **No automatic reruns.** A flaky journey is fixed or deleted. Because Render deploys only after CI passes, a flaky journey would block a fix; keep journeys few and deterministic (a fake clock, never real 20-second waits).
+
+**Pós-venda is expected to change; the tests are built for that.** The post-sale flows (Projeto, Steps per Tipo, scheduling, installation) will become more specific, and the per-Tipo step lists are explicitly "later". So:
+- **Spec first, journey second.** No pós-venda browser journey is written until that flow's section here is closed. Until then pós-venda rules are protected by fast service tests only, which are cheap to rewrite.
+- **Test invariants, not the checklist.** What is stable and worth a journey: winning an orçamento creates the Obra, Cliente and Projeto in one transaction and is idempotent; the contract is the first Step; nothing can be scheduled before the contract is recorded. The content of each Tipo's step list is **data** (catalog): journeys read it from the catalog and are parametrized by Tipo, so adding or changing a Tipo changes data, not tests.
+- **Few journeys, one per flow family.** One happy path per family of services plus the invariants above; edge cases go to service tests.
+- **Page objects absorb layout churn**, and `tests/e2e/JOURNEYS.md` maps each journey to the design section it protects, so when a pós-venda section changes you know which journeys to update. Pós-venda journeys carry `@pytest.mark.posvenda`.
+
+**Deliberately not copied from Karlbruder:** Docker Compose per run (the test database and `live_server` already give a disposable stack, and the stack is one Django process), TypeScript tests, a Mailpit inbox (no e-mail server), an S3 emulator (tests use local file storage; the private bucket is checked by hand at deploy, Phase 0 Task 6), and the per-journey plan files. **Deferred:** Playwright's planner / generator / healer AI agents. They need an exploration stack, a Node-based setup and a human reviewing every proposal; revisit in Phase 2, once the pós-venda screens exist, and only for drafting journeys, never for silently "healing" failures (a healer cannot tell a stale test from a real bug).
 
 **Success metrics:** median time to log a contact < 30 s · 0 duplicate Clients after week 4 · ≥ 95% open orçamentos with next contact · restore < 4 h · dashboard loads < 1 s.
 
 ---
 
 ## 9. Risks, open questions, next steps
-**Risks:** (1) **Adoption** — Hoje and the dashboard must be the page people open first; (2) **providers and free plans** — our own backup and the restore drill are go-live gates, and nothing ties the code to Render or Supabase; (3) **personal data on the internet** — login, lockout, HTTPS, secrets outside the public repository (§5); (4) **scope creep toward ERP** — Steps stay a checklist; (5) **solo bus-factor** — keep the design doc, tests and a short runbook (install, backup, restore) in the repo.
+**Risks:** (1) **Adoption** — Hoje and the dashboard must be the page people open first; (2) **providers and free plans** — our own backup and the restore drill are go-live gates, and nothing ties the code to Render or Supabase; (3) **personal data on the internet** — login, lockout, HTTPS, secrets outside the public repository (§5); (4) **scope creep toward ERP** — Steps stay a checklist; (5) **solo bus-factor** — keep the design doc, tests and a short runbook (install, backup, restore) in the repo; (6) **browser journeys that rot or flake** — few journeys, page objects, a fake clock, no reruns, and pós-venda journeys only after their spec closes (§8.1).
 
 **Decided questions (kept for the record; all defaults accepted on 2026-12-03):**
 1. **"Services done" = Projects with situação *Concluído*, dated by `concluido_em`** (not signed contracts, not installations scheduled). OK?

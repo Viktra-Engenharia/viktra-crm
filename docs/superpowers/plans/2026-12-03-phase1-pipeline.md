@@ -25,6 +25,7 @@
 - **Filters combine with AND.**
 - Phones are **not unique**; duplicates warn, never block. CPF/CNPJ is unique when present; an invalid check digit warns but saves.
 - Attention statuses, prioridade and temperatura are always written in words (e.g. "Follow-up atrasado há 3 dias", "Alta"), never by colour alone.
+- **Browser journeys follow the Phase 0 harness (Task 8, design §8.1).** Screens keep their visible labels stable; when a label or layout does change, the screen's page object under `tests/e2e/pages/` changes in the same commit. Journeys are listed in Task 20. **Every new URL name must be added to `ROUTE_ACCESS` in `tests/core/test_route_access.py`** (public / member / admin) in the task that creates the route, or the suite fails.
 - No AI features, no audio recording, no calendar sync.
 - The team is **not** expected to run the business on this build (owner decision, 2026-12-03): winning, clients, projects and metas arrive in Phase 2. Do not add stop-gap "mark as won" flows; the dashboard shows those widgets' empty states until then.
 - Screen labels and the **Comercial** nav follow the HTML mockup in `mockup/` (Painel · Hoje · Prospects · Orçamentos · Leads · Empreendimentos).
@@ -398,5 +399,28 @@
 
 ---
 
+### Task 20: Comercial browser journeys
+
+Uses the Phase 0 Task 8 harness (`tests/e2e/`). Write each journey **as soon as its screens exist** (J1.1 after Task 10, J1.4 after Tasks 12–13, J1.6 after Task 18), not all at the end; this task is the checklist Phase 1 cannot exit without. Rule from Phase 0: a journey covers only what the Django test client cannot see. Rules already proved by service tests (stage transitions, duplicate scoring, search ranking, dashboard numbers) are **not** repeated here.
+
+**Files:**
+- Create: `tests/e2e/pages/{prospects,quotes,leads,meetings,dashboard}.py`, `tests/e2e/test_j1_*.py` (one file per journey)
+- Modify: `tests/e2e/seeds.py` (`seed_lead_only_name()`, `seed_two_clients_sharing_phone()`, `seed_board_with_quotes()`, `seed_client_with_meeting_history()`, `seed_painel_data()`), `tests/e2e/JOURNEYS.md`
+
+**Journeys** (all marked `@pytest.mark.e2e` and `@pytest.mark.comercial`):
+- **J1.1 A lead with only a name goes all the way.** Equipe creates a lead with just a name → it shows in *Hoje* → *Virar prospect* (the lead disappears from *Leads*, "veio do LEAD-…" shows on the prospect) → create an orçamento with value, Drive link and next contact → it shows in *Hoje*. (Review Focus 1.) Shots at lead created, prospect created, orçamento in *Hoje*.
+- **J1.2 Duplicate phone warns, never blocks.** Creating a second client with an existing phone shows the warning step and still saves when confirmed.
+- **J1.3 Kanban drop.** Dragging a card to another etapa changes only that quote's `etapa`; a quote edited by someone else (second context) while the first person drags keeps its other edits. (Review Focus 5; SortableJS only runs in a browser.)
+- **J1.4 Freeze and lose forms.** *Congelar* will not submit without a return date; *Perdido* will not submit without a classification; the field appears and the message is in words; saved quotes then appear under the *Congelados* / *Perdidos* tabs.
+- **J1.5 The CEO's phone.** In a **phone-sized context** (`playwright.devices["Pixel 7"]`) the CEO account opens a client, writes a meeting's notes with accents and an emoji, saves, and `reuniao` in the search box finds it as `reunião`. Shots: `01-notes-form-on-phone`, `02-search-result`.
+- **J1.6 Every dashboard number leads somewhere.** On the Painel, clicking a KPI lands on the list filtered by that number and the list count equals the KPI; switching *Meus / Todos* changes the numbers for a member who owns some of the quotes.
+- **J1.7 Prospects list is live for two people.** A creates a prospect; B, on the open Prospects list, sees it after 21 s of fast-forwarded time without reloading; B's filter box keeps what B typed.
+
+- [ ] **Step 1: Write each journey and its seed first** (they fail because the page objects are missing), then the page objects; keep locators in the page objects only.
+- [ ] **Step 2: Run `python -m pytest -m e2e -k j1 -v`** → PASS locally and in the `journeys` CI job. Open the screenshots of J1.1, J1.5 and J1.6 and read them against the mockup in `mockup/` (they double as the Checkpoint 1a walkthrough material).
+- [ ] **Step 3: Update `tests/e2e/JOURNEYS.md`** (mark J1.1–J1.7 `written`). **Commit** `test(e2e): comercial journeys`.
+
+---
+
 ## Phase 1 exit check
-`python -m pytest` green · restore drill from the encrypted Google Drive copy repeated after the new migrations · walkthrough of every Comercial screen with invented data, logged in as two different people (desktop and a phone on mobile data), checking that each sees the other's changes on open lists within ~20 s · the CEO has written at least one meeting's notes from his phone · feedback from Checkpoint 1a and this walkthrough recorded in the design doc. Winning an orçamento, the pós-venda area, metas, parallel use with the sheets and the **≥ 95% next-contact** adoption target move to Phase 2.
+`python -m pytest` green **and the journey job (`-m e2e`) green in CI, J1.1–J1.7 written** · restore drill from the encrypted Google Drive copy repeated after the new migrations · walkthrough of every Comercial screen with invented data, logged in as two different people (desktop and a phone on mobile data), checking that each sees the other's changes on open lists within ~20 s · the CEO has written at least one meeting's notes from his phone · feedback from Checkpoint 1a and this walkthrough recorded in the design doc. Winning an orçamento, the pós-venda area, metas, parallel use with the sheets and the **≥ 95% next-contact** adoption target move to Phase 2.
