@@ -14,8 +14,8 @@ const dueTag = s => { const n = daysFromToday(s); return n < 0 ? `<span class="t
 V.live(render);
 function render() {
   const db = V.db; const projs = V.allProjects().filter(p => mine(p.resp));
-  const contratos = projs.filter(p => p.sit === "Aguardando contrato").sort((a, b) => a.criado.localeCompare(b.criado));
-  const agendar = projs.filter(p => p.sit === "Aguardando agendamento").sort((a, b) => (a.contrato || "").localeCompare(b.contrato || ""));
+  const contratos = projs.filter(p => V.semContrato(p)).sort((a, b) => a.criado.localeCompare(b.criado));
+  const agendar = projs.filter(p => p.sit === "Aguardando agendamento" && p.contrato).sort((a, b) => (a.contrato || "").localeCompare(b.contrato || ""));
   const semana = projs.filter(p => p.sit === "Agendada" && p.agendado && daysFromToday(p.agendado) <= 7).sort((a, b) => a.agendado.localeCompare(b.agendado));
   const parados = projs.filter(p => p.sit === "Em andamento" && -daysFromToday(V.lastEtapa(p)) > db.alertas.etapaParada);
   const tarefas = V.areaTasks("posvenda").filter(t => mine(t.resp) && daysFromToday(t.due) <= 7).sort((a, b) => a.due.localeCompare(b.due));
@@ -50,12 +50,12 @@ function render() {
   </div>`;
   page.querySelectorAll("[data-ag]").forEach(b => b.onclick = () => V.agendarForm(V.projeto(b.dataset.ag).p, render));
   V.bindTaskRows(page, tarefas, render);
-  page.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { if (!V.needActor()) return; const p = V.projeto(b.dataset.ct).p; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast(`${p.code}: contrato registrado. Agora aguarda agendamento.`); render(); });
+  page.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { if (!V.needActor()) return; const p = V.projeto(b.dataset.ct).p; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast(`${p.code}: contrato registrado. Agora pode ser agendado.`); render(); });
 }
 render();
 V.tutorial("hoje-posvenda", [
   { title: "Hoje — Pós-venda", text: "A lista de trabalho de quem executa: contratos, o que agendar, o que vai ser instalado e o que está parado." },
-  { sel: "#h-contratos", title: "Contratos para assinar", text: "Orçamentos ganhos geram projetos que começam <b>aguardando contrato</b>. O contrato é feito pelo pós-venda. <b>Contrato assinado</b> registra a data e libera o agendamento." },
+  { sel: "#h-contratos", title: "Contratos para assinar", text: "Orçamentos ganhos geram projetos que começam <b>sem contrato assinado</b>. O contrato é feito pelo pós-venda. <b>Contrato assinado</b> registra a data e libera o agendamento." },
   { sel: "#h-agendar", title: "Projetos para agendar", text: "Contratos assinados esperando data. Em vermelho, os que passaram de 7 dias. <b>Agendar</b> marca a data e muda a situação para “Agendada”." },
   { sel: "#h-semana", title: "Instalações da semana", text: "O que está agendado para os próximos 7 dias, com o andamento das etapas." },
   { sel: "#h-tarefas", title: "Tarefas", text: "Tarefas do pós-venda e itens de ação das reuniões de pós-venda. Marque quando terminar." },

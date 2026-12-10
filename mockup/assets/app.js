@@ -11,10 +11,10 @@
   function applyTheme(t) { document.documentElement.dataset.theme = t; }
   applyTheme(theme());
 
-  const KEY = "viktra-crm-prototipo-v6";
+  const KEY = "viktra-crm-prototipo-v7";
   const TEAM = ["João", "Andrey", "Jessica"];
   const STAGES = ["Novo", "Contato feito", "Visita técnica", "Orçamento enviado", "Negociação"];
-  const SITUACOES = ["Aguardando contrato", "Aguardando agendamento", "Agendada", "Em andamento", "Concluído", "Cancelado"];
+  const SITUACOES = ["Aguardando agendamento", "Agendada", "Em andamento", "Concluída"];
   const PRIORIDADES = ["Alta", "Média", "Baixa"];
   const PERDAS = ["Preço", "Escolheu concorrente", "Desistiu do serviço", "Sem retorno do cliente", "Sem viabilidade técnica", "Financiamento negado", "Outro"];
   const SETORES = {
@@ -142,29 +142,29 @@
       LD(30, "Beatriz Exemplo Alves", "PF", "(16) 99100-0030", "São Carlos", "Instagram", "Climatização", "Jessica", -3, -12, "Quer saber de boiler para casa nova."),
       LD(31, "Sítio Exemplo Recanto", "PJ", "(16) 99100-0031", "Descalvado", "Evento", "", "João", 2, -2, "Ainda não sabe o que quer: falou de solar e de bomba."),
     ];
-    function mkEtapas(setor, sit, last, resp) {
+    function mkEtapas(setor, sit, last, resp, semContrato) {
       const list = ETAPAS[setor]; const n = list.length;
-      const k = { "Concluído": n, "Em andamento": Math.ceil(n / 2), "Agendada": 2, "Aguardando agendamento": 1, "Aguardando contrato": 0, "Cancelado": 1 }[sit];
+      const k = semContrato ? 0 : { "Concluída": n, "Em andamento": Math.ceil(n / 2), "Agendada": 2, "Aguardando agendamento": 1 }[sit];
       return list.map((nome, i) => ({ nome, ok: i < k, em: i < k ? off(last - (k - 1 - i) * 4) : null, por: i < k ? resp : null }));
     }
     /* [id EMP, código OBR (ou null), cliente, endereço, cidade, tipo, cadastro, {dados técnicos dos projetos}, projetos] */
     const locaisDef = [
       ["EMP-031", "OBR-103", 1, "Rua Exemplo, 100 – Jardim Exemplo", "São Carlos", "Residencial", -400, { padrao: "Bifásico 63 A", telhado: "Cerâmica", contato: "A própria cliente" },
-        [["Energia Solar", "Fotovoltaico residencial", "Concluído", -2, { valor: 26000, resp: "João" }], ["Climatização", "Boiler", "Em andamento", -14, { valor: 9800, resp: "Andrey" }], ["Elétrica", "Carregador veicular", "Aguardando contrato", md, { valor: 9500, resp: "João", orc: "ORC-221" }]]],
+        [["Energia Solar", "Fotovoltaico residencial", "Concluída", -2, { valor: 26000, resp: "João" }], ["Climatização", "Boiler", "Em andamento", -14, { valor: 9800, resp: "Andrey" }], ["Elétrica", "Carregador veicular", "Aguardando agendamento", md, { valor: 9500, resp: "João", orc: "ORC-221", semContrato: true }]]],
       ["EMP-028", "OBR-098", 2, "Av. Exemplo, 2000 – Área comum", "São Carlos", "Comercial", -500, { padrao: "Trifásico 100 A", telhado: "Laje", contato: "Síndico – via portaria" },
-        [["Piscina", "Aquecimento de piscina", "Concluído", -5, { valor: 31000, resp: "Jessica" }], ["Energia Solar", "Fotovoltaico comercial", "Agendada", -30, { valor: 88000, resp: "Andrey", orc: "ORC-215", agendado: off(3) }], ["Elétrica", "Adequação", "Aguardando agendamento", md, { valor: 18000, resp: "Andrey", orc: "ORC-222" }]]],
+        [["Piscina", "Aquecimento de piscina", "Concluída", -5, { valor: 31000, resp: "Jessica" }], ["Energia Solar", "Fotovoltaico comercial", "Agendada", -30, { valor: 88000, resp: "Andrey", orc: "ORC-215", agendado: off(3) }], ["Elétrica", "Adequação", "Aguardando agendamento", md, { valor: 18000, resp: "Andrey", orc: "ORC-222" }]]],
       ["EMP-035", "OBR-110", 3, "Rua da Padaria Exemplo, 45", "Ibaté", "Comercial", -120, { padrao: "Trifásico 63 A", telhado: "Fibrocimento", contato: "Dono da padaria" },
-        [["Elétrica", "Adequação", "Concluído", -1, { valor: 6500, resp: "Jessica" }], ["Energia Solar", "Fotovoltaico comercial", "Aguardando agendamento", -11, { valor: 47000, resp: "Jessica", orc: "ORC-214" }]]],
+        [["Elétrica", "Adequação", "Concluída", -1, { valor: 6500, resp: "Jessica" }], ["Energia Solar", "Fotovoltaico comercial", "Aguardando agendamento", -11, { valor: 47000, resp: "Jessica", orc: "ORC-214" }]]],
       ["EMP-024", "OBR-087", 7, "Rua Exemplo das Flores, 12", "São Carlos", "Residencial", -300, { padrao: "Bifásico 50 A", telhado: "Cerâmica", contato: "A própria cliente" },
-        [["Energia Solar", "Fotovoltaico residencial", "Concluído", -18, { valor: 24000, resp: "Jessica", orc: "ORC-217" }], ["Climatização", "Boiler", "Concluído", -24, { valor: 8200, resp: "Andrey" }]]],
+        [["Energia Solar", "Fotovoltaico residencial", "Concluída", -18, { valor: 24000, resp: "Jessica", orc: "ORC-217" }], ["Climatização", "Boiler", "Concluída", -24, { valor: 8200, resp: "Andrey" }]]],
       ["EMP-019", "OBR-075", 9, "Estrada Exemplo, km 4 – Sítio", "Ribeirão Bonito", "Rural", -650, { padrao: "Trifásico 63 A", telhado: "Solo", contato: "Caseiro do sítio" },
-        [["Energia Solar", "Fotovoltaico rural", "Concluído", -33, { valor: 52000, resp: "Andrey" }], ["Elétrica", "Padrão de entrada", "Concluído", -47, { valor: 7400, resp: "João" }]]],
+        [["Energia Solar", "Fotovoltaico rural", "Concluída", -33, { valor: 52000, resp: "Andrey" }], ["Elétrica", "Padrão de entrada", "Concluída", -47, { valor: 7400, resp: "João" }]]],
       ["EMP-015", "OBR-061", 12, "Rua Industrial Exemplo, 900 – Galpão 1", "São Carlos", "Industrial", -260, { padrao: "Trifásico 225 A", telhado: "Metálico", contato: "Engenheiro da planta" },
-        [["Energia Solar", "Fotovoltaico comercial", "Concluído", -9, { valor: 135000, resp: "João" }], ["Elétrica", "Adequação", "Concluído", -6, { valor: 18000, resp: "João" }], ["Energia Solar", "Fotovoltaico comercial", "Concluído", -60, { valor: 96000, resp: "Andrey" }]]],
+        [["Energia Solar", "Fotovoltaico comercial", "Concluída", -9, { valor: 135000, resp: "João" }], ["Elétrica", "Adequação", "Concluída", -6, { valor: 18000, resp: "João" }], ["Energia Solar", "Fotovoltaico comercial", "Concluída", -60, { valor: 96000, resp: "Andrey" }]]],
       ["EMP-012", "OBR-052", 9, "Rua Exemplo, 77", "Ribeirão Bonito", "Residencial", -700, { padrao: "Bifásico 63 A", telhado: "Cerâmica", contato: "O próprio cliente" },
-        [["Piscina", "Aquecimento de piscina", "Concluído", -90, { valor: 22000, resp: "Jessica" }], ["Energia Solar", "Fotovoltaico residencial", "Concluído", -120, { valor: 27000, resp: "Andrey" }]]],
+        [["Piscina", "Aquecimento de piscina", "Concluída", -90, { valor: 22000, resp: "Jessica" }], ["Energia Solar", "Fotovoltaico residencial", "Concluída", -120, { valor: 27000, resp: "Andrey" }]]],
       ["EMP-008", "OBR-040", 2, "Av. Exemplo, 2000 – Bloco B", "São Carlos", "Residencial", -480, { padrao: "Trifásico 100 A", telhado: "Laje", contato: "Síndico – via portaria" },
-        [["Energia Solar", "Fotovoltaico comercial", "Concluído", -160, { valor: 61000, resp: "Andrey" }], ["Climatização", "Boiler", "Cancelado", -150, { valor: 14000, resp: "Andrey" }]]],
+        [["Energia Solar", "Fotovoltaico comercial", "Concluída", -160, { valor: 61000, resp: "Andrey" }], ["Climatização", "Boiler", "Aguardando agendamento", -150, { valor: 14000, resp: "Andrey", arq: { em: off(-150), por: "Andrey", mot: "Cancelado pelo cliente" } }]]],
       ["EMP-037", "OBR-112", 12, "Rua Industrial Exemplo, 950 – Galpão 2", "São Carlos", "Industrial", -90, { padrao: "Trifásico 300 A", telhado: "Metálico", contato: "Engenheiro da planta" },
         [["Elétrica", "Padrão de entrada", "Em andamento", -3, { valor: 21000, resp: "João" }], ["Energia Solar", "Fotovoltaico comercial", "Agendada", -5, { valor: 74000, resp: "João", agendado: off(6) }]]],
       /* empreendimentos que ainda não viraram obra */
@@ -181,11 +181,11 @@
       const projetos = (ps || []).map(([setor, tipo2, sit, last, ex], i) => {
         const solar = setor === "Energia Solar";
         const kwp = Math.max(2, Math.round(ex.valor / 4500));
-        const etapas = mkEtapas(setor, sit, last, ex.resp);
+        const etapas = mkEtapas(setor, sit, last, ex.resp, ex.semContrato);
         const contrato = etapas[0].ok ? etapas[0].em : null;
         return {
           code: `${obr}-PRO-${String(i + 1).padStart(2, "0")}`, setor, tipo: tipo2, sit, resp: ex.resp, valor: ex.valor, orc: ex.orc || null,
-          criado: contrato || off(last), contrato, concluido: sit === "Concluído" ? off(last) : null, agendado: ex.agendado || null, etapas, arq: null,
+          criado: contrato || off(last), contrato, concluido: sit === "Concluída" ? off(last) : null, agendado: ex.agendado || null, etapas, arq: ex.arq || null,
           info: { uc: `UC ${String(4100 + li * 37).padStart(7, "0")}-${li} (fictícia)`, conc: "CPFL Paulista", padrao: tec.padrao, telhado: tec.telhado, contato: tec.contato,
             potencia: solar ? `${kwp} kWp` : "", equipamentos: solar ? `${Math.ceil(kwp * 1000 / 550)} módulos 550 W + inversor (exemplo)` : setor === "Climatização" ? "Reservatório 300 L + placas coletoras (exemplo)" : setor === "Piscina" ? "Trocador de calor (exemplo)" : "Quadro e cabeamento (exemplo)",
             garantia: solar ? "Módulos 25 anos · Inversor 10 anos · Instalação 1 ano" : "Instalação 1 ano", obs: "" },
@@ -379,7 +379,9 @@
   /* tags */
   function sevTag(s) { return `<span class="tag ${fold(s)}">${s}</span>`; }
   function statusTag(s) { return `<span class="tag ${{ aberta: "navy", ganha: "ok", perdida: "alta", congelada: "cold" }[s]}">${{ aberta: "em andamento", ganha: "ganho", perdida: "perdido", congelada: "congelado" }[s]}</span>`; }
-  function sitTag(s) { return `<span class="tag ${{ "Aguardando contrato": "media", "Aguardando agendamento": "media", "Agendada": "navy", "Em andamento": "navy", "Concluído": "ok", "Cancelado": "cold" }[s]}">${s}</span>`; }
+  /* projeto sem contrato assinado (e ainda não concluído): não pode agendar */
+  function semContrato(p) { return !p.contrato && p.sit !== "Concluída"; }
+  function sitTag(s) { return `<span class="tag ${{ "Aguardando agendamento": "media", "Agendada": "navy", "Em andamento": "navy", "Concluída": "ok" }[s]}">${s}</span>`; }
   function tempTag(t) { return `<span class="tag ${t === "Quente" ? "media" : "cold"}" title="Temperatura: interesse do cliente">${t}</span>`; }
   function prioTag(p) { return p ? `<span class="tag ${{ Alta: "alta", "Média": "navy", Baixa: "cold" }[p]}" title="Prioridade: quanto importa para a Viktra">Prior. ${p.toLowerCase()}</span>` : ""; }
   /* marca para o vendedor não achar que é o primeiro contato */
@@ -440,7 +442,7 @@
     } else {
       allProjects().forEach(p => {
         const c = client(p.obra.clientId);
-        if (p.sit === "Aguardando contrato") { const age = -daysFromToday(p.criado); if (age > DB.alertas.contratoPendente) push(c, "Média", `Projeto ${p.code} sem contrato assinado há ${age} dias`, age, `projeto.html?id=${p.code}`); }
+        if (semContrato(p)) { const age = -daysFromToday(p.criado); if (age > DB.alertas.contratoPendente) push(c, "Média", `Projeto ${p.code} sem contrato assinado há ${age} dias`, age, `projeto.html?id=${p.code}`); }
         if (p.sit === "Aguardando agendamento" && p.contrato) { const age = -daysFromToday(p.contrato); if (age > DB.alertas.semAgendamento) push(c, "Alta", `Projeto ${p.code} sem agendamento há ${age} dias após o contrato`, age, `projeto.html?id=${p.code}`); }
         if (p.sit === "Em andamento") { const age = -daysFromToday(lastEtapa(p)); if (age > DB.alertas.etapaParada) push(c, "Média", `Projeto ${p.code} sem avanço de etapa há ${age} dias`, age, `projeto.html?id=${p.code}`); }
       });
@@ -722,7 +724,7 @@
       const valor = +f.valor.value || 0;
       if (!o.obr) { o.obr = "OBR-" + (++DB.seq.obr); o.virouObra = off(0); track(o.id, "Código de obra", "—", o.obr); msgs.push(`${o.id} virou a obra ${o.obr}`); }
       const pc = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`;
-      o.projetos.push({ code: pc, setor: d.setor, tipo: d.tipo, sit: "Aguardando contrato", resp: f.resp.value, valor, orc: d.id, criado: off(0), contrato: null, concluido: null, agendado: null, arq: null,
+      o.projetos.push({ code: pc, setor: d.setor, tipo: d.tipo, sit: "Aguardando agendamento", resp: f.resp.value, valor, orc: d.id, criado: off(0), contrato: null, concluido: null, agendado: null, arq: null,
         etapas: ETAPAS[d.setor].map(nome => ({ nome, ok: false, em: null, por: null })), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } });
       track(pc, "Projeto", "—", "gerado pelo " + d.id);
       if (!c.cli) { c.cli = "CLI-" + String(++DB.seq.cli).padStart(3, "0"); track(c.psp, "Código de cliente", "—", c.cli); msgs.push(`${c.psp} agora também é ${c.cli}`); }
@@ -878,7 +880,7 @@
   requireLogin();
 
   window.V = {
-    TEAM, STAGES, SITUACOES, PRIORIDADES, PERDAS, SETORES, ETAPAS, CONTRATO, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
+    TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, ETAPAS, CONTRATO, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
     load, save, get db() { return DB; }, actor, member, perfil, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, criarLocal,

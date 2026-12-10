@@ -27,12 +27,12 @@
     const bg = modal(isNew ? `Novo projeto em ${o.obr}` : `Editar ${p.code}`, `
       <div class="grid g2"><div><label>Setor</label><select name="setor" ${isNew ? "" : "disabled"}>${opts(Object.keys(V.SETORES), p.setor)}</select></div><div><label>Tipo</label><select name="tipo"></select></div></div>
       <div class="grid g2"><div><label>Responsável técnico</label><select name="resp">${opts(V.TEAM, p.resp)}</select></div><div><label>Valor (R$)</label><input name="valor" type="number" min="0" value="${p.valor}"></div></div>
-      ${isNew ? `<p class="note">Normalmente o projeto é gerado por um orçamento ganho. Use isto para um serviço combinado direto com o cliente. Ele começa “Aguardando contrato”, com as etapas padrão do setor.</p>` : `<label>Agendado para</label><input type="date" name="agendado" value="${p.agendado || ""}">`}`, f => {
+      ${isNew ? `<p class="note">Normalmente o projeto é gerado por um orçamento ganho. Use isto para um serviço combinado direto com o cliente. Ele começa “Aguardando agendamento”, sem contrato assinado, com as etapas padrão do setor.</p>` : `<label>Agendado para</label><input type="date" name="agendado" value="${p.agendado || ""}">`}`, f => {
       if (!needActor()) return false;
       if (isNew) {
         const setor = f.setor.value;
         const code = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`;
-        const np = { code, setor, tipo: f.tipo.value, resp: f.resp.value, valor: +f.valor.value || 0, sit: "Aguardando contrato", orc: null, criado: V.off(0), contrato: null, concluido: null, agendado: null, arq: null,
+        const np = { code, setor, tipo: f.tipo.value, resp: f.resp.value, valor: +f.valor.value || 0, sit: "Aguardando agendamento", orc: null, criado: V.off(0), contrato: null, concluido: null, agendado: null, arq: null,
           etapas: V.ETAPAS[setor].map(nome => ({ nome, ok: false, em: null, por: null })), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } };
         o.projetos.push(np); track(code, "Projeto", "—", "criado direto na obra"); save(); toast(`${code} criado.`); after && after(np);
       } else {
@@ -50,19 +50,17 @@
     if (p.sit === sit) return;
     V.track(p.code, "Situação", p.sit, sit);
     p.sit = sit;
-    if (sit === "Concluído") p.concluido = V.off(0); else p.concluido = null;
+    if (sit === "Concluída") p.concluido = V.off(0); else p.concluido = null;
     if (extra && extra.agendado) { V.track(p.code, "Agendado para", V.fmtDate(p.agendado), V.fmtDate(extra.agendado)); p.agendado = extra.agendado; }
     V.save();
   }
-  /* marca ou desmarca uma etapa. O contrato é uma etapa: assinado, o projeto passa a aguardar agendamento */
+  /* marca ou desmarca uma etapa. O contrato é uma etapa: assinado, libera o agendamento (a situação não muda) */
   function marcarEtapa(p, i, ok) {
     const who = V.actor(); const e = p.etapas[i];
     e.ok = ok; e.em = ok ? V.off(0) : null; e.por = ok ? who : null;
     V.track(p.code, "Etapa: " + e.nome, ok ? "pendente" : "feita", ok ? "feita" : "pendente");
     if (e.nome === V.CONTRATO) {
       p.contrato = ok ? V.off(0) : null;
-      if (ok && p.sit === "Aguardando contrato") setSituacao(p, "Aguardando agendamento");
-      if (!ok && p.sit === "Aguardando agendamento") setSituacao(p, "Aguardando contrato");
     } else if (ok && p.sit === "Agendada") setSituacao(p, "Em andamento");
     V.save();
   }

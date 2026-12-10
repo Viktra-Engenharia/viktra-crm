@@ -21,10 +21,11 @@ function render() {
   const novosMes = new Set(db.deals.filter(d => d.status === "ganha" && inRange(d.fechado, periodRange("mes", 0))).map(d => d.clientId)).size;
   const andamento = projs.filter(p => p.sit === "Em andamento");
   const aguard = projs.filter(p => p.sit === "Aguardando agendamento");
-  const semContrato = projs.filter(p => p.sit === "Aguardando contrato");
+  const semContrato = projs.filter(p => V.semContrato(p));
+  const paraAgendar = aguard.filter(p => p.contrato);
   const agenda = projs.filter(p => p.sit === "Agendada" && p.agendado && daysFromToday(p.agendado) >= 0 && daysFromToday(p.agendado) <= 14).sort((a, b) => a.agendado.localeCompare(b.agendado));
   const tarefas = V.areaTasks("posvenda").filter(t => mine(t.resp) && daysFromToday(t.due) <= 0).length;
-  const done = projs.filter(p => p.sit === "Concluído");
+  const done = projs.filter(p => p.sit === "Concluída");
   const cur = done.filter(p => inRange(p.concluido, periodRange(periodo, 0)));
   const prev = done.filter(p => inRange(p.concluido, periodRange(periodo, -1)));
   const diff = cur.length - prev.length;
@@ -40,11 +41,11 @@ function render() {
 
   const metasPv = V.metasDoMes(V.perOf("mes")).filter(m => V.IND[m.ind].grupo === "Pós-venda" && mine(m.quem === "empresa" ? V.actor() : m.quem));
   page.innerHTML = `
-  <div class="hojebar"><span>HOJE: <b>${semContrato.length}</b> contratos para assinar · <b>${aguard.length}</b> projetos para agendar · <b>${agenda.filter(p => daysFromToday(p.agendado) <= 7).length}</b> instalações em 7 dias · <b>${tarefas}</b> tarefas</span><a href="pv-hoje.html">Abrir Hoje →</a></div>
+  <div class="hojebar"><span>HOJE: <b>${semContrato.length}</b> contratos para assinar · <b>${paraAgendar.length}</b> projetos para agendar · <b>${agenda.filter(p => daysFromToday(p.agendado) <= 7).length}</b> instalações em 7 dias · <b>${tarefas}</b> tarefas</span><a href="pv-hoje.html">Abrir Hoje →</a></div>
   <div class="grid g5">
     <a class="card kpi" href="clientes.html"><div class="lbl">Total de clientes</div><div class="num">${clientes.length}</div><div class="sub">+${novosMes} este mês</div></a>
     <a class="card kpi" href="projetos.html?sit=Em%20andamento"><div class="lbl">Projetos em andamento</div><div class="num">${andamento.length}</div><div class="sub">${money(andamento.reduce((t, p) => t + p.valor, 0))}</div></a>
-    <a class="card kpi" href="projetos.html?sit=Aguardando%20agendamento"><div class="lbl">Aguardando agendamento</div><div class="num">${aguard.length}</div><div class="sub">+ ${semContrato.length} aguardando contrato</div></a>
+    <a class="card kpi" href="projetos.html?sit=Aguardando%20agendamento"><div class="lbl">Aguardando agendamento</div><div class="num">${aguard.length}</div><div class="sub">${semContrato.length} sem contrato assinado</div></a>
     <a class="card kpi" href="projetos.html?sit=Agendada"><div class="lbl">Agendados (14 dias)</div><div class="num">${agenda.length}</div><div class="sub">ver agenda abaixo</div></a>
     <div class="card kpi"><div class="lbl">Concluídos no mês</div><div class="num">${done.filter(p => inRange(p.concluido, periodRange("mes", 0))).length}</div><div class="sub">${done.length} no total</div></div>
   </div>
@@ -52,8 +53,8 @@ function render() {
     <div class="card" id="w-servicos"><h2>Serviços concluídos <span class="seg">${["semana", "mes", "ano"].map(p => `<button data-p="${p}" class="${p === periodo ? "on" : ""}">${{ semana: "Semana", mes: "Mês", ano: "Ano" }[p]}</button>`).join("")}</span></h2>
       <div style="display:flex;align-items:baseline;gap:14px"><span class="num" style="font-size:3rem;color:var(--heading)">${cur.length}</span>
       <span class="delta ${diff >= 0 ? "up" : "down"}">${diff >= 0 ? "+" : ""}${diff} vs ${nomeP} (${prev.length})</span></div>
-      ${bars(porSetor.map(([s, n]) => [s, n, n + (n === 1 ? " serviço" : " serviços"), "projetos.html?sit=Conclu%C3%ADdo"]), maxS)}
-      <p class="muted small">Conta Projetos marcados como “Concluído” no período. Semana = segunda a domingo.</p>
+      ${bars(porSetor.map(([s, n]) => [s, n, n + (n === 1 ? " serviço" : " serviços"), "projetos.html?sit=Conclu%C3%ADda"]), maxS)}
+      <p class="muted small">Conta Projetos marcados como “Concluída” no período. Semana = segunda a domingo.</p>
     </div>
     <div class="card" id="w-atencao"><h2>Atenção máxima <span class="tag alta">${al.length}</span></h2>
       ${al.slice(0, 7).map(a => `<div class="row"><div class="t">${V.sevTag(a.sev)} <a href="${a.href}">${esc(a.c.nome)}</a><div class="small muted">${esc(a.reason)}${a.count > 1 ? ` · +${a.count - 1} alerta(s)` : ""} · ${esc(a.c.resp)}</div></div></div>`).join("") || `<p class="empty">Nenhum alerta de pós-venda.</p>`}

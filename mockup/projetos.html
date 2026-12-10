@@ -24,7 +24,7 @@ function render() {
     </div>
     <table><tr><th>Projeto</th><th>Cliente</th><th>Obra</th><th>Serviço</th><th>Situação</th><th>Etapas</th><th>Data</th><th>Resp.</th><th class="right">Valor</th></tr>
     ${list.map(p => { const c = V.client(p.obra.clientId);
-      const data = p.sit === "Concluído" ? `concluído ${fmtDate(p.concluido)}` : p.sit === "Agendada" ? `agendado ${fmtDate(p.agendado)}` : p.sit === "Aguardando contrato" ? `criado ${fmtDate(p.criado)}` : p.sit === "Aguardando agendamento" ? `contrato ${fmtDate(p.contrato)}` : p.sit === "Em andamento" ? `etapa ${V.rel(V.lastEtapa(p))}` : "—";
+      const data = p.sit === "Concluída" ? `concluído ${fmtDate(p.concluido)}` : p.sit === "Agendada" ? `agendado ${fmtDate(p.agendado)}` : V.semContrato(p) ? `criado ${fmtDate(p.criado)}` : p.sit === "Aguardando agendamento" ? `contrato ${fmtDate(p.contrato)}` : p.sit === "Em andamento" ? `etapa ${V.rel(V.lastEtapa(p))}` : "—";
       return `<tr class="click" data-href="projeto.html?id=${p.code}"><td>${V.L.proj(p)}${p.orc ? `<div class="small muted">gerado pelo ${p.orc}</div>` : ""}</td><td>${V.L.cliente(c)}</td><td>${V.L.local(p.obra)}<div class="small muted">${esc(p.obra.end)}</div></td>
       <td>${esc(p.setor)}<div class="small muted">${esc(p.tipo)}</div></td><td>${V.sitTag(p.sit)}</td><td style="white-space:nowrap">${V.progress(p)}</td><td class="small">${data}</td><td>${esc(p.resp)}</td><td class="right">${money(p.valor)}</td></tr>`; }).join("") || `<tr><td colspan="9" class="empty">Nada encontrado.</td></tr>`}
     </table></div>`;

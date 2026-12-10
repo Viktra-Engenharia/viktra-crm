@@ -20,9 +20,9 @@ const INFO_LABELS = { uc: "Unidade consumidora (UC)", conc: "Concessionária", p
 function etapas() {
   const n = p.etapas.length, k = p.etapas.filter(e => e.ok).length;
   const proxima = p.etapas.find(e => !e.ok);
-  return `${k === n && n && p.sit !== "Concluído" && p.sit !== "Cancelado" ? `<div class="warn" style="margin:0 0 12px">Todas as etapas foram feitas. <button class="btn sm" id="concluir">Marcar projeto como concluído</button></div>` : ""}
+  return `${k === n && n && p.sit !== "Concluída" ? `<div class="warn" style="margin:0 0 12px">Todas as etapas foram feitas. <button class="btn sm" id="concluir">Marcar projeto como concluído</button></div>` : ""}
   <div class="card" id="p-etapas"><h2><span>Etapas · ${k} de ${n}</span><span>${V.progress(p)}</span></h2>
-    ${p.etapas.map((e, i) => `<div class="etapa ${e.ok ? "ok" : ""}"><span class="num">${i + 1}</span><input type="checkbox" data-et="${i}" ${e.ok ? "checked" : ""} ${p.sit === "Cancelado" ? "disabled" : ""} aria-label="${esc(e.nome)}">
+    ${p.etapas.map((e, i) => `<div class="etapa ${e.ok ? "ok" : ""}"><span class="num">${i + 1}</span><input type="checkbox" data-et="${i}" ${e.ok ? "checked" : ""} ${p.arq ? "disabled" : ""} aria-label="${esc(e.nome)}">
       <span class="n">${esc(e.nome)}${e.nome === V.CONTRATO ? ` <span class="small muted">(pós-venda)</span>` : ""}${e === proxima ? ` <span class="tag media">próxima</span>` : ""}</span><span class="small muted">${e.ok ? `${fmtDate(e.em)}${e.por ? " · " + esc(e.por) : ""}` : ""}</span></div>`).join("")}
     <div class="adds" style="margin-top:12px"><input id="nova-et" placeholder="Adicionar etapa a este projeto (ex.: troca do disjuntor)"><button class="btn sec sm" id="add-et">Adicionar</button></div>
     <p class="note">O contrato é a primeira atividade de todo projeto e é feito pelo pós-venda. As demais etapas de ${esc(p.setor)} são provisórias: a engenharia vai confirmar.</p>
@@ -49,8 +49,8 @@ function render() {
   <div class="card" id="p-resumo">
     <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
       <div><label style="margin-top:0">Situação</label><select id="sit" style="min-width:240px">${V.opts(V.SITUACOES, p.sit)}</select></div>
-      ${p.sit === "Aguardando contrato" ? `<button class="btn sm" id="contrato">Contrato assinado</button>` : ""}
-      ${p.sit === "Aguardando agendamento" || p.sit === "Agendada" ? `<button class="btn sec sm" id="agendar">${p.agendado ? "Reagendar" : "Agendar"}</button>` : ""}
+      ${V.semContrato(p) ? `<button class="btn sm" id="contrato">Contrato assinado</button>` : ""}
+      ${p.contrato && (p.sit === "Aguardando agendamento" || p.sit === "Agendada") ? `<button class="btn sec sm" id="agendar">${p.agendado ? "Reagendar" : "Agendar"}</button>` : ""}
       <span>${V.sitTag(p.sit)}</span>
     </div>
     <div class="kv">
@@ -67,12 +67,12 @@ function render() {
   page.querySelector("#sit").onchange = e => {
     if (!V.needActor()) { e.target.value = p.sit; return; }
     if (e.target.value === "Agendada") { e.target.value = p.sit; V.agendarForm(p, render); return; }
-    if (!p.contrato && !["Aguardando contrato", "Cancelado"].includes(e.target.value)) { e.target.value = p.sit; V.toast("Primeiro registre o contrato assinado."); return; }
+    if (!p.contrato && e.target.value !== "Aguardando agendamento") { e.target.value = p.sit; V.toast("Primeiro registre o contrato assinado."); return; }
     V.setSituacao(p, e.target.value); V.toast(`${p.code}: ${p.sit}.`); render();
   };
-  const ct = page.querySelector("#contrato"); if (ct) ct.onclick = () => { if (!V.needActor()) return; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast("Contrato registrado. Agora o projeto aguarda agendamento."); render(); };
+  const ct = page.querySelector("#contrato"); if (ct) ct.onclick = () => { if (!V.needActor()) return; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast("Contrato registrado. Agora o projeto pode ser agendado."); render(); };
   const ag = page.querySelector("#agendar"); if (ag) ag.onclick = () => V.agendarForm(p, render);
-  const cc = page.querySelector("#concluir"); if (cc) cc.onclick = () => { if (!V.needActor()) return; V.setSituacao(p, "Concluído"); V.toast(`${p.code} concluído. Já conta no painel do pós-venda.`); render(); };
+  const cc = page.querySelector("#concluir"); if (cc) cc.onclick = () => { if (!V.needActor()) return; V.setSituacao(p, "Concluída"); V.toast(`${p.code} concluído. Já conta no painel do pós-venda.`); render(); };
   page.querySelectorAll("[data-et]").forEach(cb => cb.onchange = () => {
     if (!V.needActor()) { cb.checked = !cb.checked; return; }
     V.marcarEtapa(p, +cb.dataset.et, cb.checked); render();
@@ -84,9 +84,9 @@ function render() {
 }
 render();
 const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
-V.tutorial("projeto-v2", [
+V.tutorial("projeto-v3", [
   { title: "Página do projeto", text: "Um projeto é um serviço vendido (solar, boiler, piscina, elétrica) numa obra. Ele é <b>gerado</b> por um orçamento ganho. Aqui se acompanha a execução." },
-  { sel: "#p-resumo", title: "Situação e dados", text: "Aguardando contrato → Aguardando agendamento → Agendada → Em andamento → Concluído (ou Cancelado). O <b>contrato</b> é feito pelo pós-venda: <b>Contrato assinado</b> libera o <b>Agendar</b>, e só então a obra pode começar." },
+  { sel: "#p-resumo", title: "Situação e dados", text: "Aguardando agendamento → Agendada → Em andamento → Concluída. Cancelar um projeto é <b>arquivá-lo</b>, com o motivo. O <b>contrato</b> é feito pelo pós-venda: <b>Contrato assinado</b> libera o <b>Agendar</b>, e só então a obra pode começar." },
   { sel: "#p-etapas", before: abaTour("etapas"), title: "Etapas", text: "Marque cada etapa quando for feita: o sistema guarda a data e quem marcou. A primeira é sempre a assinatura do contrato. Dá para adicionar etapas específicas deste projeto." },
   { sel: ".tabs", title: "Abas", text: "<b>Etapas</b>, o que falta fazer. <b>Informações</b>: unidade consumidora, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. <b>Alterações</b>: tudo o que mudou, com nome e data." },
 ]);
