@@ -7,7 +7,8 @@
 <script src="assets/graficos.js"></script>
 <script>
 const { esc, money, fmtDate, rel, daysFromToday, fold } = V;
-const st = { ver: V.qs("ver") === "ganha" ? "ganha" : "aberta", q: "", resp: "", setor: "", temp: "", prio: "", quem: "" };
+const PAGS = [["sem", "Sem forma de pagamento"], ["nada", "Nada pago"], ["parcial", "Pago parcialmente"], ["total", "Pago"], ["atrasado", "Com parcela vencida"]];
+const st = { ver: V.qs("ver") === "ganha" ? "ganha" : "aberta", q: "", resp: "", setor: "", temp: "", prio: "", quem: "", pag: PAGS.some(([k]) => k === V.qs("pag")) ? V.qs("pag") : "" };
 const page = V.layout("orcamentos.html", "Orçamentos", "Do primeiro contato ao fechamento. Arraste os cartões entre as etapas; clique para abrir o orçamento.", `<button class="btn" id="gerar">Gerar Orçamento</button>`);
 document.getElementById("gerar").onclick = () => V.dealForm(null, null, d => { location.href = "orcamento.html?id=" + d.id; });
 const VER = [["aberta", "Em andamento"], ["ganha", "Ganhos"]];
@@ -18,8 +19,10 @@ function filtered(status) {
     .filter(d => !st.resp || d.resp === st.resp).filter(d => !st.setor || d.setor === st.setor)
     .filter(d => !st.temp || d.temp === st.temp).filter(d => !st.prio || d.prio === st.prio)
     .filter(d => !st.quem || (st.quem === "cli") === V.isClient(V.client(d.clientId)))
+    .filter(d => status !== "ganha" || !st.pag || pagOk(d))
     .filter(d => { if (!st.q) return true; const c = V.client(d.clientId); const o = d.local && V.local(d.local); return fold(`${d.id} ${d.titulo} ${c.nome} ${c.psp} ${c.cli || ""} ${o ? o.id + " " + (o.obr || "") + " " + o.end : ""}`).includes(nq); });
 }
+function pagOk(d) { const g = V.pgto(d); return st.pag === "atrasado" ? g.atrasadas.length > 0 : g.status === st.pag; }
 function card(d) {
   const c = V.client(d.clientId); const late = d.prox && daysFromToday(d.prox) < 0; const o = d.local && V.local(d.local);
   return `<a class="dcard ${late ? "late" : d.temp === "Quente" ? "quente" : ""}" draggable="true" data-id="${d.id}" href="orcamento.html?id=${d.id}">
@@ -34,7 +37,7 @@ function render() {
   const list = filtered(st.ver);
   const total = V.db.deals.filter(d => d.status === st.ver && V.ativo(d)).length;
   const nPausa = V.db.clients.filter(c => V.ativo(c) && V.pausa(c)).length;
-  const algum = st.resp || st.setor || st.temp || st.prio || st.quem || st.q;
+  const algum = st.resp || st.setor || st.temp || st.prio || st.quem || st.q || (st.ver === "ganha" && st.pag);
   const filtros = `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div class="seg" id="ver">${VER.map(([k, l]) => `<button data-ver="${k}" class="${k === st.ver ? "on" : ""}">${l} (${V.db.deals.filter(d => d.status === k && V.ativo(d)).length})</button>`).join("")}</div>
       <a href="leads.html?aba=congelados" class="small" id="lk-leads">Prospects com orçamento congelado ou perdido estão em Leads (${nPausa}) →</a></div>
     <div class="filters" style="margin-bottom:0">
@@ -43,6 +46,7 @@ function render() {
       <div><label>Setor</label><select id="f-setor">${V.opts(Object.keys(V.SETORES), st.setor, "Todos")}</select></div>
       <div><label>Prioridade</label><select id="f-prio">${V.opts(V.PRIORIDADES, st.prio, "Todas")}</select></div>
       <div><label>Temperatura</label><select id="f-temp">${V.opts(["Quente", "Morno", "Frio"], st.temp, "Todas")}</select></div>
+      ${st.ver === "ganha" ? `<div><label>Pagamento</label><select id="f-pag">${V.opts(PAGS, st.pag, "Todos")}</select></div>` : ""}
       <div><label>Quem</label><select id="f-quem">${V.opts([["psp", "Nunca fechou"], ["cli", "Já é cliente"]], st.quem, "Todos")}</select></div>
       <span class="count muted small">${list.length} de ${total}${algum ? ` · <a href="#" id="limpar">limpar filtros</a>` : ""}</span>
     </div>`;
@@ -51,9 +55,13 @@ function render() {
     body = `<div style="margin-bottom:12px">${V.funilHtml(list)}</div><div class="kanban">${V.STAGES.map(s => { const ds = list.filter(d => d.stage === s);
       return `<div class="col" data-stage="${esc(s)}"><h3><span>${esc(s)}</span><span>${ds.length}</span></h3><div class="sum">${money(ds.reduce((t, d) => t + d.valor, 0))}</div>${ds.map(card).join("")}</div>`; }).join("")}</div>`;
   } else {
-    body = `<div class="card"><table><tr><th>Orçamento</th><th>Cliente</th><th>Título</th><th class="right">Valor</th><th>Ganho em</th><th>Gerou o projeto</th></tr>
-      ${list.sort((a, b) => b.fechado.localeCompare(a.fechado)).map(d => { const c = V.client(d.clientId); return `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)}</td><td>${esc(c.nome)}</td><td>${esc(d.titulo)}</td><td class="right">${money(d.valor)}</td>
-        <td class="small">${fmtDate(d.fechado)}</td><td class="small">${d.projeto ? `<a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a>` : "—"}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">Nenhum.</td></tr>`}</table></div>`;
+    const soma = f => list.reduce((t, d) => t + f(d, V.pgto(d)), 0);
+    const fechado = soma(d => V.cents(d.valor)), recebido = soma((d, g) => V.cents(g.pago)), aReceber = soma((d, g) => V.cents(g.saldo)), vencido = soma((d, g) => g.atrasadas.reduce((t, a) => t + V.cents(a.saldo), 0));
+    const kpi = (lbl, c) => `<div class="card kpi"><div class="lbl">${lbl}</div><div class="num" style="font-size:1.6rem">${V.money2(c / 100)}</div></div>`;
+    body = `<div id="g-resumo" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;margin-bottom:12px">${kpi("Fechado", fechado)}${kpi("Recebido", recebido)}${kpi("A receber", aReceber)}${kpi("Vencido (já incluído em A receber)", vencido)}</div>
+    <div class="card" style="overflow-x:auto"><table><tr><th>Orçamento</th><th>Cliente</th><th>Título</th><th class="right">Valor</th><th class="right">Pago</th><th>Pagamento</th><th>Ganho em</th><th>Gerou o projeto</th></tr>
+      ${list.sort((a, b) => b.fechado.localeCompare(a.fechado)).map(d => { const c = V.client(d.clientId); return `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)}</td><td>${esc(c.nome)}</td><td>${esc(d.titulo)}</td><td class="right">${money(d.valor)}</td><td class="right">${V.money2(V.pgto(d).pago)}</td><td>${V.pgtoTag(d)}</td>
+        <td class="small">${fmtDate(d.fechado)}</td><td class="small">${d.projeto ? `<a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a>` : "—"}</td></tr>`; }).join("") || `<tr><td colspan="8" class="empty">Nenhum.</td></tr>`}</table></div>`;
   }
   page.innerHTML = `<div class="card" style="margin-bottom:12px">${filtros}</div>${body}`;
 
@@ -61,7 +69,8 @@ function render() {
   const qi = page.querySelector("#q");
   qi.oninput = () => { st.q = qi.value; const pos = qi.selectionStart; render(); const n = page.querySelector("#q"); n.focus(); n.setSelectionRange(pos, pos); };
   [["f-resp", "resp"], ["f-setor", "setor"], ["f-prio", "prio"], ["f-temp", "temp"], ["f-quem", "quem"]].forEach(([id, k]) => page.querySelector("#" + id).onchange = e => { st[k] = e.target.value; render(); });
-  const lp = page.querySelector("#limpar"); if (lp) lp.onclick = e => { e.preventDefault(); Object.assign(st, { q: "", resp: "", setor: "", temp: "", prio: "", quem: "" }); render(); };
+  if (st.ver === "ganha") page.querySelector("#f-pag").onchange = e => { st.pag = e.target.value; render(); };
+  const lp = page.querySelector("#limpar"); if (lp) lp.onclick = e => { e.preventDefault(); Object.assign(st, { q: "", resp: "", setor: "", temp: "", prio: "", quem: "", pag: "" }); render(); };
   page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
   page.querySelectorAll(".dcard").forEach(el => { el.ondragstart = e => { document.body.dataset.dragging = "1"; e.dataTransfer.setData("text/plain", el.dataset.id); e.dataTransfer.effectAllowed = "move"; }; el.ondragend = () => { document.body.dataset.dragging = ""; }; });
   page.querySelectorAll(".col").forEach(col => {
@@ -75,10 +84,10 @@ function render() {
   });
 }
 render();
-V.tutorial("orcamentos-v4", [
+V.tutorial("orcamentos-v5", [
   { title: "Orçamentos", text: "Cada cartão é um orçamento: nasce no primeiro contato e guarda o valor e o link do arquivo no Drive (📎). As colunas são as etapas da venda." },
   { sel: "#gerar", title: "Gerar Orçamento", text: "Escolha o prospect ou cadastre um novo aqui mesmo, depois o empreendimento (ou cadastre um novo) e preencha o orçamento. Tudo é criado de uma vez só: se algo estiver errado, nada é salvo." },
-  { sel: "#ver", title: "Em andamento e ganhos", text: "O quadro mostra só o que está <b>em andamento</b>. Os <b>ganhos</b> ficam na outra lista, cada um com o projeto que gerou." },
+  { sel: "#ver", title: "Em andamento e ganhos", text: "O quadro mostra só o que está <b>em andamento</b>. Os <b>ganhos</b> ficam na outra lista, cada um com o projeto que gerou, quanto já foi pago e a situação do pagamento. A faixa de cima soma o fechado, o recebido, o que falta receber e o vencido. O filtro <b>Pagamento</b> mostra, por exemplo, só as parcelas vencidas." },
   { sel: "#lk-leads", title: "Congelados e perdidos", text: "Quem tem orçamento congelado ou perdeu todos os orçamentos aparece na tela <b>Leads</b>, nas abas <b>Congelados</b> e <b>Perdidos</b>, com a data para retomar." },
   { sel: ".filters", title: "Filtros", text: "Os filtros <b>se somam</b>: por exemplo, responsável João <b>e</b> prioridade alta <b>e</b> só quem já é cliente. “Limpar filtros” volta a mostrar tudo." },
   { sel: "#w-funil", title: "Funil por etapa", text: "Quantos orçamentos há em cada etapa e quanto vale cada uma. O funil <b>segue os filtros</b>: com um responsável escolhido, mostra só o dele. Não aparece em Ganhos." },

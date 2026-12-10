@@ -86,7 +86,7 @@ function render() {
       ${f("Enviado ao cliente em", d.orcEnviado ? fmtDate(d.orcEnviado) : "")}${f("Criado em", fmtDate(d.criado))}${d.fechado ? f("Fechado em", fmtDate(d.fechado)) : ""}
     </div>
   </div>
-  <div class="tabs" style="overflow-x:auto">${[["contatos", `Contatos (${contatos.length})`], ["check", d.checklist.length ? `Checklist (${d.checklist.filter(i => i.ok).length}/${d.checklist.length})` : "Checklist"], ["pag", "Pagamento"], ["hist", "Evolução"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
+  <div class="tabs">${[["contatos", `Contatos (${contatos.length})`], ["check", d.checklist.length ? `Checklist (${d.checklist.filter(i => i.ok).length}/${d.checklist.length})` : "Checklist"], ["pag", "Pagamento"], ["hist", "Evolução"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
   ${tab === "contatos" ? `<div class="card"><div class="tl">${contatos.map(i => `<div class="it"><div class="when">${fmtDate(i.at)} · ${rel(i.at)}</div><b>${esc(i.kind)}</b> · ${esc(i.by)}<div>${esc(i.text)}</div></div>`).join("") || `<p class="empty">Nenhum contato registrado.</p>`}</div></div>`
     : tab === "check" ? checklistHtml() : tab === "pag" ? V.pgtoHtml(d) : V.histHtml([d.id])}`;
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
