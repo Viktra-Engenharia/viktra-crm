@@ -50,6 +50,13 @@ function obs() {
     ${lista.map(x => `<div class="checkrow"><div style="flex:1"><div class="small muted">${esc(x.por)} · ${fmtDateTime(x.em)}${x.arq ? ` ${V.arqTag(x)}` : ""}</div><div class="notes">${esc(x.texto)}</div></div><button class="btn ghost sm" data-arqobs="${esc(x.id)}" ${p.arq ? "disabled" : ""}>${x.arq ? "Desarquivar" : "Arquivar"}</button></div>`).join("") || `<p class="empty">Nenhuma observação. Anote aqui o que a equipe precisa saber sobre este projeto.</p>`}
   </div>`;
 }
+/* resumo do pagamento do orçamento que gerou o projeto */
+function pagamentoHtml() {
+  const d = (p.orc && V.deal(p.orc)) || V.db.deals.find(x => x.projeto === p.code);
+  if (!d) return "";
+  const g = V.pgto(d);
+  return `${V.pgtoTag(d)}<div>${V.money2(g.pago)} de ${V.money2(g.total)}</div><div class="small"><a href="orcamento.html?id=${d.id}&tab=pag">Ver pagamento no ${d.id}</a></div>`;
+}
 function render() {
   document.getElementById("arq").textContent = p.arq ? "Desarquivar" : "Arquivar";
   const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
@@ -65,6 +72,7 @@ function render() {
     <div class="kv">
       ${f("Cliente", `${V.L.cliente(c)} <span class="code">${esc(V.code(c))}</span>`)}${f("Obra", `${V.L.local(o)}<div class="small">${esc(o.end)} · ${esc(o.cidade)}</div>`)}
       ${f("Serviço", `${esc(p.setor)} · ${esc(p.tipo)}`)}${f("Responsável técnico", esc(p.resp))}${f("Valor", money(p.valor))}
+      <div id="p-pag"><div class="k">Pagamento</div><div class="v">${pagamentoHtml() || `<span class="muted">—</span>`}</div></div>
       ${f("Gerado pelo orçamento", p.orc ? `<a class="code" href="orcamento.html?id=${p.orc}">${p.orc}</a>` : `<span class="muted">criado direto na obra</span>`)}
       ${f("Contrato assinado", p.contrato ? `${fmtDate(p.contrato)} · ${rel(p.contrato)}` : `<span class="tag media">pendente</span>`)}${f("Agendado para", p.agendado ? `${fmtDate(p.agendado)} · ${rel(p.agendado)}` : "")}${f("Concluído em", fmtDate(p.concluido))}
     </div>

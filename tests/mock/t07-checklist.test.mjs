@@ -103,11 +103,11 @@ test("orçamento perdido, congelado ou arquivado: só leitura; ganho: editável"
   } finally { await t.fechar(); }
 });
 
-test("ordem das abas: Contatos primeiro, Checklist depois", async () => {
+test("ordem das abas: Contatos · Checklist · Pagamento · Evolução", async () => {
   const t = await abrir("orcamento.html?id=ORC-201");
   try {
     const abas = await t.page.locator("[data-tab]").allTextContents();
-    assert.deepEqual(abas.map(s => s.replace(/\s*\(.*\)/, "").trim()), ["Contatos", "Checklist", "Evolução"]);
+    assert.deepEqual(abas.map(s => s.replace(/\s*\(.*\)/, "").trim()), ["Contatos", "Checklist", "Pagamento", "Evolução"]);
     assert.equal(await t.page.locator('[data-tab="contatos"].on').count(), 1);
   } finally { await t.fechar(); }
 });

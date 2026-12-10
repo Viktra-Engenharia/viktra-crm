@@ -5,13 +5,13 @@
 <body>
 <script src="assets/app.js"></script>
 <script src="assets/checklist.js"></script>
+<script src="assets/pagamentos.js"></script>
 <script>
 const { esc, money, fmtDate, fmtDateTime, rel, daysFromToday } = V;
 V.load();
 const d = V.deal(V.qs("id")) || V.db.deals[0];
 const c = V.client(d.clientId);
-/* a Tarefa 9 acrescenta "pag" */
-const TABS_VALIDAS = ["contatos", "check", "hist"];
+const TABS_VALIDAS = ["contatos", "check", "pag", "hist"];
 let tab = TABS_VALIDAS.includes(V.qs("tab")) ? V.qs("tab") : "contatos";
 const page = V.layout(d.status === "perdida" || d.status === "congelada" ? "leads.html" : "orcamentos.html", `${d.id} · ${d.titulo}`, "", `<span id="acts"></span>`);
 document.addEventListener("click", e => document.querySelectorAll("details.more[open]").forEach(m => { if (!m.contains(e.target)) m.open = false; }));
@@ -36,7 +36,7 @@ function actions() {
   on("ed", () => V.dealForm(c.id, d, () => { document.querySelector("h1").textContent = `${d.id} · ${d.titulo}`; render(); }));
   on("nv", () => V.driveForm(d, render));
   on("ct", () => V.logContact(d, () => { tab = "contatos"; render(); }));
-  on("win", () => V.winDeal(d, render));
+  on("win", () => V.winDeal(d, () => { tab = "pag"; render(); }));
   on("lose", () => V.loseDeal(d, render));
   on("frz", () => V.freezeDeal(d, render));
   on("reo", () => V.reopenDeal(d, render));
@@ -78,6 +78,7 @@ function render() {
       ${f("Prospect / cliente", `${V.L.cliente(c)} <span class="code">${esc(V.code(c))}</span> ${V.clientTag(c)}`)}
       ${f("Telefone", esc(c.tel))}${f("Setor / tipo", `${esc(d.setor)} · ${esc(d.tipo)}`)}
       ${f(d.orcEnviado || d.status === "ganha" ? "Valor" : "Valor estimado", d.valor ? `<b>${money(d.valor)}</b>` : "")}
+      ${f("Forma de pagamento", d.parcelas && d.parcelas.length ? esc(V.resumoForma(d)) : "")}
       ${f("Orçamento (arquivo)", d.link ? V.driveLink(d) : `<span class="muted">sem link${d.status === "aberta" ? " · use <b>+ Link do Drive</b>" : ""}</span>`)}
       ${f("Local", o ? `${V.L.local(o)} ${V.obraTag(o)}<div class="small">${esc(o.end)} · ${esc(o.cidade)}</div>` : `<span class="muted">a definir</span>`)}
       ${f("Prioridade", d.prio)}${f("Temperatura", d.temp)}${f("Responsável", esc(d.resp))}${f("Origem", esc(d.origem))}
@@ -85,10 +86,11 @@ function render() {
       ${f("Enviado ao cliente em", d.orcEnviado ? fmtDate(d.orcEnviado) : "")}${f("Criado em", fmtDate(d.criado))}${d.fechado ? f("Fechado em", fmtDate(d.fechado)) : ""}
     </div>
   </div>
-  <div class="tabs">${[["contatos", `Contatos (${contatos.length})`], ["check", d.checklist.length ? `Checklist (${d.checklist.filter(i => i.ok).length}/${d.checklist.length})` : "Checklist"], ["hist", "Evolução"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
+  <div class="tabs" style="overflow-x:auto">${[["contatos", `Contatos (${contatos.length})`], ["check", d.checklist.length ? `Checklist (${d.checklist.filter(i => i.ok).length}/${d.checklist.length})` : "Checklist"], ["pag", "Pagamento"], ["hist", "Evolução"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
   ${tab === "contatos" ? `<div class="card"><div class="tl">${contatos.map(i => `<div class="it"><div class="when">${fmtDate(i.at)} · ${rel(i.at)}</div><b>${esc(i.kind)}</b> · ${esc(i.by)}<div>${esc(i.text)}</div></div>`).join("") || `<p class="empty">Nenhum contato registrado.</p>`}</div></div>`
-    : tab === "check" ? checklistHtml() : V.histHtml([d.id])}`;
+    : tab === "check" ? checklistHtml() : tab === "pag" ? V.pgtoHtml(d) : V.histHtml([d.id])}`;
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+  V.bindPgto(page, d, render);
   page.querySelectorAll("[data-ck]").forEach(cb => cb.onchange = () => {
     const por = V.needActor(); if (!por) { cb.checked = !cb.checked; return; }
     const it = d.checklist[+cb.dataset.ck]; it.ok = cb.checked; it.em = cb.checked ? V.iso(V.today()) : null; it.por = cb.checked ? por : null;
@@ -102,12 +104,13 @@ function render() {
   };
 }
 render();
-V.tutorial("orcamento-v5", [
+V.tutorial("orcamento-v6", [
   { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato e, quando é ganho, <b>gera um projeto</b> no pós-venda. O arquivo do orçamento (planilha, PDF) fica no <b>Drive</b>; aqui ficam o valor e o link." },
   { sel: "#o-etapas", title: "Etapa e status", text: "Em que etapa a venda está. Ganho: mostra o projeto gerado. Congelado: o prospect aparece em <b>Leads → Congelados</b>. Perdido: se todos os orçamentos dele forem perdidos, aparece em <b>Leads → Perdidos</b>." },
   { sel: "#o-info", title: "Informações", text: "Prospect ou cliente (com a marca <b>JÁ É CLIENTE</b>), valor, <b>link do orçamento no Drive</b>, o <b>local</b> do serviço (empreendimento ou obra), prioridade, temperatura e próximo contato." },
   { sel: "#acts", title: "Ações", text: "<b>Dia a dia:</b> <b>Registrar contato</b>; <b>+ Link do Drive</b> (depois vira <b>Atualizar orçamento</b>) guarda o link, o valor e a data de envio; <b>Drive ↗</b> abre o arquivo. <b>Desfecho:</b> <b>Ganhar</b> pede o valor fechado e o local e gera o projeto; <b>Perder</b> pede o motivo. Em <b>Mais ▾</b>: editar dados, <b>Congelar</b> (pede a data para retomar) e <b>Arquivar</b>. Se o orçamento estiver perdido ou congelado, aparece <b>Reabrir</b>." },
   { sel: ".tabs", title: "Contatos, checklist e evolução", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores. A aba <b>Checklist</b> mostra o que falta reunir para este tipo de orçamento (ex.: conta de luz, fotos): marque cada item e anote o que mais precisar. Perdido, congelado ou arquivado, ela fica só para consulta." },
+  { sel: '[data-tab="pag"]', before: () => { if (tab !== "pag") { tab = "pag"; render(); } }, title: "Pagamento", text: "A <b>forma de pagamento</b> é uma lista de parcelas (Pix numa, boleto noutra, em vezes). Dá para combinar com o orçamento em andamento ou ganho. Depois que o orçamento é <b>ganho</b>, use <b>Registrar pagamento</b> em cada parcela (aceita pagamento parcial). Pagamento errado não se apaga: use <b>Estornar</b>." },
 ]);
 </script>
 </body>
