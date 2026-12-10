@@ -1,0 +1,11 @@
+{
+  "name": "viktra-crm-mock",
+  "private": true,
+  "description": "Testes de jornada do mock (mockup/) no navegador",
+  "scripts": {
+    "test:mock": "node --test \"tests/mock/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}
