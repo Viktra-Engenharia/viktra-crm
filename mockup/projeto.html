@@ -6,16 +6,16 @@
 <script src="assets/app.js"></script>
 <script src="assets/forms.js"></script>
 <script>
-const { esc, money, fmtDate, rel } = V;
+const { esc, money, fmtDate, fmtDateTime, rel } = V;
 V.load();
 const found = V.projeto(V.qs("id")) || { p: V.db.locais[0].projetos[0], o: V.db.locais[0] };
 const p = found.p, o = found.o, c = V.client(o.clientId);
-let tab = V.qs("tab") || "etapas";
+let tab = V.qs("tab") || "etapas", verArq = false;
 const page = V.layout("projetos.html", `${p.code} · ${p.tipo}`, "", `<button class="btn ghost" id="ed">Editar projeto</button> <button class="btn ghost" id="arq"></button>`);
 document.getElementById("ed").onclick = () => V.projetoForm(p, o, () => { document.querySelector("h1").textContent = `${p.code} · ${p.tipo}`; render(); });
 document.getElementById("arq").onclick = () => p.arq ? V.desarquivar(p, p.code, render) : V.arquivar(p, p.code, `o projeto ${p.code}`, render);
 /* dados técnicos ficam no projeto (a obra guarda só tipo e endereço) */
-const INFO_LABELS = { uc: "Unidade consumidora (UC)", conc: "Concessionária", padrao: "Padrão de entrada", telhado: "Telhado", contato: "Contato no local", potencia: "Potência / capacidade", equipamentos: "Equipamentos", garantia: "Garantias", obs: "Observações técnicas" };
+const INFO_LABELS = { uc: "Unidade consumidora (UC)", conc: "Concessionária", padrao: "Padrão de entrada", telhado: "Telhado", contato: "Contato no local", potencia: "Potência / capacidade", equipamentos: "Equipamentos", garantia: "Garantias" };
 
 function etapas() {
   const n = p.etapas.length, k = p.etapas.filter(e => e.ok).length;
@@ -37,14 +37,23 @@ function info() {
     <h3 style="margin:16px 0 4px">Dados do serviço</h3>
     <div class="grid g2">${inp("potencia", "Ex.: 6 kWp, 300 L")}${inp("garantia")}</div>
     <label>${INFO_LABELS.equipamentos}</label><textarea name="equipamentos" style="min-height:70px">${esc(i.equipamentos)}</textarea>
-    <label>${INFO_LABELS.obs}</label><textarea name="obs" style="min-height:90px">${esc(i.obs)}</textarea>
     <div style="margin-top:12px"><button class="btn">Salvar informações</button></div></form>
     <p class="note">No sistema real entram aqui também as fotos e os documentos (contrato, ART, homologação).</p></div>`;
+}
+/* observações livres: nunca apagadas, só arquivadas (V.arquivar) */
+function obs() {
+  const todas = p.obs || [], nAtivas = todas.filter(x => !x.arq).length, nArq = todas.length - nAtivas;
+  const lista = [...todas].reverse().filter(x => verArq || !x.arq);
+  return `<div class="card" id="p-obs">
+    ${p.arq ? "" : `<div class="adds" style="margin-bottom:12px"><textarea id="nova-obs" style="min-height:70px" placeholder="Ex.: portão azul na lateral; cliente pediu contato antes das 9h"></textarea><button class="btn sec sm" id="add-obs">Adicionar observação</button></div>`}
+    ${nArq ? `<label class="inline small"><input type="checkbox" id="verarq" ${verArq ? "checked" : ""}> mostrar ${nArq} arquivada(s)</label>` : ""}
+    ${lista.map(x => `<div class="checkrow"><div style="flex:1"><div class="small muted">${esc(x.por)} · ${fmtDateTime(x.em)}${x.arq ? ` ${V.arqTag(x)}` : ""}</div><div class="notes">${esc(x.texto)}</div></div><button class="btn ghost sm" data-arqobs="${esc(x.id)}" ${p.arq ? "disabled" : ""}>${x.arq ? "Desarquivar" : "Arquivar"}</button></div>`).join("") || `<p class="empty">Nenhuma observação. Anote aqui o que a equipe precisa saber sobre este projeto.</p>`}
+  </div>`;
 }
 function render() {
   document.getElementById("arq").textContent = p.arq ? "Desarquivar" : "Arquivar";
   const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
-  const tabs = [["etapas", "Etapas"], ["info", "Informações"], ["hist", "Alterações"]];
+  const tabs = [["etapas", "Etapas"], ["info", "Informações"], ["obs", `Observações (${(p.obs || []).filter(x => !x.arq).length})`], ["hist", "Evolução"]];
   page.innerHTML = `${V.arqBanner(p)}
   <div class="card" id="p-resumo">
     <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
@@ -61,7 +70,7 @@ function render() {
     </div>
   </div>
   <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
-  ${tab === "etapas" ? etapas() : tab === "info" ? info() : V.histHtml([p.code])}`;
+  ${tab === "etapas" ? etapas() : tab === "info" ? info() : tab === "obs" ? obs() : V.histHtml([p.code])}`;
 
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", `?id=${p.code}&tab=${tab}`); render(); });
   page.querySelector("#sit").onchange = e => {
@@ -81,14 +90,18 @@ function render() {
   if (add) add.onclick = () => { const i = page.querySelector("#nova-et"); if (!i.value.trim()) return i.focus(); if (!V.needActor()) return; p.etapas.push({ nome: i.value.trim(), ok: false, em: null, por: null }); V.track(p.code, "Etapa adicionada", "—", i.value.trim()); V.save(); render(); };
   const fi = page.querySelector("#fi");
   if (fi) fi.onsubmit = ev => { ev.preventDefault(); if (!V.needActor()) return; const data = {}; Object.keys(INFO_LABELS).forEach(k => { data[k] = fi[k].value.trim(); }); const n = V.applyEdits(p.info, data, INFO_LABELS, p.code); V.save(); V.toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); render(); };
+  const addObs = page.querySelector("#add-obs");
+  if (addObs) addObs.onclick = () => { const i = page.querySelector("#nova-obs"); const texto = i.value.trim(); if (!texto) return i.focus(); const por = V.needActor(); if (!por) return; if (!p.obs) p.obs = []; p.obs.push({ id: "obs-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8), em: V.now(), por, texto, arq: null }); V.track(p.code, "Observação", "—", texto.slice(0, 60)); V.save(); render(); };
+  page.querySelectorAll("[data-arqobs]").forEach(b => b.onclick = () => { const x = (p.obs || []).find(o => o.id === b.dataset.arqobs); if (!x) return; if (x.arq) V.desarquivar(x, p.code, render, "Observação arquivada"); else V.arquivar(x, p.code, "a observação", render, "Observação arquivada"); });
+  const va = page.querySelector("#verarq"); if (va) va.onchange = () => { verArq = va.checked; render(); };
 }
 render();
 const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
-V.tutorial("projeto-v3", [
+V.tutorial("projeto-v4", [
   { title: "Página do projeto", text: "Um projeto é um serviço vendido (solar, boiler, piscina, elétrica) numa obra. Ele é <b>gerado</b> por um orçamento ganho. Aqui se acompanha a execução." },
   { sel: "#p-resumo", title: "Situação e dados", text: "Aguardando agendamento → Agendada → Em andamento → Concluída. Cancelar um projeto é <b>arquivá-lo</b>, com o motivo. O <b>contrato</b> é feito pelo pós-venda: <b>Contrato assinado</b> libera o <b>Agendar</b>, e só então a obra pode começar." },
   { sel: "#p-etapas", before: abaTour("etapas"), title: "Etapas", text: "Marque cada etapa quando for feita: o sistema guarda a data e quem marcou. A primeira é sempre a assinatura do contrato. Dá para adicionar etapas específicas deste projeto." },
-  { sel: ".tabs", title: "Abas", text: "<b>Etapas</b>, o que falta fazer. <b>Informações</b>: unidade consumidora, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. <b>Alterações</b>: tudo o que mudou, com nome e data." },
+  { sel: ".tabs", title: "Abas", text: "<b>Etapas</b>, o que falta fazer. <b>Informações</b>: unidade consumidora, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. <b>Observações</b>: anotações livres sobre o projeto, com nome e data. <b>Evolução</b>: tudo o que mudou, com nome e data." },
 ]);
 </script>
 </body>
