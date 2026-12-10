@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="assets/style.css"></head>
 <body>
 <script src="assets/app.js"></script>
+<script src="assets/graficos.js"></script>
 <script>
 const { esc, money, fmtDate, rel, daysFromToday, fold } = V;
 const st = { ver: V.qs("ver") === "ganha" ? "ganha" : "aberta", q: "", resp: "", setor: "", temp: "", prio: "", quem: "" };
@@ -46,7 +47,7 @@ function render() {
     </div>`;
   let body;
   if (st.ver === "aberta") {
-    body = `<div class="kanban">${V.STAGES.map(s => { const ds = list.filter(d => d.stage === s);
+    body = `<div style="margin-bottom:12px">${V.funilHtml(list)}</div><div class="kanban">${V.STAGES.map(s => { const ds = list.filter(d => d.stage === s);
       return `<div class="col" data-stage="${esc(s)}"><h3><span>${esc(s)}</span><span>${ds.length}</span></h3><div class="sum">${money(ds.reduce((t, d) => t + d.valor, 0))}</div>${ds.map(card).join("")}</div>`; }).join("")}</div>`;
   } else {
     body = `<div class="card"><table><tr><th>Orçamento</th><th>Cliente</th><th>Título</th><th class="right">Valor</th><th>Ganho em</th><th>Gerou o projeto</th></tr>
@@ -73,11 +74,12 @@ function render() {
   });
 }
 render();
-V.tutorial("orcamentos-v2", [
+V.tutorial("orcamentos-v3", [
   { title: "Orçamentos", text: "Cada cartão é um orçamento: nasce no primeiro contato e guarda o valor e o link do arquivo no Drive (📎). As colunas são as etapas da venda." },
   { sel: "#ver", title: "Em andamento e ganhos", text: "O quadro mostra só o que está <b>em andamento</b>. Os <b>ganhos</b> ficam na outra lista, cada um com o projeto que gerou." },
   { sel: "#lk-leads", title: "Congelados e perdidos", text: "Quem tem orçamento congelado ou perdeu todos os orçamentos aparece na tela <b>Leads</b>, nas abas <b>Congelados</b> e <b>Perdidos</b>, com a data para retomar." },
   { sel: ".filters", title: "Filtros", text: "Os filtros <b>se somam</b>: por exemplo, responsável João <b>e</b> prioridade alta <b>e</b> só quem já é cliente. “Limpar filtros” volta a mostrar tudo." },
+  { sel: "#w-funil", title: "Funil por etapa", text: "Quantos orçamentos há em cada etapa e quanto vale cada uma. O funil <b>segue os filtros</b>: com um responsável escolhido, mostra só o dele. Não aparece em Ganhos." },
   { sel: ".dcard", title: "Cartão", text: "<b>Prioridade</b> = quanto o negócio importa para a Viktra. <b>Temperatura</b> = interesse do cliente. A marca <b>JÁ É CLIENTE</b> avisa que não é o primeiro contato. Borda vermelha = contato atrasado. <b>Arraste</b> para mudar de etapa; <b>clique</b> para abrir." },
 ]);
 </script>

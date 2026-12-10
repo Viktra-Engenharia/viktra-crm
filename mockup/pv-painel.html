@@ -5,14 +5,12 @@
 <body>
 <script src="assets/app.js"></script>
 <script src="assets/metas.js"></script>
+<script src="assets/graficos.js"></script>
 <script>
-const { esc, money, fmtDate, rel, daysFromToday, periodRange, inRange } = V;
+const { esc, money, fmtDate, rel, daysFromToday, periodRange, inRange, bars } = V;
 let periodo = "mes";
 const page = V.layout("pv-painel.html", "Painel pós-venda", "Execução: projetos, obras, instalações e o relacionamento depois da venda.", V.scopeHtml());
 const mine = V.bindScope(render);
-function bars(rows, max, cls) {
-  return rows.map(([l, v, txt, href]) => `<div class="bar"><span class="l">${href ? `<a href="${href}">${esc(l)}</a>` : esc(l)}</span><span class="b"><i class="${cls || ""}" style="width:${max ? Math.max(2, 100 * v / max) : 0}%"></i></span><span class="v">${txt}</span></div>`).join("");
-}
 V.live(render);
 function render() {
   const db = V.db;

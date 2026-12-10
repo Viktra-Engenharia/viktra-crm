@@ -6,13 +6,11 @@
 <script src="assets/app.js"></script>
 <script src="assets/forms.js"></script>
 <script src="assets/metas.js"></script>
+<script src="assets/graficos.js"></script>
 <script>
-const { esc, money, fmtDate, rel, daysFromToday, periodRange, inRange } = V;
+const { esc, money, fmtDate, rel, daysFromToday, periodRange, inRange, bars } = V;
 const page = V.layout("index.html", "Painel comercial", "Vendas: prospects, orçamentos e o que precisa de ação.", V.scopeHtml());
 const mine = V.bindScope(render);
-function bars(rows, max, cls) {
-  return rows.map(([l, v, txt, href]) => `<div class="bar"><span class="l">${href ? `<a href="${href}">${esc(l)}</a>` : esc(l)}</span><span class="b"><i class="${cls || ""}" style="width:${max ? Math.max(2, 100 * v / max) : 0}%"></i></span><span class="v">${txt}</span></div>`).join("");
-}
 V.live(render);
 function render() {
   const db = V.db;
@@ -32,8 +30,6 @@ function render() {
   const retomar = db.clients.filter(c => V.ativo(c) && mine(c.resp)).map(c => ({ c, p: V.pausa(c) })).filter(x => x.p && x.p.retomar && daysFromToday(x.p.retomar) <= 14).sort((a, b) => a.p.retomar.localeCompare(b.p.retomar));
   const leads = db.leads.filter(l => V.ativo(l) && mine(l.resp));
   const leadsHoje = leads.filter(l => !l.prox || daysFromToday(l.prox) <= 0).length;
-  const funil = V.STAGES.map(s => { const ds = deals.filter(d => d.stage === s); return [s, ds.length, ds.reduce((t, d) => t + d.valor, 0)]; });
-  const maxF = Math.max(1, ...funil.map(f => f[1]));
   const origem = V.ORIGENS.map(o => { const ds = db.deals.filter(d => d.origem === o && mine(d.resp)); const g = ds.filter(d => d.status === "ganha").length; return [o, ds.length, `${ds.length} · ${g} ganhos`]; }).filter(x => x[1]);
   const maxO = Math.max(1, ...origem.map(x => x[1]));
   const carga = V.TEAM.map(t => { const ds = V.openDeals().filter(d => d.resp === t); const at = ds.filter(d => d.prox && daysFromToday(d.prox) < 0).length; return [t, ds.length, `${ds.length} abertos · ${at} atrasados`]; });
@@ -48,8 +44,13 @@ function render() {
   const metasHoje = V.metasDoMes(V.perOf("mes")).filter(m => V.IND[m.ind].grupo !== "Pós-venda");
   const minhas = metasHoje.filter(m => m.quem === me.nome), daEmpresa = metasHoje.filter(m => m.quem === "empresa");
   const metaVenda = daEmpresa.find(m => m.ind === "valorFechado" && m.per === V.perOf("mes") && !m.setor && !m.origem);
+  const grupos = [minhas.length && `<div><h3 style="margin:4px 0 0">Suas metas</h3>${minhas.map(m => V.metaLinha(m)).join("")}</div>`, daEmpresa.length && `<div><h3 style="margin:4px 0 0">Empresa</h3>${daEmpresa.map(m => V.metaLinha(m)).join("")}</div>`].filter(Boolean);
 
   page.innerHTML = `
+  <div class="card" id="w-metas" style="border-top:4px solid var(--orange);margin-bottom:16px"><h2><span>Metas</span><a class="btn ghost sm" href="metas.html">${me.admin ? "Editar metas" : "Ver todas"}</a></h2>
+    ${grupos.length ? `<div class="${grupos.length === 2 ? "grid g2" : ""}">${grupos.join("")}</div>` : `<p class="empty">Nenhuma meta para este mês.</p>`}
+    <p class="small"><a href="metas.html">Metas de toda a equipe e histórico →</a></p>
+  </div>
   <div class="hojebar"><span>HOJE: <b>${late}</b> contatos atrasados · <b>${hoje}</b> para hoje · <b>${leadsHoje}</b> leads para contatar · <b>${tarefas}</b> tarefas</span><a href="hoje.html">Abrir Hoje →</a></div>
   <div class="grid g5">
     <a class="card kpi" href="leads.html" id="k-leads"><div class="lbl">Leads</div><div class="num">${leads.length}</div><div class="sub">${leadsHoje} para contatar · ${prospAtivos} prospects ativos</div></a>
@@ -68,18 +69,12 @@ function render() {
     </div>
   </div>
   <div class="grid g3" style="margin-top:16px">
-    <div class="card" id="w-funil"><h2>Funil por etapa</h2>${bars(funil.map(([s, n, v]) => [s, n, `${n} · ${money(v)}`, "orcamentos.html"]), maxF)}</div>
+    ${V.funilHtml(deals, "orcamentos.html")}
     <div class="card"><h2>Origem dos negócios</h2>${bars(origem, maxO, "or")}</div>
     <div class="card" id="w-carga"><h2>Carga por responsável</h2>${bars(carga, maxC)}
       <p class="small"><b>Higiene de dados:</b> ${hig}% dos orçamentos abertos têm próximo contato futuro <span class="muted">(meta ≥ 95%)</span></p></div>
   </div>
-  <div class="grid g3" style="margin-top:16px">
-    <div class="card" id="w-metas"><h2><span>Metas</span><a class="btn ghost sm" href="metas.html">${me.admin ? "Editar metas" : "Ver todas"}</a></h2>
-      ${minhas.length ? `<h3 style="margin:4px 0 0">Suas metas</h3>${minhas.map(m => V.metaLinha(m)).join("")}` : ""}
-      ${daEmpresa.length ? `<h3 style="margin:${minhas.length ? 14 : 4}px 0 0">Empresa</h3>${daEmpresa.map(m => V.metaLinha(m)).join("")}` : ""}
-      ${minhas.length || daEmpresa.length ? "" : `<p class="empty">Nenhuma meta para este mês.</p>`}
-      <p class="small"><a href="metas.html">Metas de toda a equipe e histórico →</a></p>
-    </div>
+  <div class="grid g2" style="margin-top:16px">
     <div class="card" id="w-retomar"><h2>Prospects para retomar (14 dias)</h2>
       ${retomar.map(({ c, p }) => `<div class="row"><div class="t"><a href="cliente.html?id=${c.id}">${esc(c.nome)}</a> ${V.pausaTag(c)} ${V.clientTag(c)}<div class="small muted">${p.deals.map(d => `${d.id} ${esc(d.titulo)}${d.motivo ? " · " + esc(d.motivo) : ""}`).join("; ")}</div></div><span class="small">${fmtDate(p.retomar)}<br><span class="muted">${rel(p.retomar)}</span></span></div>`).join("") || `<p class="empty">Nada para retomar.</p>`}
       <p class="small"><a href="leads.html?aba=congelados">Congelados</a> · <a href="leads.html?aba=perdidos">Perdidos</a> →</p>
@@ -95,10 +90,11 @@ function render() {
   page.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = V.db.meetings.find(x => x.id === +b.dataset.m); V.meetingForm(m.clientId, m, render); });
 }
 render();
-V.tutorial("painel-comercial-v8", [
+V.tutorial("painel-comercial-v9", [
   { title: "Bem-vindo ao CRM da Viktra", text: "O sistema tem duas áreas: <b>Comercial</b> (vender) e <b>Pós-venda</b> (executar e acompanhar). Este é o painel do Comercial. Cada tela tem um guia como este: para rever, clique em <b>“Como usar esta tela”</b>." },
   { sel: ".areas", title: "Trocar de área", text: "Clique em <b>Comercial</b> ou <b>Pós-venda</b>. Cada área tem o seu painel, a sua tela Hoje e as suas listas. Os dados são os mesmos: um cliente é um cadastro só." },
-  { sel: ".side nav", title: "Menu do Comercial", text: "<b>Hoje</b> (lista do dia), <b>Prospects</b> (pessoas qualificadas), <b>Orçamentos</b> (funil de vendas), <b>Leads</b> (contatos novos e prospects congelados ou perdidos) e <b>Empreendimentos</b> (endereços)." },
+  { sel: ".side nav", title: "Menu do Comercial", text: "<b>Painel</b> (esta tela), <b>Hoje</b> (lista do dia), <b>Leads</b> (contatos novos e prospects congelados ou perdidos), <b>Orçamentos</b> (funil de vendas), <b>Prospects</b> (pessoas qualificadas), <b>Empreendimentos</b> (endereços) e <b>Metas</b>." },
+  { sel: "#w-metas", title: "Metas", text: "No topo: as suas metas e as da empresa, com o realizado contado pelo CRM. A marca fina na barra é onde ela deveria estar hoje. A tela <b>Metas</b> mostra a equipe toda e o histórico." },
   { sel: "#me", title: "Você entrou com seu usuário", text: "Tudo o que você registra fica com o seu nome. Para trocar de pessoa, clique em Sair. O Admin vê também Equipe e acessos." },
   { sel: "#live", title: "Listas ao vivo", text: "As listas se atualizam sozinhas: o que um colega registra aparece na sua tela em poucos segundos, enquanto a aba estiver aberta. Nada é redesenhado enquanto você digita." },
   { sel: ".pagehead .seg", title: "Todos ou Meus", text: "<b>Meus</b> mostra só o que está sob sua responsabilidade." },
@@ -106,7 +102,6 @@ V.tutorial("painel-comercial-v8", [
   { sel: "#w-prontos", title: "Prontos para fechar", text: "Orçamentos enviados ou em negociação, os quentes primeiro, com prioridade e a marca <b>JÁ É CLIENTE</b>. Clique na linha para abrir o orçamento." },
   { sel: "#w-atencao", title: "Atenção máxima", text: "Quem precisa de ação agora, com o motivo escrito: follow-up atrasado, orçamento sem retorno, reunião sem anotações." },
   { sel: "#w-funil", title: "Funil, origem e carga", text: "Quantos orçamentos há em cada etapa, de onde vêm os negócios e quanto cada pessoa tem em aberto." },
-  { sel: "#w-metas", title: "Metas", text: "As suas metas e as da empresa, com o realizado contado pelo CRM. A marca fina na barra é onde ela deveria estar hoje. A tela <b>Metas</b> mostra a equipe toda e o histórico." },
   { sel: "#w-retomar", title: "Prospects para retomar", text: "Prospects das abas <b>Congelados</b> e <b>Perdidos</b> da tela Leads cuja data de retomar chega nos próximos 14 dias." },
 ]);
 </script>
