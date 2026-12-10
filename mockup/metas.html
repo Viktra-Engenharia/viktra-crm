@@ -66,10 +66,10 @@ function render() {
 
 V.live(render);
 render();
-V.tutorial("metas-v2", [
+V.tutorial("metas-v3", [
   { title: "Metas", text: "Cada meta junta um <b>indicador</b>, <b>de quem</b> é (a empresa ou uma pessoa), o <b>período</b> (mês, trimestre ou ano) e o <b>alvo</b>. O CRM conta o realizado sozinho, a partir do que a equipe já registra." },
   { sel: "#acts", title: "Mês e ações", text: "As setas trocam o mês. Só o Admin cria metas: <b>+ Nova meta</b> cria uma; <b>Copiar de (mês anterior)</b> traz as metas do mês passado de uma vez, e depois é só ajustar os alvos." },
-  { sel: "#m-quadro", title: "Progresso", text: "A barra é o realizado; a marca fina é onde ela deveria estar hoje. <b>No ritmo</b> ou <b>Abaixo do ritmo</b> compara os dois. <b>O que contou</b> lista cada lead, orçamento ou reunião que entrou na conta, com link." },
+  { sel: "#m-quadro", title: "Progresso", text: "A barra é o realizado; a marca fina é onde ela deveria estar hoje. <b>No ritmo</b> ou <b>Abaixo do ritmo</b> compara os dois. <b>O que contou</b> lista cada lead, orçamento, pagamento ou reunião que entrou na conta, com link. Em <b>Valor recebido</b>, a barra cheia é o <b>realizado</b> (dinheiro que já entrou) e o trecho claro depois dela é o <b>previsto</b>: parcelas que vencem até o fim do período, mais as já vencidas e ainda abertas. O alvo não muda sozinho; só o realizado e o previsto." },
   { sel: "#m-hist", title: "Histórico", text: "Cada mês guarda as próprias metas: dá para ver quem bateu (✓) nos últimos seis meses." },
   { sel: "#m-cat", title: "Indicadores", text: "O que pode virar meta, como cada um é contado e quem leva o crédito." },
 ]);

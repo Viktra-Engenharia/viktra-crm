@@ -14,10 +14,11 @@
     valorEnviado: { nome: "Valor orçado enviado", grupo: "Funil", rs: true, credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Soma do valor dos orçamentos enviados ao cliente no período." },
     valorFechado: { nome: "Valor fechado", grupo: "Fechamento", rs: true, credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Soma do valor fechado dos orçamentos ganhos no período, pela data em que foram ganhos." },
     ganhos: { nome: "Vendas fechadas", grupo: "Fechamento", credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Número de orçamentos ganhos no período." },
+    valorRecebido: { nome: "Valor recebido", grupo: "Financeiro", rs: true, credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Soma dos pagamentos registrados no período, pela data em que o dinheiro entrou. Pagamento estornado não conta." },
     pvReunioes: { nome: "Reuniões de pós-venda", grupo: "Pós-venda", credito: "Quem participou", filtros: [], como: "Reuniões de pós-venda já realizadas no período." },
-    concluidos: { nome: "Projetos concluídos", grupo: "Pós-venda", credito: "Responsável técnico do projeto", filtros: ["setor"], como: "Projetos marcados como Concluído no período." },
+    concluidos: { nome: "Projetos concluídos", grupo: "Pós-venda", credito: "Responsável técnico do projeto", filtros: ["setor"], como: "Projetos com a situação Concluída no período." },
   };
-  const GRUPOS = ["Prospecção", "Funil", "Fechamento", "Pós-venda"];
+  const GRUPOS = ["Prospecção", "Funil", "Fechamento", "Financeiro", "Pós-venda"];
 
   /* ---------- períodos: "2026-12" (mês), "2026-T4" (trimestre), "2026" (ano) ---------- */
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -47,7 +48,8 @@
       case "visitas": case "pvReunioes": return db.meetings.filter(x => V.ativo(x) && (m.ind === "visitas" ? x.kind === "Visita técnica" : x.area === "posvenda") && inRange(x.at, r) && feita(x.at) && (!quem || x.team.includes(quem)))
         .map(x => ({ at: x.at.slice(0, 10), txt: `${x.kind} · ${cli(x.clientId).nome}`, href: `cliente.html?id=${x.clientId}&tab=reunioes` }));
       case "enviados": case "valorEnviado": return db.deals.filter(d => V.ativo(d) && inRange(d.orcEnviado, r) && ok(d.resp, d.setor, d.origem)).map(d => ({ at: d.orcEnviado, v: d.valor, txt: `${d.id} · ${d.titulo}`, href: `orcamento.html?id=${d.id}` }));
-      case "valorFechado": case "ganhos": return db.deals.filter(d => V.ativo(d) && d.status === "ganha" && inRange(d.fechado, r) && ok(d.resp, d.setor, d.origem)).map(d => ({ at: d.fechado, v: d.valor, txt: `${d.id} · ${d.titulo}`, href: `orcamento.html?id=${d.id}` }));
+      case "valorFechado": case "ganhos": return db.deals.filter(d => V.ativo(d) && d.status === "ganha" && inRange(d.fechado, r) && ok(d.resp, d.setor, d.origem)).map(d => ({ at: d.fechado, v: d.valor, d, txt: `${d.id} · ${d.titulo}`, href: `orcamento.html?id=${d.id}` }));
+      case "valorRecebido": return V.recebimentos().filter(({ d, b }) => inRange(b.em, r) && ok(d.resp, d.setor, d.origem)).map(({ d, p, b }) => ({ at: b.em, v: b.valor, txt: `${d.id}/P${p.n} · ${b.forma} · ${d.titulo}`, href: `orcamento.html?id=${d.id}&tab=pag` }));
       case "concluidos": return V.allProjects().filter(p => inRange(p.concluido, r) && ok(p.resp, p.setor, null)).map(p => ({ at: p.concluido, txt: `${p.code} · ${p.tipo} · ${cli(p.obra.clientId).nome}`, href: `projeto.html?id=${p.code}` }));
     }
     return [];
@@ -57,14 +59,21 @@
   /* progresso e ritmo: quanto já foi feito e quanto deveria ter sido feito até hoje */
   function progresso(m) {
     const its = itens(m).sort((a, b) => b.at.localeCompare(a.at));
-    const feito = IND[m.ind].rs ? its.reduce((t, x) => t + (x.v || 0), 0) : its.length;
+    const feito = IND[m.ind].rs ? its.reduce((t, x) => t + V.cents(x.v || 0), 0) / 100 : its.length;
     const [a, b] = perRange(m.per), t = today(), amanha = V.addDays(1, t);
     const fase = t < a ? "futuro" : t >= b ? "passado" : "atual";
     const frac = fase === "atual" ? diasUteis(a, amanha) / Math.max(1, diasUteis(a, b)) : fase === "passado" ? 1 : 0;
     const pct = m.alvo ? Math.round(100 * feito / m.alvo) : 0;
     const restam = fase === "atual" ? diasUteis(t, b) : 0;
     const st = feito >= m.alvo ? "batida" : fase === "passado" ? "nao" : fase === "futuro" ? "futuro" : feito >= m.alvo * frac ? "ritmo" : "abaixo";
-    return { its, feito, pct, frac, restam, st, falta: Math.max(0, m.alvo - feito) };
+    /* previsto: saldo das parcelas que vencem no período; no período atual, também o das já vencidas */
+    let previsto = null, recebido = null;
+    if (m.ind === "valorRecebido") {
+      const quem = m.quem === "empresa" ? null : m.quem, r = [a, b];
+      previsto = V.aReceber().filter(({ d, p }) => (!quem || d.resp === quem) && (!m.setor || d.setor === m.setor) && (!m.origem || d.origem === m.origem) && (inRange(p.venc, r) || (fase === "atual" && p.venc < V.iso(a)))).reduce((s, x) => s + V.cents(x.saldo), 0) / 100;
+    }
+    if (m.ind === "valorFechado") recebido = its.reduce((s, x) => s + V.cents(V.pgto(x.d).pago), 0) / 100;
+    return { its, feito, pct, frac, restam, st, falta: Math.max(0, m.alvo - feito), fase, previsto, recebido };
   }
   const ST = { batida: ["ok", "Meta batida"], nao: ["alta", "Não batida"], futuro: ["cold", "Ainda não começou"], ritmo: ["ok", "No ritmo"], abaixo: ["media", "Abaixo do ritmo"] };
 
@@ -76,10 +85,12 @@
   function linha(m, o) {
     o = o || {}; const p = progresso(m), [cls, txt] = ST[p.st];
     const falta = p.st === "ritmo" || p.st === "abaixo" ? ` · faltam ${fmt(m, p.falta)} em ${p.restam} dia${p.restam === 1 ? "" : "s"} út${p.restam === 1 ? "il" : "eis"}` : "";
+    const prev = p.previsto != null && p.fase !== "passado" ? p.previsto : null, prevPct = prev != null && m.alvo ? Math.min(100 - Math.min(100, p.pct), Math.round(100 * prev / m.alvo)) : 0;
+    const rec = p.recebido != null ? ` · já recebido ${money(p.recebido)}` : "", pv = prev != null ? ` · previsto até o fim do período: ${money(prev)}` : "";
     return `<div class="meta" data-meta="${m.id}">
       <div class="meta-top"><span>${titulo(m, o.quem)}</span><span class="tag ${cls}">${txt}</span><span class="pct">${p.pct}%</span></div>
-      <div class="mb" title="A marca mostra onde a barra deveria estar hoje para bater a meta no fim do período"><i class="${p.st === "batida" || p.st === "ritmo" ? "ok" : ""}" style="width:${Math.min(100, p.pct)}%"></i>${p.frac > 0 && p.frac < 1 ? `<s style="left:${100 * p.frac}%"></s>` : ""}</div>
-      <div class="meta-foot small"><span class="muted">${fmt(m, p.feito)} de ${fmt(m, m.alvo)}${falta}</span>
+      <div class="mb" title="A marca mostra onde a barra deveria estar hoje para bater a meta no fim do período"><i class="${p.st === "batida" || p.st === "ritmo" ? "ok" : ""}" style="width:${Math.min(100, p.pct)}%"></i>${prevPct > 0 ? `<b style="left:${Math.min(100, p.pct)}%;width:${prevPct}%"></b>` : ""}${p.frac > 0 && p.frac < 1 ? `<s style="left:${100 * p.frac}%"></s>` : ""}</div>
+      <div class="meta-foot small"><span class="muted">${fmt(m, p.feito)} de ${fmt(m, m.alvo)}${falta}${rec}${pv}</span>
         ${o.detalhe || o.admin ? `<span class="meta-acts">${o.detalhe ? `<button type="button" class="lnk" data-det="${m.id}">O que contou (${p.its.length})</button>` : ""}${o.admin ? ` · <button type="button" class="lnk" data-ed="${m.id}">Editar</button> · <button type="button" class="lnk" data-arq="${m.id}">Arquivar</button>` : ""}</span>` : ""}</div>
       ${o.detalhe ? `<div class="meta-det hidden" id="det-${m.id}">${p.its.map(x => `<div><span class="muted small">${V.fmtDate(x.at)}</span> <a href="${x.href}">${esc(x.txt)}</a>${x.v != null && IND[m.ind].rs ? ` <span class="small">${money(x.v)}</span>` : ""}</div>`).join("") || `<p class="empty small">Nada ainda.</p>`}</div>` : ""}
     </div>`;

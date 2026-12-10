@@ -266,6 +266,7 @@
       M("valorFechado", "João", p, 60000); M("valorFechado", "Andrey", p, 60000); M("valorFechado", "Jessica", p, 30000);
       M("enviados", "João", p, 4); M("enviados", "Andrey", p, 4); M("enviados", "Jessica", p, 2);
       M("leads", "empresa", p, 8);
+      M("valorRecebido", "empresa", p, 60000);
     });
     M("valorFechado", "empresa", mes(0), 100000, { setor: "Energia Solar" });
     M("pvReunioes", "Jessica", mes(0), 3);
