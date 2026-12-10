@@ -652,6 +652,11 @@
     }).filter(x => x.why.length);
   }
   const CLIENT_LABELS = { nome: "Nome", pessoa: "Pessoa", doc: "CPF/CNPJ", tel: "Telefone", email: "E-mail", cidade: "Cidade", end: "Endereço", origem: "Origem", resp: "Responsável", nota: "Observações" };
+  /* cria o prospect (sem save nem toast): usado por clientForm e pelo "Gerar orçamento" */
+  function criarProspect(data) {
+    const nc = Object.assign({ id: Math.max(...DB.clients.map(x => x.id)) + 1, psp: "PSP-" + (++DB.seq.psp), cli: null, desde: off(0), arq: null }, data);
+    DB.clients.push(nc); track(nc.psp, "Cadastro", "—", "criado"); return nc;
+  }
   function clientForm(c, after) {
     const isNew = !c; c = c || { nome: "", pessoa: "PF", doc: "", tel: "", email: "", cidade: "São Carlos", end: "", origem: "Indicação", resp: actor() || "João", nota: "" };
     const bg = modal(isNew ? "Novo prospect" : `Editar ${code(c)} · ${c.nome}`, `
@@ -666,8 +671,7 @@
       const who = needActor(); if (!who) return false;
       const data = {}; Object.keys(CLIENT_LABELS).forEach(k => { data[k] = f[k].value.trim(); });
       if (isNew) {
-        const nc = Object.assign({ id: Math.max(...DB.clients.map(x => x.id)) + 1, psp: "PSP-" + (++DB.seq.psp), cli: null, desde: off(0), arq: null }, data);
-        DB.clients.push(nc); track(nc.psp, "Cadastro", "—", "criado"); save(); toast(`${nc.nome} cadastrado como ${nc.psp}.`); after && after(nc);
+        const nc = criarProspect(data); save(); toast(`${nc.nome} cadastrado como ${nc.psp}.`); after && after(nc);
       } else {
         const n = applyEdits(c, data, CLIENT_LABELS, code(c)); save(); toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); after && after(c);
       }
@@ -761,34 +765,67 @@
   function linkOk(v) { return !v || /^https:\/\/\S+$/i.test(v); }
   function driveLink(d, label) { return d.link ? `<a href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">${label || "Abrir no Drive ↗"}</a>` : ""; }
   function dealForm(clientId, d, after, preset) {
-    const isNew = !d; const c = client(clientId);
+    const isNew = !d, pick = isNew && clientId == null; /* pick = "Gerar orçamento", com a escolha do prospect */
+    const c = pick ? { cidade: "São Carlos", pessoa: "PF", resp: actor() || "João", origem: "Indicação" } : client(clientId);
     d = d || Object.assign({ titulo: "", setor: "Energia Solar", tipo: "", stage: "Novo", temp: "Morno", prio: "Média", valor: 0, link: "", prox: off(2), resp: c.resp, local: "" }, preset || {});
-    const bg = modal(isNew ? `Novo orçamento · ${c.nome}` : `Editar ${d.id}`, `
-      ${isNew && c.cli ? `<div class="warn" style="margin:0 0 8px">${esc(c.nome)} <b>já é cliente</b> (${esc(c.cli)}). Não é o primeiro contato: veja o histórico antes de ligar.</div>` : ""}
+    const pickHtml = !pick ? "" : `
+      <label>Prospect</label><select name="cli"><option value="__novo">+ Novo prospect</option><option value="" selected>— escolha —</option>${DB.clients.filter(ativo).sort((a, b) => fold(a.nome).localeCompare(fold(b.nome))).map(x => `<option value="${x.id}">${esc(x.nome)} · ${esc(code(x))}</option>`).join("")}</select>
+      <div id="aviso-cli"></div>
+      <div id="novo-psp" class="hidden"><div class="grid g2"><div><label>Nome do prospect</label><input name="p_nome"></div><div><label>Pessoa</label><select name="p_pessoa">${opts(["PF", "PJ"], "PF")}</select></div></div>
+        <div class="grid g3"><div><label>Telefone</label><input name="p_tel" placeholder="(16) 9…"></div><div><label>Cidade</label><input name="p_cidade" value="${esc(c.cidade)}"></div><div><label>Origem</label><select name="p_origem">${opts(ORIGENS, c.origem)}</select></div></div>
+        <div id="dup"></div></div>`;
+    const localHtml = `<div><label>Local (empreendimento ou obra)</label><select name="local">${pick ? localOptsPick(null) : localOpts(c, d.local, "— a definir —")}</select></div>`;
+    const bg = modal(pick ? "Gerar orçamento" : isNew ? `Novo orçamento · ${c.nome}` : `Editar ${d.id}`, `
+      ${pick ? pickHtml + localHtml + novoLocalHtml(c) : ""}
+      ${isNew && !pick && c.cli ? `<div class="warn" style="margin:0 0 8px">${esc(c.nome)} <b>já é cliente</b> (${esc(c.cli)}). Não é o primeiro contato: veja o histórico antes de ligar.</div>` : ""}
       <label>Título</label><input name="titulo" required value="${esc(d.titulo)}" placeholder="Ex.: Solar 8 kWp residência">
       <div class="grid g2"><div><label>Setor</label><select name="setor">${opts(Object.keys(SETORES), d.setor)}</select></div><div><label>Tipo</label><select name="tipo"></select></div></div>
       <div class="grid g3"><div><label>Etapa</label><select name="stage">${opts(STAGES, d.stage)}</select></div><div><label>Temperatura <span class="muted small">(interesse do cliente)</span></label><select name="temp">${opts(["Quente", "Morno", "Frio"], d.temp)}</select></div>
         <div><label>Prioridade <span class="muted small">(para a Viktra)</span></label><select name="prio">${opts(PRIORIDADES, d.prio)}</select></div></div>
       <div class="grid g2"><div><label>Valor (R$)</label><input name="valor" type="number" min="0" value="${d.valor || ""}" placeholder="estimado, até enviar o orçamento"></div><div><label>Próximo contato</label><input type="date" name="prox" value="${d.prox || ""}"></div></div>
       <label>Link do orçamento no Drive <span class="muted small">(opcional)</span></label><input name="link" type="url" value="${esc(d.link || "")}" placeholder="https://drive.google.com/…">
-      <div class="grid g2"><div><label>Responsável</label><select name="resp">${opts(TEAM, d.resp)}</select></div><div><label>Local (empreendimento ou obra)</label><select name="local">${localOpts(c, d.local, "— a definir —")}</select></div></div>
-      ${novoLocalHtml(c)}`, f => {
+      <div class="grid g2"><div><label>Responsável</label><select name="resp">${opts(TEAM, d.resp)}</select></div>${pick ? "" : localHtml}</div>
+      ${pick ? "" : novoLocalHtml(c)}`, f => {
       const who = needActor(); if (!who) return false;
-      const loc = lerLocal(f, c); if (loc === undefined) return false;
+      /* 1. validar tudo, sem criar nada (assim nenhum contador de código é gasto à toa) */
+      let pc = c, novoPsp = false;
+      if (pick) {
+        if (!f.cli.value) { f.cli.focus(); toast("Escolha o prospect ou cadastre um novo."); return false; }
+        novoPsp = f.cli.value === "__novo";
+        if (novoPsp && !f.p_nome.value.trim()) { f.p_nome.focus(); toast("Informe o nome do novo prospect."); return false; }
+        if (!novoPsp) pc = client(+f.cli.value);
+      }
+      if (f.local.value === "__novo" && !f.l_end.value.trim()) { f.l_end.focus(); toast("Informe o endereço do novo local."); return false; }
       const link = f.link.value.trim(); if (!linkOk(link)) { toast("O link precisa começar com https://"); f.link.focus(); return false; }
+      /* 2. criar: prospect, local, orçamento */
+      if (novoPsp) pc = criarProspect({ nome: f.p_nome.value.trim(), pessoa: f.p_pessoa.value, doc: "", tel: f.p_tel.value.trim(), email: "", cidade: f.p_cidade.value.trim(), end: "", origem: f.p_origem.value, resp: f.resp.value, nota: "" });
+      const loc = f.local.value === "__novo" ? criarLocal(pc, f.l_end.value.trim(), f.l_cidade.value.trim(), f.l_tipo.value).id : f.local.value || null;
       const data = { titulo: f.titulo.value.trim(), setor: f.setor.value, tipo: f.tipo.value, stage: f.stage.value, temp: f.temp.value, prio: f.prio.value, valor: +f.valor.value || 0, link, prox: f.prox.value || null, resp: f.resp.value, local: loc };
       if (isNew) {
-        const nd = Object.assign({ id: "ORC-" + (++DB.seq.orc), clientId: c.id, status: "aberta", criado: off(0), origem: c.origem, arq: null }, data);
+        const nd = Object.assign({ id: "ORC-" + (++DB.seq.orc), clientId: pc.id, status: "aberta", criado: off(0), origem: pc.origem, arq: null }, data);
         DB.deals.push(nd); track(nd.id, "Orçamento", "—", "criado"); save(); toast(`${nd.id} criado na etapa “${nd.stage}”.`); after && after(nd);
       } else {
         if (data.stage === "Orçamento enviado" && d.stage !== data.stage && !d.orcEnviado) d.orcEnviado = off(0);
         const n = applyEdits(d, data, DEAL_LABELS, d.id); save(); toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); after && after(d);
       }
-    }, isNew ? "Criar orçamento" : "Salvar alterações");
+    }, pick ? "Gerar orçamento" : isNew ? "Criar orçamento" : "Salvar alterações");
     const f = bg.querySelector("form");
     const fill = () => { f.tipo.innerHTML = opts(SETORES[f.setor.value], d.tipo); };
     f.setor.onchange = fill; fill(); bindNovoLocal(bg);
+    if (pick) {
+      const nv = bg.querySelector("#novo-psp"), dup = bg.querySelector("#dup"), av = bg.querySelector("#aviso-cli");
+      f.cli.onchange = () => {
+        const novo = f.cli.value === "__novo", pc = !novo && f.cli.value ? client(+f.cli.value) : null;
+        nv.classList.toggle("hidden", !novo);
+        av.innerHTML = pc && pc.cli ? `<div class="warn" style="margin:0 0 8px">${esc(pc.nome)} <b>já é cliente</b> (${esc(pc.cli)}). Não é o primeiro contato: veja o histórico antes de ligar.</div>` : "";
+        f.local.innerHTML = localOptsPick(pc); f.local.dispatchEvent(new Event("change"));
+        if (pc) { f.resp.value = pc.resp; f.l_cidade.value = pc.cidade; f.l_tipo.value = pc.pessoa === "PJ" ? "Comercial" : "Residencial"; }
+      };
+      f.p_nome.oninput = f.p_tel.oninput = () => { dup.innerHTML = dupHtml(f.p_nome.value, f.p_tel.value, null, null); };
+    }
   }
+  /* locais do prospect escolhido (só "novo" e "a definir" para prospect novo ou sem escolha) */
+  function localOptsPick(pc) { return pc ? localOpts(pc, "", "— a definir —") : opts([["__novo", "+ Novo empreendimento (outro endereço)"]], "", "— a definir —"); }
   /* orçamento feito fora do CRM (planilha, PDF…): guarda o valor e o link do arquivo no Drive.
      Marcar "enviado ao cliente" registra a data e leva o orçamento para a etapa "Orçamento enviado". */
   function driveForm(d, after) {

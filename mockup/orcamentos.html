@@ -8,7 +8,8 @@
 <script>
 const { esc, money, fmtDate, rel, daysFromToday, fold } = V;
 const st = { ver: V.qs("ver") === "ganha" ? "ganha" : "aberta", q: "", resp: "", setor: "", temp: "", prio: "", quem: "" };
-const page = V.layout("orcamentos.html", "Orçamentos", "Do primeiro contato ao fechamento. Arraste os cartões entre as etapas; clique para abrir o orçamento.");
+const page = V.layout("orcamentos.html", "Orçamentos", "Do primeiro contato ao fechamento. Arraste os cartões entre as etapas; clique para abrir o orçamento.", `<button class="btn" id="gerar">Gerar Orçamento</button>`);
+document.getElementById("gerar").onclick = () => V.dealForm(null, null, d => { location.href = "orcamento.html?id=" + d.id; });
 const VER = [["aberta", "Em andamento"], ["ganha", "Ganhos"]];
 
 function filtered(status) {
@@ -74,8 +75,9 @@ function render() {
   });
 }
 render();
-V.tutorial("orcamentos-v3", [
+V.tutorial("orcamentos-v4", [
   { title: "Orçamentos", text: "Cada cartão é um orçamento: nasce no primeiro contato e guarda o valor e o link do arquivo no Drive (📎). As colunas são as etapas da venda." },
+  { sel: "#gerar", title: "Gerar Orçamento", text: "Escolha o prospect ou cadastre um novo aqui mesmo, depois o empreendimento (ou cadastre um novo) e preencha o orçamento. Tudo é criado de uma vez só: se algo estiver errado, nada é salvo." },
   { sel: "#ver", title: "Em andamento e ganhos", text: "O quadro mostra só o que está <b>em andamento</b>. Os <b>ganhos</b> ficam na outra lista, cada um com o projeto que gerou." },
   { sel: "#lk-leads", title: "Congelados e perdidos", text: "Quem tem orçamento congelado ou perdeu todos os orçamentos aparece na tela <b>Leads</b>, nas abas <b>Congelados</b> e <b>Perdidos</b>, com a data para retomar." },
   { sel: ".filters", title: "Filtros", text: "Os filtros <b>se somam</b>: por exemplo, responsável João <b>e</b> prioridade alta <b>e</b> só quem já é cliente. “Limpar filtros” volta a mostrar tudo." },
