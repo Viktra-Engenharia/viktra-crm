@@ -11,7 +11,7 @@ const { esc, money, fmtDate, rel } = V;
 V.load();
 const o = V.local(V.qs("id")) || V.db.locais[0];
 const c = V.client(o.clientId);
-let tab = V.qs("tab") || (o.obr ? "projetos" : "orc");
+let tab = V.qs("tab") || (V.lastArea() === "posvenda" && o.obr ? "projetos" : "orc");
 const active = V.lastArea() === "posvenda" && o.obr ? "obras.html" : "empreendimentos.html";
 const titulo = () => `${V.lcode(o)} · ${o.end}`;
 const page = V.layout(active, titulo(), "", `<button class="btn ghost" id="ed">Editar</button> <button class="btn sec" id="nd">+ Orçamento</button> <button class="btn" id="np">+ Projeto</button> <button class="btn ghost" id="arq"></button>`);
@@ -37,7 +37,7 @@ function render() {
   });
   ev.push({ at: o.desde, html: `Local cadastrado como empreendimento ${esc(o.id)}` });
   ev.sort((a, b) => b.at.localeCompare(a.at));
-  const tabs = (o.obr ? [["projetos", `Projetos (${projs.length})`]] : []).concat([["orc", `Orçamentos (${deals.length})`], ["linha", "Linha do tempo"], ["hist", "Alterações"]]);
+  const tabs = [["orc", `Orçamentos (${deals.length})`]].concat(o.obr ? [["projetos", `Projetos (${projs.length})`]] : []).concat([["hist", "Evolução"], ["linha", "Linha do tempo"]]);
   page.innerHTML = `${V.arqBanner(o)}
   <div class="card" id="l-info">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
@@ -50,7 +50,7 @@ function render() {
     </div>
     <p class="note">O local guarda só o tipo e o endereço. Unidade consumidora, padrão de entrada, telhado, contato no local, fotos e documentos ficam em cada <b>projeto</b>.</p>
   </div>
-  <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
+  <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}${k === "orc" ? " hot" : ""}">${l}</button>`).join("")}</div>
   ${tab === "projetos" ? `<div class="card"><table><tr><th>Projeto</th><th>Serviço</th><th>Situação</th><th>Etapas</th><th>Data</th><th>Resp.</th><th class="right">Valor</th></tr>
     ${projs.map(p => `<tr class="click" data-href="projeto.html?id=${p.code}"><td>${V.L.proj(p)}${p.orc ? `<div class="small muted">gerado pelo <a href="orcamento.html?id=${p.orc}">${p.orc}</a></div>` : ""}</td><td>${esc(p.setor)}<div class="small muted">${esc(p.tipo)}</div></td><td>${V.sitTag(p.sit)}</td><td>${V.progress(p)}</td>
       <td class="small">${p.concluido ? "concluído " + fmtDate(p.concluido) : p.agendado ? "agendado " + fmtDate(p.agendado) : p.contrato ? "contrato " + fmtDate(p.contrato) : "criado " + fmtDate(p.criado)}</td><td>${esc(p.resp)}</td><td class="right">${money(p.valor)}</td></tr>`).join("") || `<tr><td colspan="7" class="empty">Nenhum projeto.</td></tr>`}</table></div>`
@@ -62,12 +62,12 @@ function render() {
   page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = ev2 => { if (!ev2.target.closest("a")) location.href = tr.dataset.href; });
 }
 render();
-V.tutorial("local-v2", [
+V.tutorial("local-v3", [
   { title: "Página do local", text: "Um endereço de um prospect ou cliente. Nasce como <b>empreendimento</b> (EMP) e, quando o primeiro orçamento dele é ganho, vira <b>obra</b> (ganha o código OBR). É sempre o mesmo cadastro." },
   { sel: "#l-info", title: "Informações", text: "Os códigos (EMP → OBR), quem é o dono, o tipo e o endereço com link para o mapa. Os dados técnicos ficam em cada projeto." },
   { sel: "#nd", title: "Novo orçamento", text: "Uma nova venda para este mesmo endereço, mesmo que ele já seja obra (por exemplo, boiler depois do solar)." },
   { sel: "#np", title: "Novo projeto", text: "Só aparece nas obras. Cria um serviço que não veio de um orçamento ganho neste sistema, por exemplo uma obra antiga." },
-  { sel: ".tabs", title: "Abas", text: "<b>Projetos</b> (só nas obras), <b>Orçamentos</b> ligados a este local, a <b>linha do tempo</b> e as <b>alterações</b>." },
+  { sel: ".tabs", title: "Abas", text: "<b>Orçamentos</b> ligados a este local, <b>Projetos</b> (só nas obras), a <b>evolução</b>, com quem mudou o quê, e a <b>linha do tempo</b>." },
   { sel: "#arq", title: "Arquivar", text: "Tira o local das listas sem apagar nada." },
 ]);
 </script>

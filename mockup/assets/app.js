@@ -37,7 +37,7 @@
   const TIPOS_OBRA = ["Residencial", "Comercial", "Rural", "Industrial"];
   const TELHADOS = ["Cerâmica", "Fibrocimento", "Metálico", "Laje", "Solo", "Não se aplica"];
   const AREAS = {
-    comercial: { label: "Comercial", home: "index.html", nav: [["index.html", "Painel"], ["hoje.html", "Hoje"], ["prospects.html", "Prospects"], ["orcamentos.html", "Orçamentos"], ["leads.html", "Leads"], ["empreendimentos.html", "Empreendimentos"], ["metas.html", "Metas"]] },
+    comercial: { label: "Comercial", home: "index.html", nav: [["index.html", "Painel"], ["hoje.html", "Hoje"], ["leads.html", "Leads"], ["orcamentos.html", "Orçamentos"], ["prospects.html", "Prospects"], ["empreendimentos.html", "Empreendimentos"], ["metas.html", "Metas"]] },
     posvenda: { label: "Pós-venda", home: "pv-painel.html", nav: [["pv-painel.html", "Painel"], ["pv-hoje.html", "Hoje"], ["clientes.html", "Clientes"], ["projetos.html", "Projetos"], ["obras.html", "Obras"]] },
   };
   const AREA_OF = {};
@@ -412,15 +412,16 @@
   }
 
   /* ---------- arquivar (nunca apagar) ---------- */
-  function arquivar(obj, ref, nome, after) {
+  /* campo: o que aparece no histórico quando o item arquivado não é o próprio cadastro (ex.: "Observação arquivada") */
+  function arquivar(obj, ref, nome, after, campo = "Arquivado") {
     modal(`Arquivar ${nome}`, `<p>Sai das listas e dos painéis, mas <b>nada é apagado</b>: o histórico continua guardado e dá para desarquivar a qualquer momento.</p>
       <label>Motivo (opcional)</label><input name="mot" placeholder="Ex.: cadastro duplicado, desistiu de vez">`, f => {
       const who = needActor(); if (!who) return false;
       const mot = f.mot.value.trim();
-      obj.arq = { em: off(0), por: who, mot }; track(ref, "Arquivado", "não", mot ? `sim · ${mot}` : "sim"); save(); toast(`${nome} arquivado.`); after && after();
+      obj.arq = { em: off(0), por: who, mot }; track(ref, campo, "não", mot ? `sim · ${mot}` : "sim"); save(); toast(`${nome} arquivado.`); after && after();
     }, "Arquivar");
   }
-  function desarquivar(obj, ref, after) { if (!needActor()) return; track(ref, "Arquivado", "sim", "não"); obj.arq = null; save(); toast("Desarquivado."); after && after(); }
+  function desarquivar(obj, ref, after, campo = "Arquivado") { if (!needActor()) return; track(ref, campo, "sim", "não"); obj.arq = null; save(); toast("Desarquivado."); after && after(); }
   function arqBanner(obj) { return obj.arq ? `<div class="warn" style="margin:0 0 12px">Arquivado em ${fmtDate(obj.arq.em)} por ${esc(obj.arq.por)}${obj.arq.mot ? ` · ${esc(obj.arq.mot)}` : ""}. Não aparece nas listas nem nos painéis.</div>` : ""; }
 
   /* ---------- regras de atenção, separadas por área ---------- */
@@ -474,7 +475,7 @@
         <aside class="side">
           <div class="logo"><img src="assets/logo-branca.svg" alt="Viktra"></div>
           <div class="areas" role="tablist" aria-label="Área">${Object.entries(AREAS).map(([k, a]) => `<a href="${a.home}" class="${k === AREA ? "on" : ""}" role="tab" aria-selected="${k === AREA}">${a.label}</a>`).join("")}</div>
-          <nav>${AREAS[AREA].nav.map(([h, l]) => `<a href="${h}" class="${h === active ? "on" : ""}">${l}</a>`).join("")}</nav>
+          <nav>${AREAS[AREA].nav.map(([h, l]) => `<a href="${h}" class="${h === AREAS[AREA].home ? "home" : ""} ${h === active ? "on" : ""}">${l}</a>`).join("")}</nav>
           <div class="who" id="me">
             <div class="me-name">${esc(me.nome)}</div><div class="me-role">${esc(me.nome ? perfil(me) : "")}</div>
             ${me.admin ? `<a class="theme-btn" href="equipe.html">⚙ Equipe e acessos</a>` : ""}
@@ -683,7 +684,7 @@
       <div class="grid g2"><div><label>Valor (R$)</label><input name="valor" type="number" min="0" required value="${d.valor || ""}"></div>
         <div><label>Enviado ao cliente em</label><input type="date" name="env" value="${d.orcEnviado || off(0)}"></div></div>
       <label class="inline"><input type="checkbox" name="foi" ${d.orcEnviado || STAGES.indexOf(d.stage) < STAGES.indexOf("Orçamento enviado") ? "checked" : ""}> Já foi enviado ao cliente</label>
-      <p class="note">O arquivo fica no Drive da Viktra; o CRM guarda o link e o valor. Se o orçamento mudar, atualize o arquivo (ou troque o link) e o valor: a aba <b>Alterações</b> guarda os valores anteriores.</p>`, f => {
+      <p class="note">O arquivo fica no Drive da Viktra; o CRM guarda o link e o valor. Se o orçamento mudar, atualize o arquivo (ou troque o link) e o valor: a aba <b>Evolução</b> guarda os valores anteriores.</p>`, f => {
       const who = needActor(); if (!who) return false;
       const link = f.link.value.trim(); if (!linkOk(link) || !link) { toast("O link precisa começar com https://"); f.link.focus(); return false; }
       const data = { link, valor: +f.valor.value || 0 };

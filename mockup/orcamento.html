@@ -69,18 +69,18 @@ function render() {
       ${f("Enviado ao cliente em", d.orcEnviado ? fmtDate(d.orcEnviado) : "")}${f("Criado em", fmtDate(d.criado))}${d.fechado ? f("Fechado em", fmtDate(d.fechado)) : ""}
     </div>
   </div>
-  <div class="tabs">${[["contatos", `Contatos (${contatos.length})`], ["hist", "Alterações"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
+  <div class="tabs">${[["contatos", `Contatos (${contatos.length})`], ["hist", "Evolução"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
   ${tab === "contatos" ? `<div class="card"><div class="tl">${contatos.map(i => `<div class="it"><div class="when">${fmtDate(i.at)} · ${rel(i.at)}</div><b>${esc(i.kind)}</b> · ${esc(i.by)}<div>${esc(i.text)}</div></div>`).join("") || `<p class="empty">Nenhum contato registrado.</p>`}</div></div>`
     : V.histHtml([d.id])}`;
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
 }
 render();
-V.tutorial("orcamento-v3", [
+V.tutorial("orcamento-v4", [
   { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato e, quando é ganho, <b>gera um projeto</b> no pós-venda. O arquivo do orçamento (planilha, PDF) fica no <b>Drive</b>; aqui ficam o valor e o link." },
   { sel: "#o-etapas", title: "Etapa e status", text: "Em que etapa a venda está. Ganho: mostra o projeto gerado. Congelado: o prospect aparece em <b>Leads → Congelados</b>. Perdido: se todos os orçamentos dele forem perdidos, aparece em <b>Leads → Perdidos</b>." },
   { sel: "#o-info", title: "Informações", text: "Prospect ou cliente (com a marca <b>JÁ É CLIENTE</b>), valor, <b>link do orçamento no Drive</b>, o <b>local</b> do serviço (empreendimento ou obra), prioridade, temperatura e próximo contato." },
   { sel: "#acts", title: "Ações", text: "<b>Dia a dia:</b> <b>Registrar contato</b>; <b>+ Link do Drive</b> (depois vira <b>Atualizar orçamento</b>) guarda o link, o valor e a data de envio; <b>Drive ↗</b> abre o arquivo. <b>Desfecho:</b> <b>Ganhar</b> pede o valor fechado e o local e gera o projeto; <b>Perder</b> pede o motivo. Em <b>Mais ▾</b>: editar dados, <b>Congelar</b> (pede a data para retomar) e <b>Arquivar</b>. Se o orçamento estiver perdido ou congelado, aparece <b>Reabrir</b>." },
-  { sel: ".tabs", title: "Contatos e alterações", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores." },
+  { sel: ".tabs", title: "Contatos e evolução", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores." },
 ]);
 </script>
 </body>
