@@ -16,6 +16,7 @@
   const STAGES = ["Novo", "Contato feito", "Visita técnica", "Orçamento enviado", "Negociação"];
   const SITUACOES = ["Aguardando agendamento", "Agendada", "Em andamento", "Concluída"];
   const PRIORIDADES = ["Alta", "Média", "Baixa"];
+  const FORMAS = ["Pix", "Boleto", "Cartão de crédito", "Cartão de débito", "Transferência", "Dinheiro", "Cheque", "Financiamento"];
   const PERDAS = ["Preço", "Escolheu concorrente", "Desistiu do serviço", "Sem retorno do cliente", "Sem viabilidade técnica", "Financiamento negado", "Outro"];
   const SETORES = {
     "Energia Solar": ["Fotovoltaico residencial", "Fotovoltaico comercial", "Fotovoltaico rural"],
@@ -70,6 +71,9 @@
     return n < 0 ? `há ${-n} dias` : `em ${n} dias`;
   }
   function money(v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }); }
+  function money2(v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  /* dinheiro sempre em centavos inteiros: nunca comparar decimais */
+  function cents(v) { return Math.round(Number(v) * 100); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function digits(s) { return String(s || "").replace(/\D/g, ""); }
   function fold(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
@@ -104,8 +108,13 @@
       const v = ex.v || []; delete ex.v; const id = "ORC-" + (++o);
       return Object.assign({ id, clientId, local, titulo, setor, tipo, stage, status: "aberta", temp, prio, valor: v.length ? v[v.length - 1][0] : valor, link: v.length ? `https://drive.google.com/drive/folders/exemplo-${id.toLowerCase()}` : "", prox, criado: off(-20), resp: c.resp, origem: c.origem, arq: null }, ex);
     };
+    /* plano de pagamento de exemplo: parcelas numeradas por vencimento; baixas = pagamentos recebidos */
+    const PA = (forma, valor, venc, baixas) => ({ forma, valor, venc, baixas: baixas || [] });
+    const BX = (id, em, valor, forma, por) => ({ id, em, valor, forma, por, estorno: null });
+    const SERIE = (forma, valor, k, ini) => Array.from({ length: k }, (_, i) => PA(forma, valor, addMeses(ini, i)));
+    const PLANO = ps => ps.sort((a, b) => a.venc.localeCompare(b.venc)).map((p, i) => Object.assign({ n: i + 1 }, p));
     const deals = [
-      D(4, "EMP-038", "Solar 6 kWp residência", "Energia Solar", "Fotovoltaico residencial", "Orçamento enviado", "Quente", "Média", 0, off(-2), { orcEnviado: off(-9), v: [[28500, -9, "6 kWp · 11 módulos 550 W + inversor 5 kW · instalação inclusa"]] }),
+      D(4, "EMP-038", "Solar 6 kWp residência", "Energia Solar", "Fotovoltaico residencial", "Orçamento enviado", "Quente", "Média", 0, off(-2), { orcEnviado: off(-9), v: [[28500, -9, "6 kWp · 11 módulos 550 W + inversor 5 kW · instalação inclusa"]], checklist: [{ nome: "Conta de luz recebida (exemplo)", ok: true, em: off(-12), por: "João", modelo: false }, { nome: "Fotos do telhado (exemplo)", ok: false, em: null, por: null, modelo: false }] }),
       D(4, "EMP-038", "Boiler 300 L", "Climatização", "Boiler", "Contato feito", "Morno", "Baixa", 9800, off(3)),
       D(5, "EMP-039", "Solar 15 kWp clínica", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Alta", 0, off(0), { orcEnviado: off(-6), v: [[64000, -10, "15 kWp · pagamento à vista"], [61000, -6, "15 kWp · revisada: financiamento em 60x e 5% de desconto"]] }),
       D(6, "EMP-040", "Solar rural 30 kWp", "Energia Solar", "Fotovoltaico rural", "Visita técnica", "Morno", "Média", 112000, off(1)),
@@ -118,14 +127,18 @@
       D(9, "EMP-019", "Manutenção elétrica sítio", "Elétrica", "Manutenção", "Orçamento enviado", "Frio", "Baixa", 0, off(4), { orcEnviado: off(-3), v: [[3200, -3, "Revisão do quadro e troca de disjuntores"]] }),
       D(6, "EMP-040", "Bomba solar irrigação", "Energia Solar", "Fotovoltaico rural", "Contato feito", "Frio", "Média", 0, null, { status: "congelada", retomar: off(9), motivo: "Retomar após a colheita" }),
       D(10, "EMP-042", "Retrofit iluminação", "Elétrica", "Adequação", "Novo", "Frio", "Baixa", 0, null, { status: "congelada", retomar: off(4), motivo: "Retomar em dezembro" }),
-      D(3, "EMP-035", "Solar 10 kWp padaria", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(-12), projeto: "OBR-110-PRO-02", v: [[47000, -18, "10 kWp · 18 módulos 550 W"]] }),
-      D(2, "EMP-028", "Solar área comum", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Alta", 0, null, { status: "ganha", fechado: off(-40), projeto: "OBR-098-PRO-02", v: [[92000, -55, "20 kWp"], [88000, -45, "20 kWp · revisada depois da assembleia"]] }),
+      D(3, "EMP-035", "Solar 10 kWp padaria", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(-12), projeto: "OBR-110-PRO-02", v: [[47000, -18, "10 kWp · 18 módulos 550 W"]],
+        parcelas: PLANO([PA("Pix", 17000, off(-10), [BX(1, off(-10), 17000, "Pix", "Jessica")]), ...SERIE("Boleto", 10000, 3, off(20))]) }),
+      D(2, "EMP-028", "Solar área comum", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Alta", 0, null, { status: "ganha", fechado: off(-40), projeto: "OBR-098-PRO-02", v: [[92000, -55, "20 kWp"], [88000, -45, "20 kWp · revisada depois da assembleia"]],
+        parcelas: PLANO([PA("Pix", 28000, off(-38), [BX(1, off(-38), 28000, "Pix", "Andrey")]), ...SERIE("Boleto", 10000, 6, off(-8)).map((p, i) => i ? p : Object.assign(p, { baixas: [BX(2, off(-7), 4000, "Pix", "Andrey")] }))]) }),
       D(9, "EMP-012", "Boiler 500 L", "Climatização", "Boiler", "Orçamento enviado", "Morno", "Baixa", 0, null, { status: "perdida", fechado: off(-25), motivo: "Escolheu concorrente", motivoTxt: "Já instalou com outra empresa.", v: [[12000, -35, "Boiler 500 L + instalação"]] }),
-      D(7, "EMP-024", "Solar 5 kWp", "Energia Solar", "Fotovoltaico residencial", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(-70), projeto: "OBR-087-PRO-01", v: [[24000, -75, "5 kWp"]] }),
+      D(7, "EMP-024", "Solar 5 kWp", "Energia Solar", "Fotovoltaico residencial", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(-70), projeto: "OBR-087-PRO-01", v: [[24000, -75, "5 kWp"]],
+        parcelas: PLANO([PA("Cartão de crédito", 24000, off(-68), [BX(1, off(-68), 24000, "Cartão de crédito", "Jessica")])]) }),
       D(5, "EMP-039", "Elétrica consultórios", "Elétrica", "Adequação", "Orçamento enviado", "Frio", "Baixa", 0, null, { status: "perdida", fechado: off(-50), motivo: "Preço", motivoTxt: "Achou caro. Pediu para falar de novo no ano que vem.", retomar: off(40), v: [[8000, -55, "Adequação dos quadros dos consultórios"]] }),
       D(2, "EMP-028", "Carregadores veiculares na garagem", "Elétrica", "Carregador veicular", "Orçamento enviado", "Morno", "Média", 0, off(3), { orcEnviado: off(-4), v: [[42000, -4, "6 carregadores 7 kW + infraestrutura"]] }),
       D(13, "EMP-045", "Solar nas 60 casas do loteamento", "Energia Solar", "Fotovoltaico residencial", "Visita técnica", "Quente", "Alta", 380000, off(1)),
-      D(1, "EMP-031", "Carregador veicular na garagem", "Elétrica", "Carregador veicular", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(md), projeto: "OBR-103-PRO-03", v: [[9500, md - 6, "Carregador 7 kW + circuito dedicado"]] }),
+      D(1, "EMP-031", "Carregador veicular na garagem", "Elétrica", "Carregador veicular", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(md), projeto: "OBR-103-PRO-03", v: [[9500, md - 6, "Carregador 7 kW + circuito dedicado"]],
+        parcelas: PLANO([PA("Pix", 9500, off(7))]) }),
       D(2, "EMP-028", "Iluminação LED da área comum", "Elétrica", "Adequação", "Negociação", "Morno", "Baixa", 0, null, { status: "ganha", fechado: off(md), projeto: "OBR-098-PRO-03", v: [[18000, md - 8, "Troca de 120 luminárias por LED"]] }),
       /* prospects com TODOS os orçamentos perdidos: aparecem em Leads → Perdidos */
       D(14, null, "Solar 12 kWp mercado", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Morno", "Média", 0, null, { status: "perdida", fechado: off(-15), motivo: "Financiamento negado", motivoTxt: "Banco recusou o crédito. Tentar de novo com outra linha.", retomar: off(20), v: [[54000, -30, "12 kWp · financiamento 48x"]] }),
@@ -424,6 +437,105 @@
   function desarquivar(obj, ref, after, campo = "Arquivado") { if (!needActor()) return; track(ref, campo, "sim", "não"); obj.arq = null; save(); toast("Desarquivado."); after && after(); }
   function arqBanner(obj) { return obj.arq ? `<div class="warn" style="margin:0 0 12px">Arquivado em ${fmtDate(obj.arq.em)} por ${esc(obj.arq.por)}${obj.arq.mot ? ` · ${esc(obj.arq.mot)}` : ""}. Não aparece nas listas nem nos painéis.</div>` : ""; }
 
+  /* ---------- pagamentos ----------
+     O plano do orçamento (d.parcelas) é uma lista de parcelas: forma, valor e vencimento.
+     Cada parcela recebe baixas (pagamentos). Baixa errada não se apaga: estorna. Tudo em centavos inteiros. */
+  /* divide em n partes, a sobra de centavos vai um a um a partir da primeira */
+  function dividir(total, n) {
+    const c = cents(total), base = Math.floor(c / n), sobra = c - base * n;
+    return Array.from({ length: n }, (_, i) => (base + (i < sobra ? 1 : 0)) / 100);
+  }
+  /* mesmo dia, limitado ao último dia do mês; sempre a partir da data original */
+  function addMeses(s, k) {
+    const [y, m, d] = s.slice(0, 10).split("-").map(Number);
+    const t = m - 1 + k, ano = y + Math.floor(t / 12), mes = ((t % 12) + 12) % 12;
+    return iso(new Date(ano, mes, Math.min(d, new Date(ano, mes + 1, 0).getDate())));
+  }
+  const dataOk = s => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) && iso(parse(s)) === s;
+  const baixasOk = p => (p.baixas || []).filter(b => !b.estorno);
+  function pagoParcela(p) { return baixasOk(p).reduce((t, b) => t + cents(b.valor), 0) / 100; }
+  const saldoCents = p => cents(p.valor) - cents(pagoParcela(p));
+  function pgto(d) {
+    const ps = d.parcelas || [], total = d.valor || 0;
+    const plano = ps.reduce((t, p) => t + cents(p.valor), 0), pago = ps.reduce((t, p) => t + cents(pagoParcela(p)), 0), tc = cents(total);
+    const status = tc > 0 && pago >= tc ? "total" : pago > 0 ? "parcial" : ps.length ? "nada" : "sem";
+    const atrasadas = d.status === "ganha" ? ps.filter(p => saldoCents(p) > 0 && p.venc < off(0)).map(p => ({ n: p.n, saldo: saldoCents(p) / 100, dias: -daysFromToday(p.venc) })) : [];
+    const prox = ps.filter(p => saldoCents(p) > 0 && p.venc >= off(0)).sort((a, b) => a.venc.localeCompare(b.venc))[0];
+    return { status, total, pago: pago / 100, saldo: Math.max(0, tc - pago) / 100, plano: plano / 100, difere: ps.length > 0 && plano !== tc, atrasadas, proxima: prox ? { n: prox.n, saldo: saldoCents(prox) / 100, venc: prox.venc } : null };
+  }
+  function pgtoTag(d) {
+    const g = pgto(d), n = g.atrasadas.length;
+    const t = { sem: ["cold", "Sem forma de pagamento"], nada: ["navy", "Nada pago"], parcial: ["media", "Pago parcialmente"], total: ["ok", "Pago"] }[g.status];
+    return `<span class="tag ${t[0]}">${t[1]}</span>` + (n ? ` <span class="tag alta">${n} ${n > 1 ? "vencidas" : "vencida"}</span>` : "");
+  }
+  /* ex.: Pix 1x R$ 17.000,00 + Boleto 3x R$ 30.000,00 (soma por forma, na ordem em que aparecem) */
+  function resumoForma(d) {
+    const por = new Map();
+    (d.parcelas || []).forEach(p => { const x = por.get(p.forma) || { n: 0, c: 0 }; x.n++; x.c += cents(p.valor); por.set(p.forma, x); });
+    return [...por].map(([f, x]) => `${f} ${x.n}x ${money2(x.c / 100)}`).join(" + ");
+  }
+  const assinatura = ps => ps.map(p => `${p.forma}|${cents(p.valor)}|${p.venc}`).join(";");
+  /* lista: [{ n?, forma, valor, venc }]. `n` aponta a parcela que já existia (mantém as baixas); sem `n` é nova.
+     Valida tudo antes de mexer em qualquer coisa. */
+  function salvarParcelas(d, lista) {
+    if (!needActor()) return { ok: false, erro: "" };
+    if (d.status !== "aberta" && d.status !== "ganha") return { ok: false, erro: "Só dá para combinar o pagamento de um orçamento em andamento ou ganho." };
+    if (!Array.isArray(lista)) return { ok: false, erro: "Confira as parcelas." };
+    const antes = d.parcelas || [], novas = [], usados = new Set();
+    for (let i = 0; i < lista.length; i++) {
+      const it = lista[i] || {}, ant = Number.isInteger(it.n) ? antes.find(p => p.n === it.n) : null, N = ant ? ant.n : i + 1;
+      if (!FORMAS.includes(it.forma)) return { ok: false, erro: `Escolha a forma da parcela ${N}.` };
+      const c = typeof it.valor === "number" || (typeof it.valor === "string" && it.valor.trim() !== "") ? cents(it.valor) : NaN;
+      if (!Number.isFinite(c) || c <= 0 || !dataOk(it.venc)) return { ok: false, erro: `Confira o valor e o vencimento da parcela ${N}.` };
+      if (ant && usados.has(ant.n)) return { ok: false, erro: `A parcela ${N} aparece mais de uma vez.` };
+      if (ant) usados.add(ant.n);
+      novas.push({ ant, forma: it.forma, valor: c / 100, venc: it.venc });
+    }
+    const soma = novas.reduce((t, p) => t + cents(p.valor), 0);
+    if (soma !== cents(d.valor)) return { ok: false, erro: `As parcelas somam ${money2(soma / 100)} e o orçamento é ${money2(d.valor)}.` };
+    for (const a of antes) if ((a.baixas || []).length && !usados.has(a.n)) return { ok: false, erro: `A parcela ${a.n} já tem pagamento registrado.` };
+    for (const p of novas) if (p.ant && cents(p.valor) < cents(pagoParcela(p.ant))) return { ok: false, erro: `A parcela ${p.ant.n} já tem pagamento registrado.` };
+    const ordem = novas.map((p, i) => [p, i]).sort((a, b) => a[0].venc.localeCompare(b[0].venc) || a[1] - b[1]).map(x => x[0]);
+    const depois = ordem.map((p, i) => ({ n: i + 1, forma: p.forma, valor: p.valor, venc: p.venc, baixas: p.ant ? p.ant.baixas || [] : [] }));
+    const de = resumoForma(d), mudou = assinatura(antes) !== assinatura(depois);
+    d.parcelas = depois;
+    if (mudou) { const para = resumoForma(d); track(d.id, "Forma de pagamento", de, para === de ? `${para} · vencimentos alterados` : para); }
+    save();
+    return { ok: true };
+  }
+  function registrarBaixa(d, n, x) {
+    if (!needActor()) return { ok: false, erro: "" };
+    const who = actor(), a = x || {};
+    if (d.status !== "ganha") return { ok: false, erro: "Só orçamento ganho recebe pagamento." };
+    const p = (d.parcelas || []).find(q => q.n === n);
+    if (!p) return { ok: false, erro: "Parcela não encontrada." };
+    const c = typeof a.valor === "number" || (typeof a.valor === "string" && a.valor.trim() !== "") ? cents(a.valor) : NaN;
+    if (!Number.isFinite(c) || c <= 0) return { ok: false, erro: "Informe o valor recebido." };
+    if (c > saldoCents(p)) return { ok: false, erro: `O valor passa do saldo da parcela (${money2(saldoCents(p) / 100)}).` };
+    const em = a.em == null ? off(0) : a.em;
+    if (!dataOk(em)) return { ok: false, erro: "Informe a data do recebimento." };
+    if (em > off(0)) return { ok: false, erro: "A data do recebimento não pode ser futura." };
+    const forma = a.forma == null ? p.forma : a.forma;
+    if (!FORMAS.includes(forma)) return { ok: false, erro: "Escolha a forma do pagamento." };
+    const id = Math.max(0, ...d.parcelas.flatMap(q => (q.baixas || []).map(b => b.id))) + 1;
+    (p.baixas || (p.baixas = [])).push({ id, em, valor: c / 100, forma, por: who, estorno: null });
+    track(d.id, `Pagamento da parcela ${n}`, "—", `${money2(c / 100)} · ${forma} · ${fmtDate(em)}`);
+    save();
+    return { ok: true };
+  }
+  function estornarBaixa(d, n, baixaId) {
+    if (!needActor()) return { ok: false, erro: "" };
+    const p = (d.parcelas || []).find(q => q.n === n), b = p && (p.baixas || []).find(x => x.id === baixaId);
+    if (!b || b.estorno) return { ok: false, erro: "Pagamento não encontrado." };
+    b.estorno = { em: off(0), por: actor() };
+    track(d.id, `Pagamento da parcela ${n}`, `${money2(b.valor)} · ${b.forma} · ${fmtDate(b.em)}`, "estornado");
+    save();
+    return { ok: true };
+  }
+  const ganhosAtivos = () => DB.deals.filter(d => d.status === "ganha" && ativo(d));
+  function recebimentos() { return ganhosAtivos().flatMap(d => (d.parcelas || []).flatMap(p => baixasOk(p).map(b => ({ d, p, b })))); }
+  function aReceber() { return ganhosAtivos().flatMap(d => (d.parcelas || []).filter(p => saldoCents(p) > 0).map(p => ({ d, p, saldo: saldoCents(p) / 100 }))); }
+
   /* ---------- regras de atenção, separadas por área ---------- */
   const SEV = { Alta: 3, "Média": 2, Baixa: 1 };
   function alerts(ar) {
@@ -438,6 +550,7 @@
           if (age > DB.alertas.orcSemRetorno && (!last || last <= d.orcEnviado)) push(c, "Média", `Orçamento ${d.id} enviado sem retorno há ${age} dias`, age, `orcamento.html?id=${d.id}`);
         }
       });
+      ganhosAtivos().forEach(d => pgto(d).atrasadas.forEach(x => push(client(d.clientId), "Alta", `Parcela ${x.n} do ${d.id} vencida há ${x.dias} ${x.dias === 1 ? "dia" : "dias"}`, x.dias, `orcamento.html?id=${d.id}&tab=pag`)));
       DB.clients.filter(ativo).forEach(c => { const p = pausa(c);
         if (p && p.retomar && daysFromToday(p.retomar) <= 0) push(c, "Baixa", `Prospect ${p.kind} para retomar desde ${fmtDate(p.retomar)}`, -daysFromToday(p.retomar), `leads.html?aba=${p.kind === "perdido" ? "perdidos" : "congelados"}`); });
     } else {
@@ -881,11 +994,12 @@
   requireLogin();
 
   window.V = {
-    TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, ETAPAS, CONTRATO, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
+    FORMAS, TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, ETAPAS, CONTRATO, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
     load, save, get db() { return DB; }, actor, member, perfil, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, criarLocal,
     clientForm, dealForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, areaTasks, taskForm, taskRows, bindTaskRows,
+    cents, money2, dividir, addMeses, pagoParcela, pgto, pgtoTag, resumoForma, salvarParcelas, registrarBaixa, estornarBaixa, recebimentos, aReceber,
     off, now, iso, parse, today, addDays, daysFromToday, periodRange, inRange, startOfWeek, fmtDate, fmtDateTime, rel, money, esc, digits, fold, qs,
   };
 })();
