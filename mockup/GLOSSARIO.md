@@ -32,7 +32,7 @@ Todos os exemplos são fictícios. As decisões abaixo foram confirmadas pela en
 
 | Área | Menu |
 |---|---|
-| **Comercial** | Painel · Hoje · Prospects · Orçamentos · Leads · Empreendimentos |
+| **Comercial** | Painel · Hoje · Leads · Orçamentos · Prospects · Empreendimentos · Metas |
 | **Pós-venda** | Painel · Hoje · Clientes · Projetos · Obras |
 
 ---
@@ -133,12 +133,14 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 
 **Código:** `ORC-###`, por exemplo `ORC-203`.
 
-**Valor e arquivo:** o documento do orçamento (planilha, PDF) é feito **fora do CRM** e fica no **Drive da Viktra**. O orçamento no CRM guarda só o **valor** e o **link do arquivo no Drive**, e a data em que foi **enviado ao cliente**. Antes do envio, o valor é uma estimativa. Se a proposta mudar, atualiza-se o arquivo (ou o link) e o valor; a aba *Alterações* guarda os valores anteriores. **Não há versões (v1, v2…) dentro do CRM** enquanto não existir um gerador de orçamentos próprio.
+**Valor e arquivo:** o documento do orçamento (planilha, PDF) é feito **fora do CRM** e fica no **Drive da Viktra**. O orçamento no CRM guarda só o **valor** e o **link do arquivo no Drive**, e a data em que foi **enviado ao cliente**. Antes do envio, o valor é uma estimativa. Se a proposta mudar, atualiza-se o arquivo (ou o link) e o valor; a aba *Evolução* guarda os valores anteriores. **Não há versões (v1, v2…) dentro do CRM** enquanto não existir um gerador de orçamentos próprio.
 
 **O que guarda:**
 - serviço (setor e tipo);
 - valor e link do arquivo no Drive;
 - etapa da venda: Novo → Contato feito → Visita técnica → Orçamento enviado → Negociação;
+- **forma de pagamento**: as parcelas combinadas, que podem ser definidas com o orçamento em andamento ou ganho;
+- **checklist**: o que falta reunir para este tipo de orçamento;
 - **prioridade**;
 - **temperatura**;
 - responsável e próximo contato;
@@ -166,15 +168,18 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - é **gerado** por um orçamento ganho;
 - excepcionalmente, pode ser criado direto numa obra, para um serviço combinado sem orçamento (por exemplo, uma manutenção).
 
-**Situação:** Aguardando contrato → Aguardando agendamento → Agendada → Em andamento → Concluído, ou Cancelado.
+**Situação:** Aguardando agendamento → Agendada → Em andamento → Concluída. São só quatro.
 
-**Contrato:** é a **primeira atividade** de todo projeto, feita pelo **pós-venda**. Enquanto o contrato não é registrado, o projeto não pode ser agendado.
+**Contrato:** é a **etapa 1** de todo projeto, feita pelo **pós-venda**. Enquanto o contrato não é registrado, o projeto não pode ser agendado. Quem ainda não tem contrato aparece como "projeto sem contrato" (em Hoje do pós-venda, "Contratos para assinar").
+
+**Cancelado:** não é uma situação. Cancelar um projeto é **arquivá-lo**, com o motivo (veja Arquivar).
 
 **O que guarda:**
 - serviço, valor, responsável técnico e o orçamento que o gerou;
+- **observações do projeto** (veja abaixo);
 - datas: criação, contrato, agendamento e conclusão;
 - **etapas** de execução, cada uma com a data e o nome de quem marcou;
-- **dados técnicos**: unidade consumidora, concessionária, padrão de entrada, telhado, contato no local, potência, equipamentos, garantias e observações. No sistema real, também fotos e documentos (contrato, ART, homologação).
+- **dados técnicos**: unidade consumidora, concessionária, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. No sistema real, também fotos e documentos (contrato, ART, homologação).
 
 **O que não é:**
 - Não é o orçamento: o orçamento é a venda; o projeto é a execução depois da venda.
@@ -184,6 +189,44 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 **Nome no código:** `Project`.
 
 **Em aberto:** a lista de etapas de cada tipo de serviço. A lista que está no protótipo é provisória.
+
+## Forma de pagamento
+
+**O que é:** como o cliente vai pagar um orçamento: uma lista de **parcelas**. Cada parcela tem a sua forma (Pix, boleto, cartão…), o seu valor e o seu vencimento. Por exemplo: Pix de entrada e três boletos.
+
+**Quando se combina:** com o orçamento **em andamento ou ganho**. As parcelas precisam somar o valor do orçamento. Dá para dividir "em x vezes" de uma vez só.
+
+**Onde fica:** na aba **Pagamento** do orçamento. A página do projeto mostra só um resumo.
+
+**O que não é:** não é nota fiscal, nem emissão de boleto ou Pix, nem juros e multa.
+
+## Parcela
+
+**O que é:** uma parte da forma de pagamento. **Pertence ao orçamento**, não ao projeto.
+
+**Código:** `ORC-203/P3` (a parcela 3 do orçamento 203). As parcelas são numeradas pela ordem de vencimento.
+
+**Situação (escrita na tela):** A vencer, Paga em parte, Paga ou **Vencida** (passou do vencimento e ainda falta receber). Parcela vencida de orçamento ganho gera um alerta **Alto** no **Comercial**.
+
+## Baixa
+
+**O que é:** o registro de um pagamento recebido numa parcela: valor, data e forma. Uma parcela pode ter **várias baixas**, e a baixa pode ser menor que a parcela (pagamento parcial). Só orçamento **ganho** recebe baixa.
+
+**Quem registra:** qualquer pessoa da equipe, e o nome dela fica guardado.
+
+## Estorno
+
+**O que é:** o jeito de corrigir uma baixa errada. **Baixa não se apaga:** ela é estornada. Continua no histórico, riscada, com quem estornou e quando, e o valor volta a ficar em aberto na parcela. Pagamento estornado não conta na meta.
+
+## Checklist do orçamento
+
+**O que é:** a lista do que falta reunir para fazer o orçamento, de acordo com o **tipo** dele (setor + tipo, por exemplo conta de luz e fotos do telhado). Cada item marcado guarda a data e quem marcou. Dá para adicionar itens a um orçamento.
+
+**Em aberto:** as listas-modelo de cada tipo ainda não foram definidas. Por enquanto estão **vazias**.
+
+## Observações do projeto
+
+**O que é:** anotações livres sobre o projeto (por exemplo, "portão azul na lateral"), cada uma com o nome de quem escreveu e a data. Ficam na aba **Observações**. Não se apaga: arquiva-se. Ela substitui o antigo campo "Observações técnicas", que saiu de Informações.
 
 ---
 
@@ -198,7 +241,8 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - **Prioridade:** Alta, Média ou Baixa. Diz o quanto o negócio importa **para a Viktra**: valor, cliente estratégico, prazo.
 - **Temperatura:** Quente, Morno ou Frio. Diz o quanto **o cliente** está interessado. É diferente da prioridade.
 - **Meta:** o que a empresa ou uma pessoa se propõe a fazer num **período** (mês, trimestre ou ano). Junta um **indicador**, **de quem** é (a empresa ou uma pessoa), o **alvo** e, se quiser, um **filtro** (setor ou origem). O CRM conta o realizado sozinho; ninguém digita. Código: `Goal` (`indicador`, `periodo`, `alvo`, `setor`, `origem`; pessoa vazia = empresa).
-- **Indicadores de meta:** *Prospecção*: novos leads, leads que viraram prospect, contatos registrados, visitas técnicas feitas. *Funil*: orçamentos enviados, valor orçado enviado. *Fechamento*: valor fechado (soma dos orçamentos **ganhos**, pelo **valor fechado**), vendas fechadas. *Pós-venda*: reuniões de pós-venda, projetos concluídos. Não são metas: taxa de conversão e ticket médio.
+- **Indicadores de meta:** *Prospecção*: novos leads, leads que viraram prospect, contatos registrados, visitas técnicas feitas. *Funil*: orçamentos enviados, valor orçado enviado. *Fechamento*: valor fechado (soma dos orçamentos **ganhos**, pelo **valor fechado**), vendas fechadas. *Financeiro*: **valor recebido** (soma das baixas do período, pela data em que o dinheiro entrou; estorno não conta). *Pós-venda*: reuniões de pós-venda, projetos concluídos. Não são metas: taxa de conversão e ticket médio.
+  - **Fechado, recebido e previsto:** *fechado* é o que se vendeu. *Recebido* é o que já entrou. *Previsto* é o que ainda deve entrar até o fim do período (parcelas que vencem nele; no período atual, também as já vencidas). O alvo da meta é fixo e só o Admin muda; o realizado sobe a cada baixa e desce no estorno.
 - **Crédito da meta:** quem leva o número. Venda e orçamento enviado: o responsável pelo orçamento. Lead: o responsável pelo lead. Contato: quem registrou. Visita e reunião: quem participou. Projeto concluído: o responsável técnico.
 - **Ritmo:** onde a barra da meta deveria estar hoje para bater no fim do período, contando dias úteis. *No ritmo*, *Abaixo do ritmo*, *Meta batida*, *Não batida* (período encerrado).
 - **Etapa:** a palavra vale para duas coisas.

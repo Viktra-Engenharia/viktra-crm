@@ -28,10 +28,11 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 |---|---|
 | **Painel**: orçamentos, prontos para fechar, **suas metas e as da empresa**, funil, leads para retomar | **Painel**: clientes, serviços concluídos (semana / mês / ano), agenda, projetos parados |
 | **Hoje**: contatos de venda e tarefas | **Hoje**: contratos para assinar, projetos para agendar, instalações da semana, tarefas |
-| **Prospects**: pessoas qualificadas (quem já fechou aparece como **JÁ É CLIENTE**) | **Clientes**: quem já fechou (CLI) |
-| **Orçamentos**: quadro por etapa, com valor, link do arquivo no Drive, prioridade e filtros | **Projetos**: cada serviço vendido, do contrato à conclusão |
-| **Leads**: contatos novos (LEAD) e, em abas, prospects congelados e perdidos | **Obras**: locais com serviço fechado (OBR) |
+| **Leads**: contatos novos (LEAD) e, em abas, prospects congelados e perdidos | **Clientes**: quem já fechou (CLI) |
+| **Orçamentos**: quadro por etapa e lista dos ganhos, com **Gerar Orçamento**, valor, link do Drive, checklist e **pagamento** | **Projetos**: cada serviço vendido, do contrato à conclusão |
+| **Prospects**: pessoas qualificadas (quem já fechou aparece como **JÁ É CLIENTE**) | **Obras**: locais com serviço fechado (OBR) |
 | **Empreendimentos**: todos os locais (quem já fechou aparece como **JÁ É OBRA**) | |
+| **Metas**: da empresa e de cada pessoa | |
 
 ## O que dá para experimentar
 
@@ -41,6 +42,10 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
   - transforma o empreendimento em obra e o prospect em cliente.
 
   Depois, veja que o Carlos continua em Prospects com a marca **JÁ É CLIENTE**, e que o outro orçamento dele (boiler) mostra o aviso "não é o primeiro contato".
+- **Gerar Orçamento**: em **Orçamentos**, clique em **Gerar Orçamento**. Escolha um prospect e um empreendimento que já existem ou cadastre os dois novos ali mesmo. Tudo é criado de uma vez; se algo estiver errado, nada é salvo.
+- **Pix + boleto**: na página de um orçamento, aba **Pagamento**, use **Editar forma de pagamento**. Combine, por exemplo, um Pix de entrada e boletos "em x vezes". As parcelas têm de somar o valor do orçamento.
+- **Pagar em parte**: abra o `ORC-221` (ganho), aba **Pagamento**, clique em **Registrar pagamento** numa parcela e informe um valor menor que o saldo. A parcela passa a "Paga em parte". Um pagamento errado não se apaga: use **Estornar**. (O `ORC-215` já tem uma parcela paga em parte.)
+- **Valor recebido**: em **Metas**, veja a meta "Valor recebido" subir a cada pagamento registrado e descer no estorno. A barra clara depois do realizado é o **previsto** até o fim do período.
 - **Contrato e agendamento**: no **Hoje** do pós-venda, clique em **Contrato assinado** e depois em **Agendar**.
 - **Orçamento no Drive**: na página do orçamento, use **+ Link do Drive** para colar o link do arquivo, informar o valor e marcar que foi enviado ao cliente. O cartão do quadro ganha um 📎, e **Abrir no Drive** abre o arquivo. (Os links do protótipo são de exemplo e não abrem nada.)
 - **Perder ou congelar**: perder pede a **classificação da perda**. Um prospect com orçamento congelado aparece em **Leads → Congelados**; um prospect com todos os orçamentos perdidos, em **Leads → Perdidos**.
@@ -48,12 +53,13 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 - **Arquivar**: qualquer cadastro pode ser arquivado e desarquivado. Nada é apagado de verdade.
 - **Listas ao vivo**: abra o CRM em **duas abas**, entre como pessoas diferentes (por exemplo `joao` e `andrey`) e mude algo numa delas, como arrastar um orçamento. A lista da outra aba se atualiza sozinha em poucos segundos. No sistema real, cada computador ou celular vê as mudanças dos colegas assim, a cada 20 segundos.
 - **Equipe e acessos** (entrando como `joao`, que é Admin): crie uma conta e veja a **senha provisória**, que aparece uma vez só. Depois saia, entre com a conta nova e crie a senha. Teste também **Redefinir senha** e **Desativar**.
-- **Editar qualquer cadastro**: cada página tem a aba **Alterações**, que mostra quem mudou o quê e quando.
+- **Editar qualquer cadastro**: cada página tem a aba **Evolução**, que mostra quem mudou o quê e quando.
 - **Duplicados**: em "+ Novo prospect" ou "+ Novo lead", digite o telefone `(16) 99100-0001` para ver o aviso. O aviso também acha leads.
 
 ## Ainda em aberto
 
 - A lista definitiva de **etapas** de cada tipo de serviço. A que aparece hoje é provisória.
+- As **checklists** de cada tipo de orçamento (o que reunir antes de orçar). Por enquanto as listas estão vazias; dá para adicionar itens à mão em cada orçamento.
 - Um **gerador de orçamentos** próprio (com equipamentos e versões). Por enquanto, o arquivo é feito fora e fica no Drive.
 
 ## O que este protótipo não é

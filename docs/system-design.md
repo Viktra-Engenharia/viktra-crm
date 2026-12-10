@@ -1,6 +1,8 @@
-# Viktra CRM — System Design (v0.13)
+# Viktra CRM — System Design (v0.14)
 
 > **Status:** **design closed.** All defaults accepted by the owner on 2026-12-03 (including: meeting notes visible to everyone, client-side meeting participants recorded by name). Implementation plans: `docs/superpowers/plans/`. Visual reference: the HTML mockup in `mockup/`. **Vocabulary:** `mockup/GLOSSARIO.md` is the source of truth for every domain word; this document, the plans, the screens and the code follow it.
+>
+> **v0.14 (owner, 2026-12-10): payments belong to the orçamento, plus checklist and notes.** Decisions taken while building the mockup. (1) **Parcelas belong to the Quote, not the Projeto** (code `ORC-203/P3`). A parcela has a forma (Pix, boleto, cartão…), a value and a due date; each parcela receives one or more **baixas** (value, date, forma, who), so part-payments and mixed forms work. A wrong baixa is never deleted: it is **estornada** (kept, struck through, with who and when). The forma can be agreed while the quote is open or won; baixas only once it is **won**; the parcelas must add up to the quote value (compared in integer cents). (2) **Project situação** drops *Aguardando contrato* and *Cancelado*: the four values are *Aguardando agendamento · Agendada · Em andamento · Concluída*. The **contract stays mandatory**: it is still step 1 and scheduling is refused until `contrato_assinado_em` is set; "contratos para assinar" is now "projects without a contract". A cancelled project is an **archived** one, with the reason. (3) **Parcela vencida** moves from Pós-venda to **Comercial**, severity **Alta**: the payment belongs to the quote. (4) **Metas:** the target stays fixed (set by Admin); the **realized** moves with each baixa (and drops on an estorno) and a **previsto** (parcelas due until the end of the period) is shown. New indicator **Valor recebido** (group *Financeiro*) next to *Valor fechado*: selling and receiving are different things. (5) Each Quote has a **checklist** per type (setor + tipo; the model lists are empty until defined, items can be added by hand) and the Project's *Observações técnicas* field is replaced by an **Observações** tab. The *Alterações* tab is now *Evolução*. Comercial menu order: Painel · Hoje · Leads · Orçamentos · Prospects · Empreendimentos · Metas. Out of scope: invoices, boleto/Pix issuing, interest and fines, bank reconciliation.
 >
 > **v0.13 (2026-12-08): browser-journey tests.** After studying how a senior developer's monorepo (Karlbruder) tests whole user journeys in a real browser, the project adds a second test layer next to `pytest`: **Playwright for Python journeys** against Django's `live_server`, run as their own CI job (new **§8.1**). Nothing in the product changes. Phase 0 gains a harness task (plan Task 8), Phase 1 a list of Comercial journeys (plan Task 20), and Phase 2's pós-venda journeys are deliberately written **after** each pós-venda flow's spec closes, because those flows are expected to become more specific.
 >
@@ -74,7 +76,7 @@ Design input from the engineer who helped with the sketch; they are a schema pro
 | Prioridade / Temperatura | Prioridade Alta/Média/Baixa = importance **to Viktra**; temperatura Quente/Morno/Frio = **the client's** interest. Both on the orçamento. |
 | Metas | Configurable goals (v0.11): indicator + who (company or member) + period (month/quarter/year) + target + optional setor/origem filter, from a fixed catalog of indicators the CRM counts itself (§3.2 decision 11). |
 | Contract | An activity inside the Projeto, done by pós-venda (first step; signed date + file). |
-| Projeto situação | **Aguardando contrato** · Aguardando agendamento · Agendada · Em andamento · Concluído · Cancelado. Scheduling requires the contract. |
+| Projeto situação | Aguardando agendamento · Agendada · Em andamento · Concluída. Scheduling requires the contract (step 1); a project without one is listed as "sem contrato". A cancelled project is an **archived** one, with the reason. |
 | Site fields | Tipo + address (with map link) only; technical data lives on the Projeto. |
 | Delete | **Nothing is deleted:** every record can be archived (who, when, why) and restored. |
 | Filters | List filters combine with AND. |
@@ -94,8 +96,8 @@ Design input from the engineer who helped with the sketch; they are a schema pro
 | F2 | **Leads** (capture, contact log, *Virar prospect*) and the **Orçamento** pipeline: etapa, status, prioridade, temperatura, responsável, origem, próximo contato, value + Drive link; interaction timeline; Leads screen tabs Congelados / Perdidos (prospects) | CRM / Backlog / Prospectar tabs | 1 |
 | F3 | **Hoje** (overdue + due today) and **Dashboard** (§4), per area | scanning dates in sheets | 1, grows each phase |
 | F4 | **Winning an orçamento** (closed value + site) generates the Projeto, turns the empreendimento into an obra and the prospect into a client, in one transaction; **Metas** | Gerar Contrato columns | 2 |
-| F5 | Contract as the **first activity of the Projeto** (pós-venda): signed date + uploaded signed file; situação *Aguardando contrato* blocks scheduling | FECHADOS columns | 2 |
-| F6 | Parcelas (installments) and receivables, per Projeto | Controle Financeiro | 3 |
+| F5 | Contract as the **first activity of the Projeto** (pós-venda): signed date + uploaded signed file; a project with no signed contract cannot be scheduled and is listed as "sem contrato" | FECHADOS columns | 2 |
+| F6 | Parcelas (installments) and receivables, per **Orçamento**: forma, value and due date per parcela; baixas (part-payments) and estornos; Valor recebido goal | Controle Financeiro | 3 |
 | F7 | Etapas (execution checklist per Tipo; the first is always *Assinatura do contrato*); the per-service lists are still to be defined by engineering | FECHADOS columns | 2 (contract step + free list), 3 (lists per Tipo) |
 | F8 | Contract **document generation** per Tipo (DOCX/PDF, values in words) | AutoCrat + Docs | 4, when templates arrive |
 | F9 | After-sales: maintenance and warranty reminders | — | 4 |
@@ -184,7 +186,7 @@ flowchart LR
 | `Site` → Empreendimento / Obra | `EMP-###` at creation; `OBR-###` added at the first won orçamento on that site | EMP-038 → OBR-113 | one record, two codes |
 | `Quote` → Orçamento | `ORC-###` | ORC-203 | the sale itself; its document lives in the Drive |
 | `Project` → Projeto | `OBR-###-PRO-##` | OBR-113-PRO-01 | counter per obra |
-| sub-records | parent + seq | `OBR-113-PRO-01/P3` parcela · `OBR-113-PRO-01/E4` etapa · `ORC-203/I12` interação · `CLI-058/M3` reunião (prospects: `PSP-142/M1`) | |
+| sub-records | parent + seq | `ORC-203/P3` parcela (of the orçamento) · `OBR-113-PRO-01/E4` etapa · `ORC-203/I12` interação · `CLI-058/M3` reunião (prospects: `PSP-142/M1`) | |
 
 ### 3.2 Model
 ```mermaid
@@ -199,7 +201,8 @@ erDiagram
   QUOTE ||--o{ INTERACTION : timeline
   QUOTE ||--o{ TASK : "próx. contato / to-dos"
   PROJECT ||--o{ STEP : "1st = Assinatura do contrato"
-  PROJECT ||--o{ INSTALLMENT : schedule
+  QUOTE ||--o{ INSTALLMENT : "forma de pagamento (ORC-203/P3)"
+  INSTALLMENT ||--o{ PAYMENT : baixas
   PROJECT ||--o{ ATTACHMENT : "contrato, ART, fotos"
   SITE ||--o{ LINK : "Drive / Canva / files"
   CLIENT ||--o{ MEETING : "meeting history"
@@ -215,9 +218,10 @@ erDiagram
   RESPONSIBLE { string nome string funcao int ordem string telefone string email }
   SITE { string code_emp string code_obr "null until first win" datetime became_obra_at string tipo "Residencial|Comercial|Rural|Industrial" string link_mapa string rua string numero string complemento string bairro string cidade string uf string cep }
   QUOTE { string code string setor_tipo string etapa string status "aberta|congelada|ganha|perdida" string prioridade "alta|media|baixa" string temperatura date proximo_contato date retomar_em string classificacao_perda string nota_perda decimal valor string drive_link date enviado_em datetime ganho_em }
-  PROJECT { string code string setor string tipo string atividade string situacao "aguardando_contrato|aguardando_agendamento|agendada|em_andamento|concluido|cancelado" decimal valor string responsavel_tecnico date contrato_assinado_em datetime agendado_para date concluido_em string uc string concessionaria string padrao_entrada string telhado string contato_local string potencia text equipamentos text garantias text obs }
+  PROJECT { string code string setor string tipo string atividade string situacao "aguardando_agendamento|agendada|em_andamento|concluido" decimal valor string responsavel_tecnico date contrato_assinado_em datetime agendado_para date concluido_em string uc string concessionaria string padrao_entrada string telhado string contato_local string potencia text equipamentos text garantias text obs }
   STEP { int ordem string nome bool feito datetime feito_em string feito_por }
-  INSTALLMENT { int seq string tipo decimal valor date vence_em date recebido_em }
+  INSTALLMENT { int seq string forma decimal valor date vence_em }
+  PAYMENT { decimal valor date recebido_em string forma string por datetime estornado_em string estornado_por }
   GOAL { string indicador "catalog key" string periodo "2026-12|2026-T4|2026" decimal alvo string setor "optional" string origem "optional" }
   MEETING { string code "CLI-058/M3" string status "agendada|realizada|cancelada" string tipo "obra|escritorio|visita_tecnica|video|telefone" datetime agendada_para datetime realizada_em string titulo text notas text decisoes date proxima_reuniao }
   ATTACHMENT { string nome string arquivo_ou_url }
@@ -233,8 +237,8 @@ Every entity above also carries `archived_at`, `archived_by`, `archive_reason` (
 5. **Quote → Project is 1 → 0..1:** an orçamento covers one service (one Setor/Tipo) and generates one Projeto; Solar + Boiler for the same client are two orçamentos. A Projeto created directly on an obra has no quote. `valor` feeds funnel value and metas; the document itself (items, equipment) stays in the Drive file behind `drive_link` until Viktra has its own quote generator.
 6. **The contract lives in the Projeto:** step *Assinatura do contrato* (date, who) plus the signed file as an attachment. Document generation (docxtpl-style merge, Phase 4) freezes a client snapshot inside the generated file, so editing the Client later never changes a generated contract.
 7. **Derived, never stored:** full Site address, a Project's client (via Site), "Já é cliente" (`code_client` set), "Já é obra" (`code_obr` set), the achieved value of every goal, amounts in words.
-8. **Money** `Decimal(12,2)` BRL; **archive instead of delete** on every entity (restore screen; LGPD anonymize stays the only destructive path); `simple-history` on Client, Site, Quote (so earlier values and links are kept), Project, Step, Installment, Meeting.
-9. Indexes: `quote(responsavel, status, proximo_contato)` (Hoje), `quote(status, retomar_em)` (Congelados / Perdidos tabs), `lead(responsavel, proximo_contato) where converted_at is null`, `installment(vence_em) where recebido_em is null`, `project(situacao, concluido_em)` (dashboard), normalized phone/CPF keys for duplicate checks, `meeting(client, realizada_em desc)` for the timeline, and a PostgreSQL **full-text (GIN) index** over meeting title, notes and decisions (`portuguese` config, accent-insensitive through `unaccent`).
+8. **Money** `Decimal(12,2)` BRL; **archive instead of delete** on every entity (restore screen; LGPD anonymize stays the only destructive path); `simple-history` on Client, Site, Quote (so earlier values and links are kept), Project, Step, Installment, Payment, Meeting.
+9. Indexes: `quote(responsavel, status, proximo_contato)` (Hoje), `quote(status, retomar_em)` (Congelados / Perdidos tabs), `lead(responsavel, proximo_contato) where converted_at is null`, `installment(vence_em)`, `payment(installment, estornado_em)`, `project(situacao, concluido_em)` (dashboard), normalized phone/CPF keys for duplicate checks, `meeting(client, realizada_em desc)` for the timeline, and a PostgreSQL **full-text (GIN) index** over meeting title, notes and decisions (`portuguese` config, accent-insensitive through `unaccent`).
 10. **Meeting is its own entity, not a flavour of Interaction.** An Interaction is a one-line contact log (call, WhatsApp) that moves the next-contact date; a Meeting is a structured encounter with participants, long notes, decisions and action items. Both appear in one client timeline.
 11. **Goals count, they are never typed in.** The indicator catalog is code (one query per indicator over existing tables, filtered by period, credited person and optional setor/origem), not data: adding an indicator is a code change with a test. `Goal` stores only the target; `(indicador, member, periodo, setor, origem)` is unique among active goals. "Copy last month" duplicates monthly goals that do not exist yet. Pace = target × business days elapsed ÷ business days in the period.
 
@@ -251,12 +255,12 @@ Every entity above also carries `archived_at`, `archived_by`, `archive_reason` (
 *Atividade*: Implantação · Expansão · Reforma · Adequação · Substituição · Manutenção. *Tipo de empreendimento*: Residencial · Comercial · Rural · Industrial. *Etapa da venda* (orçamento): Novo → Contato feito → Visita técnica → Orçamento enviado → Negociação. *Prioridade*: Alta · Média · Baixa. *Classificação da perda*: see §3.2 decision 1. *Origem*: Indicação · Base de clientes · Instalação · Evento · (others). Legacy sheets also list CFTV, Limpeza and CPFL — add if still sold. *Etapas da obra* per Tipo: provisional until engineering defines them; the first is always *Assinatura do contrato*.
 
 ### 3.4 Winning an orçamento (the one atomic operation)
-On an open Quote: *Ganhar* + the **closed value** (prefilled with `valor`) + the **site** (pick one of the client's sites or create a new empreendimento — address mandatory now). **One transaction:** Quote → `ganha`, `valor` = closed value, `ganho_em` · if the Site has no `code_obr`, allocate `OBR-###` and set `became_obra_at` (it becomes an obra) · if the Client has no `code_client`, allocate `CLI-###` and set `became_client_at` (it becomes a client) · create the Project `OBR-###-PRO-##` with Setor/Tipo from the quote, `valor` = the closed value, situação **Aguardando contrato**, link back to the quote · create its Steps (*Assinatura do contrato* first, then the Tipo's list) · history rows. The screen ends with a message listing every conversion ("O ORC-201 gerou o projeto OBR-113-PRO-01. EMP-038 virou a obra OBR-113; PSP-142 agora também é CLI-071."). Everything lives in one database, so no saga/outbox. Double-click or two users → the quote's one-to-one link to its Project returns the same result.
+On an open Quote: *Ganhar* + the **closed value** (prefilled with `valor`) + the **site** (pick one of the client's sites or create a new empreendimento — address mandatory now). **One transaction:** Quote → `ganha`, `valor` = closed value, `ganho_em` · if the Site has no `code_obr`, allocate `OBR-###` and set `became_obra_at` (it becomes an obra) · if the Client has no `code_client`, allocate `CLI-###` and set `became_client_at` (it becomes a client) · create the Project `OBR-###-PRO-##` with Setor/Tipo from the quote, `valor` = the closed value, situação **Aguardando agendamento** (no contract yet), link back to the quote · create its Steps (*Assinatura do contrato* first, then the Tipo's list) · history rows. The screen ends with a message listing every conversion ("O ORC-201 gerou o projeto OBR-113-PRO-01. EMP-038 virou a obra OBR-113; PSP-142 agora também é CLI-071."). Everything lives in one database, so no saga/outbox. Double-click or two users → the quote's one-to-one link to its Project returns the same result.
 
-**Afterwards, in pós-venda:** marking *Assinatura do contrato* (with the signed file) sets `contrato_assinado_em` and moves the Project to *Aguardando agendamento*; *Agendar* and any later situação are refused until then (except *Cancelado*).
+**Afterwards, in pós-venda:** marking *Assinatura do contrato* (with the signed file) sets `contrato_assinado_em` and makes the Project schedulable; *Agendar* and any later situação are refused until then. Cancelling is archiving the Project, with the reason.
 
 ### 3.5 Main operations
-Create lead with duplicate check · log lead contact · lead → prospect · create prospect directly · create empreendimento · create orçamento (site optional) · set value + Drive link + sent date · log interaction + set next contact (one form, one transaction) · freeze / lose (classification) / reopen · **create/schedule meeting, save notes, create action items** · Hoje · win orçamento · sign contract · schedule · mark steps · archive / restore anything · create / edit / copy / archive metas · receive installment (idempotent) · dashboard widgets (each a GET returning an HTML partial).
+Create lead with duplicate check · log lead contact · lead → prospect · create prospect directly · create empreendimento · create orçamento (site optional) · set value + Drive link + sent date · log interaction + set next contact (one form, one transaction) · freeze / lose (classification) / reopen · **create/schedule meeting, save notes, create action items** · Hoje · win orçamento · sign contract · schedule · mark steps · archive / restore anything · create / edit / copy / archive metas · register baixa / estornar baixa (idempotent) · dashboard widgets (each a GET returning an HTML partial).
 
 ### 3.6 Meeting history (CEO request)
 **Goal:** for every client, a chronological record of meetings and the notes the CEO (or anyone) writes after each one, easy to write on the spot and easy to find later.
@@ -320,7 +324,7 @@ PÓS-VENDA ─ Painel
 | Widget | Definition | Source |
 |---|---|---|
 | **Total de clientes** | Clients with a `CLI-###` code, not archived; sub-line: *+N este mês* (`became_client_at` in the month) | `Client` |
-| **Serviços concluídos** | Count of **Projects** with situação *Concluído* and `concluido_em` in the selected week / month / year; broken down by Setor/Tipo; delta vs the previous period (*"+3 vs mês passado"*); "Semana / Mês / Ano" tabs | `Project` (Phase 2+) |
+| **Serviços concluídos** | Count of **Projects** with situação *Concluída* and `concluido_em` in the selected week / month / year; broken down by Setor/Tipo; delta vs the previous period (*"+3 vs mês passado"*); "Semana / Mês / Ano" tabs | `Project` (Phase 2+) |
 | **Prontos para fechar** | **Open orçamentos** whose `etapa` is *Orçamento enviado* or *Negociação* (prospect or client; clients carry the "Já é cliente" mark); show value, Drive link, days since it was sent, prioridade, temperatura; sorted hot first, then longest since sent. Companion tile *Prospects ativos* = clients without `CLI` with an open orçamento | `Quote` |
 | **Clientes que precisam de atenção máxima** | Rule-based alert list (§4.2): one row per client with the **worst reason**, severity, days late, responsável and a *Registrar contato* button | rules below |
 | **Metas** | The viewer's goals and the company's valid today (month, plus quarter/year goals that contain it), except after-sales ones (those sit on the pós-venda Painel): % bar with a pace mark, "x de y · faltam z em N dias úteis", status (no ritmo / abaixo do ritmo / batida); link to the **Metas** screen (all members, history of the last 6 months, indicator catalog) | `Goal` + the indicator's source tables (Phase 2) |
@@ -328,14 +332,14 @@ PÓS-VENDA ─ Painel
 ### 4.2 Attention rules (thresholds editable in a settings screen)
 | Rule | Area | Condition | Severity |
 |---|---|---|---|
-| Parcela vencida | Pós-venda | installment past `vence_em`, not received | **Alta** |
+| Parcela vencida | **Comercial** | parcela of a won quote past `vence_em` with a balance (value minus non-estornado baixas) | **Alta** |
 | Projeto sem agendamento | Pós-venda | situação *Aguardando agendamento* more than **7 days** after the contract is signed | **Alta** |
 | Follow-up atrasado de orçamento quente | Comercial | open quote, next contact before today and temperatura *Quente* | **Alta** |
-| Projeto sem contrato assinado | Pós-venda | situação *Aguardando contrato* more than **5 days** after the win | Média |
+| Projeto sem contrato assinado | Pós-venda | no `contrato_assinado_em` more than **5 days** after the win | Média |
 | Etapa parada | Pós-venda | a Step pending with no change for more than **10 days** | Média |
 | Orçamento enviado sem retorno | Comercial | quote sent (`enviado_em`) more than **7 days** ago with no interaction since | Média |
 | Prospect para retomar | Comercial | prospect in the Congelados or Perdidos tab whose earliest `retomar_em` is on or before today | Baixa |
-| Pós-venda sem contato | Pós-venda | **30 days** after *Concluído* with no interaction (Phase 4) | Baixa |
+| Pós-venda sem contato | Pós-venda | **30 days** after *Concluída* with no interaction (Phase 4) | Baixa |
 | Reunião sem anotações | both | meeting held more than **1 day** ago with empty notes | Baixa |
 
 Each alert shows its reason **in words** (e.g. "Parcela vencida há 12 dias"), never by colour alone. A client with several alerts appears once, ordered by highest severity, then days late. Archived records never raise alerts.
@@ -480,7 +484,7 @@ Source: `viktra-landing/docs/design/DESIGN.md` and `src/styles/global.css`. The 
 **Risks:** (1) **Adoption** — Hoje and the dashboard must be the page people open first; (2) **providers and free plans** — our own backup and the restore drill are go-live gates, and nothing ties the code to Render or Supabase; (3) **personal data on the internet** — login, lockout, HTTPS, secrets outside the public repository (§5); (4) **scope creep toward ERP** — Steps stay a checklist; (5) **solo bus-factor** — keep the design doc, tests and a short runbook (install, backup, restore) in the repo; (6) **browser journeys that rot or flake** — few journeys, page objects, a fake clock, no reruns, and pós-venda journeys only after their spec closes (§8.1).
 
 **Decided questions (kept for the record; all defaults accepted on 2026-12-03):**
-1. **"Services done" = Projects with situação *Concluído*, dated by `concluido_em`** (not signed contracts, not installations scheduled). OK?
+1. **"Services done" = Projects with situação *Concluída*, dated by `concluido_em`** (not signed contracts, not installations scheduled). OK?
 2. **"Prospects standing by to be turned into clients" = open orçamentos *enviado* or in *Negociação*** (ready to close; since v0.7 clients asking for a new service appear too, with the "Já é cliente" mark), with a separate tile for all active prospects.
 3. **Attention thresholds** (7 days to schedule after signing, 5 days unsigned, 7 days quote without reply, 10 days stuck step): keep these defaults, editable in a settings screen?
 4. **Meeting notes visible to everyone on the network** (consistent with "no login")? If the CEO wants some notes private, we would need accounts or a per-note password, which breaks the no-login decision. Default: visible to all. *(Since v0.9 there is a login: still visible to every logged-in user; private notes are now a small optional addition, §3.6.)*
