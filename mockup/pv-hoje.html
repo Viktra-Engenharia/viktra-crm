@@ -29,6 +29,7 @@ function render() {
   page.innerHTML = `
   <div class="grid g2">
     <div>
+      ${V.avisosHoje(mine)}
       <div class="card" id="h-contratos" style="margin-bottom:16px"><h2>Contratos para assinar <span class="tag media">${contratos.length}</span></h2>
         ${contratos.map(p => { const c = V.client(p.obra.clientId); const age = -daysFromToday(p.criado); return `<div class="row"><div class="t">${age > db.alertas.contratoPendente ? `<span class="tag alta">${age} dias</span>` : `<span class="tag cold">${age} dias</span>`} ${V.L.proj(p)} · <a href="cliente.html?id=${c.id}">${esc(c.nome)}</a>
           <div class="small muted">${esc(p.tipo)} · ${esc(p.obra.end)} · ganho ${fmtDate(p.criado)}${p.orc ? ` (${p.orc})` : ""} · ${esc(p.resp)}</div><div class="small">Contrato: <b>${V.statusContrato(p)}</b> · Relacionamento: ${esc(c.resp)}</div><div class="small">📞 ${esc(c.tel)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-cd="${p.code}">Dados do contrato</button><button class="btn sm" data-ct="${p.code}">Contrato assinado</button></div></div>`; }).join("") || `<p class="empty">Nenhum contrato pendente.</p>`}
@@ -61,13 +62,15 @@ function render() {
   </div>`;
   page.querySelectorAll("[data-ag]").forEach(b => b.onclick = () => V.agendarForm(V.projeto(b.dataset.ag).p, render));
   V.bindTarefas(page, render);
+  V.bindAvisos(page, render);
   page.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => V.contratoForm(V.projeto(b.dataset.cd).p, render));
   page.querySelectorAll("[data-cb]").forEach(b => b.onclick = () => { const [id, n] = b.dataset.cb.split(":"); V.cobrancaForm(V.deal(id), +n, render); });
   page.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { if (!V.needActor()) return; const p = V.projeto(b.dataset.ct).p; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast(`${p.code}: contrato registrado. Agora pode ser agendado.`); render(); });
 }
 render();
-V.tutorial("hoje-posvenda-v4", [
+V.tutorial("hoje-posvenda-v5", [
   { title: "Hoje — Pós-venda", text: "A lista de trabalho de quem executa: contratos, o que agendar, o que vai ser instalado e o que está parado." },
+  { sel: "#h-avisar", title: "Avisar o cliente", text: "Quando o projeto de um cliente seu muda (venda fechada, contrato, compra, previsão ou prazo, agendamento, instalação), ele aparece aqui. <b>Registrar contato</b> guarda como e o que você conversou, e o aviso sai da lista. O sistema <b>não envia nada</b> ao cliente: quem fala é você." },
   { sel: "#h-contratos", title: "Contratos para assinar", text: "Orçamentos ganhos geram projetos que começam <b>sem contrato assinado</b>. O contrato é feito pelo pós-venda. Cada linha mostra a situação do contrato (a preparar, preparado, enviado) e o responsável pelo relacionamento. <b>Dados do contrato</b> guarda modelo, link e datas. <b>Contrato assinado</b> registra a data e libera o agendamento; contrato só enviado ainda não libera." },
   ...(V.podeCobrar() ? [{ sel: "#h-cobrancas", title: "Cobranças a fazer", text: "As parcelas vencidas ou perto de vencer que ainda não foram cobradas. <b>Registrar cobrança</b> guarda a data e o link, e a linha sai da lista." }] : []),
   { sel: "#h-agendar", title: "Projetos para agendar", text: "Contratos assinados esperando data. Em vermelho, os que passaram de 7 dias. <b>Agendar</b> marca a data e muda a situação para “Agendada”." },

@@ -87,6 +87,7 @@
     const de = prevTxt(k);
     k.real = { valor: v / 100, em, por: V.actor() };
     H(d, "Prevista: " + de, "Realizada: " + realTxt(k));
+    const pr = d.projeto && V.projeto(d.projeto); if (pr) V.sinalizarContato(pr.p, "compra", "Material do projeto comprado"); /* só a Diretoria vê; nunca traz valor nem fornecedor */
     V.save();
     return { ok: true };
   }

@@ -5,6 +5,7 @@
 <body>
 <script src="assets/app.js"></script>
 <script src="assets/tarefas.js"></script>
+<script src="assets/jornada.js"></script>
 <script>
 const { esc, rel, daysFromToday } = V;
 const page = V.layout("hoje.html", "Hoje", "Leads, contatos de venda e as tarefas entre as pessoas.", V.scopeHtml() + ` <button class="btn sec sm" id="nt">+ Tarefa</button>`);
@@ -23,6 +24,7 @@ function render() {
   page.innerHTML = `
   <div class="grid g2">
     <div>
+    ${V.avisosHoje(mine)}
     <div class="card" id="h-leads"><h2>Leads para contatar <span class="tag navy">${leads.length}</span></h2>
       ${leads.map(l => `<div class="row"><div class="t">${l.prox ? (daysFromToday(l.prox) < 0 ? `<span class="tag alta">Atrasado ${-daysFromToday(l.prox)}d</span>` : `<span class="tag media">Hoje</span>`) : `<span class="tag media">novo, sem data</span>`} <a href="leads.html">${esc(l.nome)}</a> <span class="code">${esc(l.id)}</span>
         <div class="small muted">${esc(l.interesse || "interesse a descobrir")} · ${esc(l.origem)} · ${esc(l.resp)}</div><div class="small">📞 ${esc(l.tel)}</div></div>
@@ -46,10 +48,12 @@ function render() {
   page.querySelectorAll("[data-lc]").forEach(b => b.onclick = () => V.leadContact(V.lead(b.dataset.lc), render));
   page.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => V.converterLead(V.lead(b.dataset.lv), (c, orc) => orc ? render() : (location.href = "cliente.html?id=" + c.id), false));
   V.bindTarefas(page, render);
+  V.bindAvisos(page, render);
 }
 render();
-V.tutorial("hoje-comercial-v7", [
+V.tutorial("hoje-comercial-v8", [
   { title: "Hoje — Comercial", text: "A lista de trabalho de vendas do dia. O Pós-venda tem a sua própria tela Hoje." },
+  { sel: "#h-avisar", title: "Avisar o cliente", text: "Quando o projeto de um cliente seu muda (venda fechada, contrato, compra, previsão ou prazo, agendamento, instalação), ele aparece aqui. <b>Registrar contato</b> guarda como e o que você conversou, e o aviso sai da lista. O sistema <b>não envia nada</b> ao cliente: quem fala é você." },
   { sel: "#h-leads", title: "Leads para contatar", text: "Leads novos (sem data) ou com contato atrasado ou para hoje. Depois de falar, registre o contato ou, se houver serviço para orçar, clique em <b>Virar prospect</b>." },
   { sel: "#h-contatos", title: "Contatos de orçamentos", text: "Orçamentos com a <b>próxima ação</b> atrasada ou para hoje (com os dias de atraso e o responsável) e os antigos <b>sem próxima ação</b>, com o telefone à mão. Clique no nome para abrir o orçamento." },
   { sel: "[data-d]", title: "Registrar contato", text: "Depois de falar com o cliente, registre o que foi conversado, a <b>próxima ação</b> e o <b>prazo</b> dela. O item sai da lista e volta na data marcada." },

@@ -13,6 +13,9 @@ const RESTRITO = ["98765", "98.765", "54321", "54.321", "Sigiloso", "Falta de ca
 /* dado de cobrança: só Cobrança e Diretoria vêem (link, botões, a receber, vencido) */
 const COBRANCA = ["boleto-reservado", "Registrar pagamento", "Registrar cobrança", "A receber", "Valor recebido", "Pago parcialmente", "Vencido", "Cobranças a fazer"];
 
+/* eventos do "Avisar o cliente" do OBR-098-PRO-02 (ORC-215): a cobrança só para quem cobra, a compra só para a Diretoria */
+const AVISO_COBRANCA = ["Cobrança da parcela 2 registrada"], AVISO_COMPRA = ["Material do projeto comprado"];
+
 /* HTML da página sem os scripts */
 const CORPO = () => { const c = document.body.cloneNode(true); c.querySelectorAll("script").forEach(s => s.remove()); return c.innerHTML; };
 
@@ -38,6 +41,9 @@ function preparar() {
           V.salvarCompra(d, { desc: "Fornecedor Sigiloso Exemplo", valor: 54321.98, prev: V.off(3) }),
           V.autorizarAvanco(d, "Motivo Sigiloso Exemplo"),
           V.registrarCobranca(d, 2, { em: V.off(0), link: "https://exemplo.com/boleto-reservado" }),
+          /* compra realizada e um aviso comum: os dois eventos restritos do projeto (cobrança e compra) entram no "Avisar o cliente" */
+          V.realizarCompra(d, Math.max(...V.db.custos["ORC-215"].compras.map(k => +k.id)), { valor: 54321.98, em: V.off(0) }),
+          V.sinalizarContato(V.projeto(d.projeto).p, "prazo", "Prazo da etapa mudou (aviso comum)"),
         ];
       });
       const dados = await t.page.evaluate(() => Object.entries(localStorage));
@@ -84,16 +90,24 @@ async function percorrer(t) {
 /* lista de "pessoa em endereço: aparece termo" para cada termo proibido achado */
 const achados = (visitas, termos, usuario) => visitas.flatMap(([endereco, html]) => termos.filter(x => html.includes(x)).map(x => `${usuario} em ${endereco}: aparece "${x}"`));
 
-test("02.05.2 preparo: estimado, compra, avanço autorizado e cobrança do ORC-215 devolvem ok", async () => {
+test("02.05.2 preparo: estimado, compra, avanço autorizado, cobrança, compra realizada e aviso do ORC-215 devolvem ok", async () => {
   const { resultados } = await preparar();
-  assert.deepEqual(resultados, [{ ok: true }, { ok: true }, { ok: true }, { ok: true }], "andrey em fluxo.html: estimado, compra, avanço e cobrança do ORC-215 devem dar ok");
+  assert.deepEqual(resultados, [{ ok: true }, { ok: true }, { ok: true }, { ok: true }, { ok: true }, { ok: true }], "andrey em fluxo.html: estimado, compra, avanço, cobrança, compra realizada e aviso do ORC-215 devem dar ok");
+  const t = await abrir("index.html", { usuario: "andrey" });
+  try {
+    const { dados } = await preparar();
+    await t.page.evaluate(d => { for (const [k, v] of d) if (!k.endsWith("-sessao")) localStorage.setItem(k, v); }, dados);
+    await t.ir("index.html");
+    const tipos = await t.page.evaluate(() => V.projeto("OBR-098-PRO-02").p.avisar.eventos.map(e => e.tipo));
+    assert.deepEqual(tipos, ["cobranca", "compra", "prazo"], "OBR-098-PRO-02 deve ter os eventos restritos de verdade");
+  } finally { await t.fechar(); }
 });
 
 test("02.05.2 joao (equipe, sem perfil): nenhuma tela mostra custo, fluxo, decisão de caixa, cobrança nem recebimento", async () => {
   const t = await pessoa("joao");
   try {
     const v = await percorrer(t);
-    assert.deepEqual(achados(v, [...RESTRITO, ...COBRANCA], "joao"), []);
+    assert.deepEqual(achados(v, [...RESTRITO, ...COBRANCA, ...AVISO_COBRANCA, ...AVISO_COMPRA], "joao"), []);
     assert.deepEqual(t.erros, []);
   } finally { await t.fechar(); }
 });
@@ -102,7 +116,7 @@ test("02.05.2 vitor (Admin, sem Diretoria nem Cobrança): nenhuma tela mostra cu
   const t = await pessoa("vitor");
   try {
     const v = await percorrer(t);
-    assert.deepEqual(achados(v, [...RESTRITO, ...COBRANCA], "vitor"), []);
+    assert.deepEqual(achados(v, [...RESTRITO, ...COBRANCA, ...AVISO_COBRANCA, ...AVISO_COMPRA], "vitor"), []);
     assert.deepEqual(t.erros, []);
   } finally { await t.fechar(); }
 });
@@ -111,7 +125,9 @@ test("02.05.2 jessica (Cobrança): nenhuma tela mostra dado da Diretoria; a cobr
   const t = await pessoa("jessica");
   try {
     const v = await percorrer(t);
-    assert.deepEqual(achados(v, RESTRITO, "jessica"), []);
+    assert.deepEqual(achados(v, [...RESTRITO, ...AVISO_COMPRA], "jessica"), []);
+    const hoje = v.find(([e]) => e === "pv-hoje.html");
+    assert.ok(hoje && hoje[1].includes(AVISO_COBRANCA[0]), "jessica em pv-hoje.html: não aparece \"Cobrança da parcela 2 registrada\"");
     const pag = v.find(([e]) => e === "orcamento.html?id=ORC-215&tab=pag");
     assert.ok(pag, "jessica: endereço orcamento.html?id=ORC-215&tab=pag não foi visitado");
     assert.ok(pag[1].includes("boleto-reservado"), "jessica em orcamento.html?id=ORC-215&tab=pag: não aparece \"boleto-reservado\"");
@@ -142,6 +158,28 @@ test("02.05.2 03.01.4 Hoje do pós-venda: Jessica e Andrey veem Cobranças a faz
   for (const usuario of ["joao", "vitor"]) {
     const [html, erros] = await visitar(usuario);
     assert.deepEqual(["Cobranças", "h-cobrancas", "Registrar cobrança", "parcela", "9.500,00", "10.000,00"].filter(x => html.includes(x)).map(x => `${usuario} em pv-hoje.html: aparece "${x}"`), []);
+    assert.deepEqual(erros, []);
+  }
+});
+
+test("02.05.2 03.03.3 Hoje do comercial e do pós-venda: Jessica e Andrey veem o aviso de cobrança, só Andrey vê o de compra; João e Vitor veem só o aviso comum, em nenhum lugar do HTML", async () => {
+  const visitar = async usuario => {
+    const t = await pessoa(usuario);
+    try {
+      const r = {};
+      for (const tela of ["hoje.html", "pv-hoje.html"]) { await t.ir(tela); await t.page.locator("#h-avisar").waitFor({ state: "attached" }); r[tela] = [await t.page.evaluate(CORPO), await t.page.locator("#h-avisar").innerHTML()]; }
+      return [r, t.erros];
+    } finally { await t.fechar(); }
+  };
+  for (const [usuario, cobranca, compra] of [["andrey", true, true], ["jessica", true, false], ["joao", false, false], ["vitor", false, false]]) {
+    const [r, erros] = await visitar(usuario);
+    for (const tela of ["hoje.html", "pv-hoje.html"]) {
+      const [html, cartao] = r[tela];
+      assert.ok(cartao.includes("OBR-098-PRO-02") && cartao.includes("Prazo da etapa mudou (aviso comum)"), `${usuario} em ${tela}: o aviso comum do OBR-098-PRO-02 não aparece`);
+      assert.equal(html.includes(AVISO_COBRANCA[0]), cobranca, `${usuario} em ${tela}: aviso de cobrança`);
+      assert.equal(html.includes(AVISO_COMPRA[0]), compra, `${usuario} em ${tela}: aviso de compra`);
+      if (!cobranca) assert.deepEqual(achados([[tela, html]], [...RESTRITO, ...COBRANCA], usuario), []);
+    }
     assert.deepEqual(erros, []);
   }
 });

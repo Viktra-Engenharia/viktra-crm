@@ -33,7 +33,7 @@
     const prazo = vazio(d.prazo) ? null : String(d.prazo).trim();
     if (prazo && !dataValida(prazo)) return falha("O prazo precisa ser uma data válida (dia, mês e ano). Escolha no calendário ou deixe em branco.");
     if (resp !== atual) { track(p.code, `Etapa: ${e.nome} (responsável)`, atual, resp); e.resp = resp; }
-    if ((e.prazo || null) !== prazo) { track(p.code, `Etapa: ${e.nome} (prazo)`, e.prazo ? fmtDate(e.prazo) : "sem prazo", prazo ? fmtDate(prazo) : "sem prazo"); e.prazo = prazo; }
+    if ((e.prazo || null) !== prazo) { track(p.code, `Etapa: ${e.nome} (prazo)`, e.prazo ? fmtDate(e.prazo) : "sem prazo", prazo ? fmtDate(prazo) : "sem prazo"); e.prazo = prazo; V.sinalizarContato(p, "prazo", `Prazo da etapa ${e.nome} mudou: ${prazo ? "novo prazo " + fmtDate(prazo) : "sem prazo"}`); }
     save();
     return { ok: true };
   }
@@ -53,10 +53,13 @@
       novo[k] = v;
     }
     if (novo.pedido && novo.recebido && novo.recebido < novo.pedido) return falha("O recebimento não pode ser antes do pedido. Corrija uma das duas datas.");
+    const prevAntes = e.previsao || null;
     for (const k of Object.keys(nomes)) {
       if ((e[k] || null) !== novo[k]) { track(p.code, "Materiais: " + nomes[k], e[k] ? fmtDate(e[k]) : "—", novo[k] ? fmtDate(novo[k]) : "—"); e[k] = novo[k]; }
       else if (e[k] === undefined) e[k] = null;
     }
+    /* avisar o cliente: previsão informada pela 1ª vez, ou mudada depois de informada (tirar a previsão não avisa) */
+    if (novo.previsao && novo.previsao !== prevAntes) V.sinalizarContato(p, prevAntes ? "prazo" : "previsao", `Previsão de entrega dos materiais ${prevAntes ? "mudou para" : "informada:"} ${fmtDate(novo.previsao)}`);
     save();
     return { ok: true };
   }
@@ -158,10 +161,78 @@
       const e = p.etapas[i0], antes = e.na ? "não se aplica: " + e.na.motivo : "pendente";
       delete e.na; e.ok = true; e.em = nova; e.por = who; p.contrato = nova;
       track(p.code, "Etapa: " + e.nome, antes, "feita");
+      V.sinalizarContato(p, "contrato", `Contrato assinado em ${fmtDate(nova)}`);
     }
     save();
     return { ok: true };
   }
+
+  /* ---------- Avisar o cliente ----------
+     Os eventos nascem em V.sinalizarContato (app.js). Aqui: quem vê cada evento, o contato que resolve a pendência e os cartões das telas.
+     Dado restrito: "cobranca" só para quem cobra, "compra" só para a Diretoria; o projeto que só tem eventos que a pessoa não vê não aparece para ela. */
+  const KINDS = ["Ligação", "WhatsApp", "E-mail", "Visita"];
+  const visivel = e => !e.restrito || (e.restrito === "cobranca" ? V.podeCobrar() : V.ehDiretoria());
+  const eventosVisiveis = p => (p && p.avisar && Array.isArray(p.avisar.eventos) ? p.avisar.eventos : []).filter(visivel);
+  const chaveEv = e => e.tipo + "|" + e.em;
+  function avisosPendentes() {
+    V.load();
+    return V.db.locais.filter(V.ativo).flatMap(o => o.projetos.filter(V.ativo).map(p => ({ p, c: V.client(o.clientId), eventos: eventosVisiveis(p) })))
+      .filter(x => x.eventos.length && x.c && V.ativo(x.c)).sort((a, b) => a.eventos[0].em.localeCompare(b.eventos[0].em));
+  }
+  /* um contato registrado resolve TODOS os avisos do projeto; "visto" = os eventos ("tipo|em") que a janela mostrou */
+  function contatoProjeto(p, d) {
+    const who = needActor(); if (!who) return falha(SEM_LOGIN);
+    if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
+    d = d || {}; const texto = sv(d.text);
+    if (!KINDS.includes(d.kind)) return falha("Escolha como foi o contato: ligação, WhatsApp, e-mail ou visita.");
+    if (!texto) return falha("Escreva o que foi conversado com o cliente.");
+    if (p.arq) return falha("Este projeto está arquivado. Desarquive antes de registrar o contato.");
+    const o = V.db.locais.find(x => x.projetos.includes(p)), c = o && V.client(o.clientId);
+    if (!c) return falha("Cliente do projeto não encontrado.");
+    if (!p.avisar || !Array.isArray(p.avisar.eventos) || !p.avisar.eventos.length) return falha("Este projeto não tem aviso pendente. Feche e abra de novo para ver os dados atuais.");
+    if (Array.isArray(d.visto) && eventosVisiveis(p).some(e => !d.visto.includes(chaveEv(e)))) return fora("Há um aviso novo neste projeto.");
+    V.db.interactions.push({ id: ++V.db.seq.it, clientId: c.id, dealId: null, projeto: p.code, at: off(0), kind: d.kind, text: texto, by: who });
+    p.avisar = null;
+    track(p.code, "Avisar o cliente", "avisos pendentes", `contato registrado (${d.kind})`); save();
+    return { ok: true };
+  }
+  const evTxt = e => `${fmtDate(String(e.em).slice(0, 10))}: ${esc(e.texto)}`;
+  const evLinhas = ev => ev.map(e => `<div class="small">${evTxt(e)}</div>`).join("");
+  const NOTA_AVISO = `O sistema não envia nada ao cliente: fale com ele e registre o contato aqui.`;
+  /* cartão das duas Hoje: só os clientes de quem está na tela (mine = filtro "Todos | Meus") */
+  function avisosHoje(mine) {
+    const l = avisosPendentes().filter(x => mine(x.c.resp));
+    return `<div class="card" id="h-avisar" style="margin-bottom:16px"><h2>Avisar o cliente <span class="tag ${l.length ? "alta" : "cold"}">${l.length}</span></h2>
+      ${l.map(x => `<div class="row"><div class="t" style="min-width:0;overflow-wrap:anywhere"><a href="cliente.html?id=${x.c.id}">${esc(x.c.nome)}</a> · ${V.L.proj(x.p)}${evLinhas(x.eventos)}<div class="small muted">Relacionamento: ${esc(x.c.resp)}</div></div><button type="button" class="btn sm" data-av="${x.p.code}">Registrar contato</button></div>`).join("") || `<p class="empty">Nenhum cliente para avisar.</p>`}
+      <p class="note">${NOTA_AVISO}</p></div>`;
+  }
+  /* aviso curto no projeto e no cliente, enquanto houver pendência */
+  function avisoProjetoHtml(p) {
+    const ev = p.arq ? [] : eventosVisiveis(p); if (!ev.length) return "";
+    return `<div class="warn" id="p-avisar" style="margin:0 0 12px;overflow-wrap:anywhere"><b>Avisar o cliente.</b>${evLinhas(ev)}<div style="margin-top:6px"><button type="button" class="btn sm" data-av="${p.code}">Registrar contato</button></div><div class="small muted">${NOTA_AVISO}</div></div>`;
+  }
+  function avisoClienteHtml(c) {
+    const l = avisosPendentes().filter(x => x.c.id === c.id); if (!l.length) return "";
+    return `<div class="warn" id="c-avisar" style="margin:0 0 12px;overflow-wrap:anywhere"><b>Avisar o cliente.</b>${l.map(x => `<div style="margin-top:4px">${V.L.proj(x.p)}${evLinhas(x.eventos)}<button type="button" class="btn sm" data-av="${x.p.code}" style="margin-top:4px">Registrar contato</button></div>`).join("")}<div class="small muted">${NOTA_AVISO}</div></div>`;
+  }
+  /* "Contatos com o cliente" do projeto: o que foi conversado, por quem e quando */
+  function contatosProjetoHtml(p) {
+    const l = V.db.interactions.filter(i => i.projeto === p.code).sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
+    return `<div class="card" id="p-contatos"><h2>Contatos com o cliente</h2>${l.map(i => `<div class="checkrow"><div style="flex:1"><div class="small muted">${esc(i.by)} · ${fmtDate(i.at)} · ${esc(i.kind)}</div><div class="notes">${esc(i.text)}</div></div></div>`).join("") || `<p class="empty">Nenhum contato registrado para este projeto ainda.</p>`}</div>`;
+  }
+  /* janela do contato; guarda os eventos como os mostrou e a regra recusa se outra aba sinalizou algo novo */
+  function contatoForm(p, after) {
+    if (!needActor()) return;
+    const ev = eventosVisiveis(p), visto = ev.map(chaveEv), o = V.projeto(p.code), c = o && V.client(o.o.clientId);
+    modal(`Registrar contato · ${c ? c.nome : ""} · ${p.code}`, `<p class="small"><b>Avisos deste projeto</b></p>${evLinhas(ev)}<p class="note">${NOTA_AVISO} Um contato resolve todos os avisos do projeto.</p>
+      <label>Como foi o contato</label><select name="kind">${V.opts(KINDS)}</select>
+      <label>O que foi conversado</label><textarea name="text" placeholder="Ex.: avisei que a previsão de entrega mudou"></textarea>`, f => {
+      const r = contatoProjeto(p, { kind: f.kind.value, text: f.text.value, visto });
+      if (!r.ok) { toast(r.erro); if (!sv(f.text.value)) f.text.focus(); return false; }
+      toast("Contato registrado. Os avisos deste projeto foram resolvidos."); after && after();
+    }, "Registrar");
+  }
+  function bindAvisos(root, render) { root.querySelectorAll("[data-av]").forEach(b => b.onclick = () => { const f = V.projeto(b.dataset.av); if (f) contatoForm(f.p, render); }); }
 
   /* ---------- telas ---------- */
   const dias = n => `${n} ${n === 1 ? "dia" : "dias"}`;
@@ -281,5 +352,5 @@
     f.tipo.onchange = fill; fill();
   }
 
-  Object.assign(V, { editarEtapa, salvarMateriais, addAtividade, marcarAtividade, retirarAtividade, atividadesAbertas, naoSeAplica, desfazerNaoSeAplica, salvarModeloConferencia, salvarContrato, statusContrato, contratoHtml, contratoForm, etapasHtml, bindEtapas, modelosForm });
+  Object.assign(V, { editarEtapa, salvarMateriais, addAtividade, marcarAtividade, retirarAtividade, atividadesAbertas, naoSeAplica, desfazerNaoSeAplica, salvarModeloConferencia, salvarContrato, avisosPendentes, contatoProjeto, avisosHoje, avisoProjetoHtml, avisoClienteHtml, contatosProjetoHtml, contatoForm, bindAvisos, statusContrato, contratoHtml, contratoForm, etapasHtml, bindEtapas, modelosForm });
 })();

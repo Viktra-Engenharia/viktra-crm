@@ -71,6 +71,8 @@
     if (e.nome === V.CONTRATO) {
       p.contrato = ok ? V.off(0) : null;
     } else if (ok && p.sit === "Agendada" && p.contrato && (e.nome === V.MACRO[2] || e.nome === V.MACRO[3])) setSituacao(p, "Em andamento");
+    if (ok && e.nome === V.CONTRATO) V.sinalizarContato(p, "contrato", `Contrato assinado em ${V.fmtDate(p.contrato)}`); /* avisar o cliente (nada é enviado) */
+    if (ok && e.nome === V.MACRO[3]) V.sinalizarContato(p, "instalacao", "Instalação concluída");
     V.save();
     return true;
   }
@@ -78,8 +80,8 @@
     if (!p.contrato) { toast("Primeiro registre o contrato assinado (etapa 1 do projeto)."); return; }
     modal(`Agendar ${p.code}`, `<label>Data da instalação / início</label><input type="date" name="d" required value="${p.agendado || V.off(7)}">`, f => {
       if (!needActor()) return false;
-      if (p.sit === "Agendada") { if (p.agendado !== f.d.value) { V.track(p.code, "Agendado para", V.fmtDate(p.agendado), V.fmtDate(f.d.value)); p.agendado = f.d.value; V.save(); } }
-      else setSituacao(p, "Agendada", { agendado: f.d.value });
+      if (p.sit === "Agendada") { if (p.agendado !== f.d.value) { V.track(p.code, "Agendado para", V.fmtDate(p.agendado), V.fmtDate(f.d.value)); p.agendado = f.d.value; V.sinalizarContato(p, "prazo", `Instalação reagendada para ${V.fmtDate(f.d.value)}`); V.save(); } }
+      else { setSituacao(p, "Agendada", { agendado: f.d.value }); V.sinalizarContato(p, "agendamento", `Instalação agendada para ${V.fmtDate(f.d.value)}`); }
       toast(`${p.code} agendado para ${V.fmtDate(f.d.value)}.`); after && after();
     }, "Agendar");
   }

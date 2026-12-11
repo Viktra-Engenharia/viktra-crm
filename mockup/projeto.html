@@ -59,7 +59,7 @@ function render() {
   document.getElementById("arq").textContent = p.arq ? "Desarquivar" : "Arquivar";
   const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
   const tabs = [["etapas", "Etapas"], ["info", "Informações"], ["obs", `Observações (${(p.obs || []).filter(x => !x.arq).length})`], ["hist", "Evolução"]];
-  page.innerHTML = `${V.arqBanner(p)}
+  page.innerHTML = `${V.arqBanner(p)}${V.avisoProjetoHtml(p)}
   <div class="card" id="p-resumo">
     <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
       <div><label style="margin-top:0">Situação</label><select id="sit" style="min-width:240px" ${p.arq ? "disabled" : ""}>${V.opts(V.SITUACOES, p.sit)}</select></div>
@@ -78,7 +78,7 @@ function render() {
   </div>
   <div style="margin-top:16px">${V.tarefasCard(V.tarefasDe("projeto", p.code))}</div>
   <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
-  ${tab === "etapas" ? etapas() : tab === "info" ? info() : tab === "obs" ? obs() : V.histHtml([p.code])}`;
+  ${tab === "etapas" ? etapas() : tab === "info" ? info() : tab === "obs" ? obs() : V.contatosProjetoHtml(p) + V.histHtml([p.code])}`;
 
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", `?id=${p.code}&tab=${tab}`); render(); });
   page.querySelector("#nt").onclick = () => V.tarefaForm({ ref: { tipo: "projeto", id: p.code } }, render);
@@ -94,6 +94,7 @@ function render() {
   const ag = page.querySelector("#agendar"); if (ag) ag.onclick = () => V.agendarForm(p, render);
   const cc = page.querySelector("#concluir"); if (cc) cc.onclick = () => { if (!V.needActor()) return; V.setSituacao(p, "Concluída"); V.toast(`${p.code} concluído. Já conta no painel do pós-venda.`); render(); };
   V.bindEtapas(page, p, render);
+  V.bindAvisos(page, render);
   const fi = page.querySelector("#fi");
   if (fi) fi.onsubmit = ev => { ev.preventDefault(); if (p.arq || !V.needActor()) return; const data = {}; Object.keys(INFO_LABELS).forEach(k => { data[k] = fi[k].value.trim(); }); const n = V.applyEdits(p.info, data, INFO_LABELS, p.code); V.save(); V.toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); render(); };
   const addObs = page.querySelector("#add-obs");
@@ -104,13 +105,14 @@ function render() {
 render();
 V.live(render, true);
 const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
-V.tutorial("projeto-v7", [
+V.tutorial("projeto-v8", [
   { title: "Página do projeto", text: "Um projeto é um serviço vendido (solar, boiler, piscina, elétrica) numa obra. Ele é <b>gerado</b> por um orçamento ganho. Aqui se acompanha a execução." },
   { sel: "#p-resumo", title: "Situação e dados", text: "Aguardando agendamento → Agendada → Em andamento → Concluída. Cancelar um projeto é <b>arquivá-lo</b>, com o motivo. O <b>contrato</b> é feito pelo pós-venda: <b>Contrato assinado</b> libera o <b>Agendar</b>, e só então a obra pode começar. Aqui aparecem também o <b>responsável pelo relacionamento</b> (do cliente) e o <b>responsável técnico</b> (do projeto)." },
+  { sel: "#p-avisar", title: "Avisar o cliente", text: "Aparece quando algo mudou neste projeto e o cliente precisa saber (venda, contrato, compra, previsão ou prazo, agendamento, instalação). Fale com ele e use <b>Registrar contato</b>: o aviso some e o contato fica na aba <b>Evolução</b>. O sistema <b>não envia nada</b>." },
   { sel: "#p-contrato", title: "Contrato", text: "O contrato passa por quatro situações: <b>a preparar</b>, <b>preparado</b>, <b>enviado</b> e <b>assinado</b>. <b>Dados do contrato</b> guarda o modelo, o link e as datas de preparo e envio (e a assinatura, se já houver). Contrato enviado ainda <b>não libera</b> o agendamento: só a assinatura libera." },
   { sel: "#tk-card", title: "Tarefas", text: "O que foi pedido a alguém sobre este projeto. <b>+ Tarefa</b> cria uma nova, com responsável e prazo; ela aparece na tela Hoje de quem vai fazer." },
   { sel: "#p-etapas", before: abaTour("etapas"), title: "Etapas", text: "Todo projeto tem o <b>contrato</b> e as <b>mesmas seis etapas</b>. Marque cada uma quando for feita: o sistema guarda a data e quem marcou. <b>Editar</b> muda o responsável e o prazo (passado o prazo, a etapa aparece como atrasada). Dentro da etapa ficam as <b>atividades</b>: dá para marcar, <b>Retirar</b> (continua no histórico) e adicionar outras. Se a etapa não vale para o projeto, use <b>Não se aplica</b> e escreva o motivo. Em <b>Compra e recebimento de materiais</b> registre as datas de pedido, previsão e recebimento." },
-  { sel: ".tabs", title: "Abas", text: "<b>Etapas</b>, o que falta fazer. <b>Informações</b>: unidade consumidora, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. <b>Observações</b>: anotações livres sobre o projeto, com nome e data. <b>Evolução</b>: tudo o que mudou, com nome e data." },
+  { sel: ".tabs", title: "Abas", text: "<b>Etapas</b>, o que falta fazer. <b>Informações</b>: unidade consumidora, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. <b>Observações</b>: anotações livres sobre o projeto, com nome e data. <b>Evolução</b>: os contatos com o cliente e tudo o que mudou, com nome e data." },
 ]);
 </script>
 </body>

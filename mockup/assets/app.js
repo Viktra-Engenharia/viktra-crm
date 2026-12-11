@@ -702,6 +702,24 @@
   /* o = { restrito: true }: a linha só aparece no histórico para a Diretoria; { restrito: "cobranca" }: para quem tem podeCobrar() */
   function track(ref, label, from, to, o) { const h = { at: now(), who: actor() || "—", ref, label, from: from == null || from === "" ? "—" : String(from), to: to == null || to === "" ? "—" : String(to) }; if (o && o.restrito) h.restrito = o.restrito === "cobranca" ? "cobranca" : true; DB.hist.push(h); }
   const histVisivel = h => !h.restrito || (h.restrito === "cobranca" ? podeCobrar() : ehDiretoria());
+  /* "Avisar o cliente": p.avisar = { eventos: [{ tipo, em, texto, restrito? }] } ou null. O sistema só lembra a equipe de falar com o cliente: nunca envia nada.
+     Mora aqui (e não em jornada.js) porque a venda, a cobrança e a compra acontecem em telas que não carregam jornada.js.
+     Dado restrito: "cobranca" só para quem cobra, "compra" só para a Diretoria (o texto do evento nunca traz valor, fornecedor nem descrição). */
+  const AVISOS = ["venda", "contrato", "cobranca", "compra", "previsao", "agendamento", "prazo", "instalacao", "reuniao"];
+  const avisoRestrito = tipo => tipo === "cobranca" ? "cobranca" : tipo === "compra" ? true : undefined;
+  function sinalizarContato(p, tipo, texto) {
+    if (!p || p.arq || !AVISOS.includes(tipo)) return { ok: false, erro: "Este projeto não pode ser sinalizado (arquivado ou tipo de aviso desconhecido)." };
+    const tx = texto == null ? "" : String(texto).trim();
+    if (!tx) return { ok: false, erro: "Escreva o que aconteceu no aviso." };
+    const hoje = off(0), r = avisoRestrito(tipo);
+    if (p.avisar && (p.avisar.eventos || []).some(e => e.tipo === tipo && String(e.em).slice(0, 10) === hoje)) return { ok: true };
+    if (!p.avisar || !Array.isArray(p.avisar.eventos)) p.avisar = { eventos: [] };
+    const ev = { tipo, em: now(), texto: tx }; if (r) ev.restrito = r;
+    p.avisar.eventos.push(ev);
+    track(p.code, "Avisar o cliente", "—", tx, r ? { restrito: r } : undefined);
+    save();
+    return { ok: true };
+  }
   /* aplica os campos de data em obj, registra o que mudou; devolve quantos mudaram */
   function applyEdits(obj, data, labels, ref) {
     let n = 0;
@@ -880,6 +898,7 @@
       if (!/^https:\/\/\S+$/i.test(link) || !url || url.protocol !== "https:") return { ok: false, erro: "O link da cobrança precisa começar com https:// e ser um endereço válido." }; }
     const who = actor(), ant = p.cobrada;
     p.cobrada = { em, por: who, link };
+    const pr = d.projeto && projeto(d.projeto); if (pr) sinalizarContato(pr.p, "cobranca", `Cobrança da parcela ${n} registrada`); /* sem valor nem link: só para quem cobra */
     track(d.id, `Cobrança da parcela ${n}`, ant ? `${fmtDate(ant.em)} · ${ant.por}${ant.link ? " · " + ant.link : ""}` : "—", `${fmtDate(em)} · ${who}${link ? " · " + link : ""}`, { restrito: "cobranca" });
     save();
     return { ok: true };
@@ -1295,8 +1314,9 @@
       const valor = cents(f.valor.value) / 100 || 0;
       if (!o.obr) { o.obr = "OBR-" + (++DB.seq.obr); o.virouObra = off(0); track(o.id, "Código de obra", "—", o.obr); msgs.push(`${o.id} virou a obra ${o.obr}`); }
       const pc = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`;
-      o.projetos.push({ code: pc, setor: d.setor, tipo: d.tipo, sit: "Aguardando agendamento", resp: f.resp.value, valor, orc: d.id, criado: off(0), contrato: null, concluido: null, agendado: null, arq: null,
-        etapas: novasEtapas(d.setor, d.tipo, null, f.resp.value), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } });
+      const np = { code: pc, setor: d.setor, tipo: d.tipo, sit: "Aguardando agendamento", resp: f.resp.value, valor, orc: d.id, criado: off(0), contrato: null, concluido: null, agendado: null, arq: null, avisar: null,
+        etapas: novasEtapas(d.setor, d.tipo, null, f.resp.value), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } };
+      o.projetos.push(np);
       track(pc, "Projeto", "—", "gerado pelo " + d.id);
       if (!c.cli) { c.cli = "CLI-" + String(++DB.seq.cli).padStart(3, "0"); track(c.psp, "Código de cliente", "—", c.cli); msgs.push(`${c.psp} agora também é ${c.cli}`); }
       track(d.id, "Status", "em andamento", "ganho");
@@ -1304,6 +1324,7 @@
       if (d.valor !== valor) { track(d.id, "Valor", money(d.valor), money(valor)); d.valor = valor; }
       applyEdits(d, { acao: null, prox: null }, DEAL_LABELS, d.id); /* sai do andamento: o histórico guarda a ação e o prazo que havia */
       d.status = "ganha"; d.fechado = off(0); d.projeto = pc;
+      sinalizarContato(np, "venda", `Venda fechada: ${d.id} virou o projeto ${pc}`); /* avisar o cliente (a própria regra salva) */
       save();
       toast(`Ganho! O ${d.id} gerou o projeto ${pc}.${msgs.length ? " " + msgs.join("; ") + "." : ""}`);
       after && after(pc);
@@ -1451,7 +1472,7 @@
   window.V = {
     FORMAS, TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, MACRO, CONTRATO, novasEtapas, etapaFechada, etapasAtrasadas, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
     load, save, get db() { return DB; }, actor, member, perfil, ehDiretoria, podeCobrar, salvarConta, redefinirSenha, mudarAcesso, emAberto, resumoAberto, transferir, senhaProvisoria, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
-    alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
+    alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, sinalizarContato, AVISOS, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, optsPessoa, criarLocal,
     clientForm, dealForm, validarAtivo, incompleto, estrategiaForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, histRefTarefa,
     cents, money2, dividir, addMeses, pagoParcela, pgto, pgtoTag, resumoForma, salvarParcelas, podeMexerForma, registrarBaixa, estornarBaixa, registrarCobranca, cobrancasPendentes, recebimentos, aReceber,
