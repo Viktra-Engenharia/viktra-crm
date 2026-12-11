@@ -251,7 +251,7 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 
 **Quando se combina:** com o orçamento **em andamento ou ganho**. As parcelas precisam somar o valor do orçamento. Dá para dividir "em x vezes" de uma vez só.
 
-**Onde fica:** na aba **Pagamento** do orçamento. A página do projeto mostra só um resumo.
+**Onde fica:** na aba **Pagamento** do orçamento, que só **Cobrança e Diretoria** veem. A página do projeto mostra só um resumo, e também só para elas. **Todos informam a forma de pagamento** até o orçamento ser ganho com parcelas; depois disso, só Cobrança e Diretoria a mudam.
 
 **O que não é:** não é nota fiscal, nem emissão de boleto ou Pix, nem juros e multa.
 
@@ -261,17 +261,69 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 
 **Código:** `ORC-203/P3` (a parcela 3 do orçamento 203). As parcelas são numeradas pela ordem de vencimento.
 
-**Situação (escrita na tela):** A vencer, Paga em parte, Paga ou **Vencida** (passou do vencimento e ainda falta receber). Parcela vencida de orçamento ganho gera um alerta **Alto** no **Comercial**.
+**Situação (escrita na tela):** A vencer, Paga em parte, Paga ou **Vencida** (passou do vencimento e ainda falta receber). Parcela vencida de orçamento ganho gera um alerta **Alto** no Painel, só para **Cobrança e Diretoria**.
 
 ## Baixa
 
 **O que é:** o registro de um pagamento recebido numa parcela: valor, data e forma. Uma parcela pode ter **várias baixas**, e a baixa pode ser menor que a parcela (pagamento parcial). Só orçamento **ganho** recebe baixa.
 
-**Quem registra:** qualquer pessoa da equipe, e o nome dela fica guardado.
+**Quem registra:** só **Cobrança e Diretoria**, e o nome dela fica guardado. Quem não cobra não vê recebimentos.
 
 ## Estorno
 
 **O que é:** o jeito de corrigir uma baixa errada. **Baixa não se apaga:** ela é estornada. Continua no histórico, riscada, com quem estornou e quando, e o valor volta a ficar em aberto na parcela. Pagamento estornado não conta na meta.
+
+## Cobrança
+
+**O que é:** o registro de que a parcela foi **cobrada do cliente**: a data, quem cobrou e o link da cobrança. Cobrar de novo substitui o registro anterior, e o histórico guarda o anterior.
+
+**Quando:** só em orçamento **ganho**, e só em parcela com saldo.
+
+**Quem vê:** só **Cobrança e Diretoria**.
+
+**O que não é:** o sistema **não envia nada** ao cliente. A cobrança é feita fora do CRM; aqui fica só o registro.
+
+## Custo estimado e custo realizado
+
+**O que é:** o custo de **materiais** de um orçamento, em dois números.
+
+- **Estimado:** um valor único por orçamento, informado pela Diretoria.
+- **Realizado:** a soma das compras registradas.
+
+**O que não tem:** mão de obra e lista de itens. É um total de materiais.
+
+**Vazio é "não informado", diferente de zero.** Zero digitado vale zero.
+
+**Quem vê:** só a **Diretoria**.
+
+## Compra prevista e compra realizada
+
+**O que é:** cada compra de materiais do orçamento.
+
+- **Prevista:** tem o valor e a data **esperados**.
+- **Realizada:** ao registrar a compra, o valor e a data **reais**.
+
+**Diferença:** a diferença favorável (total comprado abaixo do estimado) só aparece depois de marcar **compras concluídas**. Total acima do estimado aparece na hora.
+
+**Quem vê:** só a **Diretoria**.
+
+## Fluxo do projeto e falta de caixa
+
+**O que é:** as entradas (parcelas recebidas e a receber) e as saídas (compras) de um orçamento ganho, por data, com o saldo de cada linha.
+
+**Falta de caixa:** é o ponto **mais baixo do saldo de hoje em diante**. Se ele fica abaixo de zero, há falta, e a tela diz em que data. Parcela vencida fica à parte, fora do saldo.
+
+**O que não é:** não é o saldo bancário, e não inclui mão de obra.
+
+**Quem vê:** só a **Diretoria**.
+
+## Avanço autorizado
+
+**O que é:** a decisão de um diretor de **avançar mesmo com a falta de caixa**, com uma justificativa escrita. Fica registrada com o nome dele, a data e o valor da falta.
+
+**Não bloqueia nada:** o projeto segue normalmente. Se a falta crescer além do valor autorizado, o aviso volta.
+
+**Quem vê:** só a **Diretoria**.
 
 ## Checklist do orçamento
 
@@ -314,6 +366,8 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
   - **Cobrança:** para quem vai cuidar de cobranças e recebimentos.
   - **Admin:** cuida das contas e senhas da equipe, menos as de diretores. Não mexe nas metas.
   - **Diretoria:** define as metas, cuida das contas de todos e é a única que concede os perfis Diretoria e Cobrança.
+
+  Só a Diretoria redefine a senha de quem tem o perfil Cobrança ou Diretoria.
 
   Sempre há ao menos um diretor ativo. Uma pessoa pode ter Admin junto com outro perfil.
 - **Desativar (uma conta):** a pessoa não entra mais, mas o histórico continua com o nome dela. Como em todo o CRM, nada é apagado. Se ela tem algo em aberto (orçamentos, leads, tarefas, projetos ou clientes), é preciso escolher quem assume tudo.

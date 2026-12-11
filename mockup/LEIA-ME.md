@@ -20,6 +20,7 @@ O significado de cada palavra (lead, prospect, cliente, empreendimento, obra, or
 - **O que você altera fica só no seu navegador, neste computador.** Outra pessoa, em outro computador, vê os dados de exemplo originais.
 - Para voltar ao início, clique em **"Restaurar dados de exemplo"** (faixa laranja no topo).
 - **Perfis e permissões** no protótipo só mostram como as telas vão se comportar. A proteção de verdade existe só no sistema real.
+- **No protótipo, os dados ficam no navegador de cada pessoa.** Por isso, esconder uma informação na tela só demonstra a regra. A proteção real será do servidor, e não da tela.
 
 ## As duas áreas
 
@@ -44,9 +45,9 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 
   Depois, veja que o Carlos continua em Prospects com a marca **JÁ É CLIENTE**, e que o outro orçamento dele (boiler) mostra o aviso "não é o primeiro contato".
 - **Gerar Orçamento**: em **Orçamentos**, clique em **Gerar Orçamento**. Escolha um prospect e um empreendimento que já existem ou cadastre os dois novos ali mesmo. Tudo é criado de uma vez; se algo estiver errado, nada é salvo.
-- **Pix + boleto**: na página de um orçamento, aba **Pagamento**, use **Editar forma de pagamento**. Combine, por exemplo, um Pix de entrada e boletos "em x vezes". As parcelas têm de somar o valor do orçamento.
-- **Pagar em parte**: abra o `ORC-221` (ganho), aba **Pagamento**, clique em **Registrar pagamento** numa parcela e informe um valor menor que o saldo. A parcela passa a "Paga em parte". Um pagamento errado não se apaga: use **Estornar**. (O `ORC-215` já tem uma parcela paga em parte.)
-- **Valor recebido**: em **Metas**, veja a meta "Valor recebido" subir a cada pagamento registrado e descer no estorno. A barra clara depois do realizado é o **previsto** até o fim do período.
+- **Pix + boleto**: entre como `jessica`, `andrey` ou `ricardo`. Na página de um orçamento, aba **Pagamento**, use **Editar forma de pagamento**. Combine, por exemplo, um Pix de entrada e boletos "em x vezes". As parcelas têm de somar o valor do orçamento.
+- **Pagar em parte**: entre como `jessica`, `andrey` ou `ricardo`, abra o `ORC-221` (ganho), aba **Pagamento**, clique em **Registrar pagamento** numa parcela e informe um valor menor que o saldo. A parcela passa a "Paga em parte". Um pagamento errado não se apaga: use **Estornar**. (O `ORC-215` já tem uma parcela paga em parte.)
+- **Valor recebido**: entre como `jessica`, `andrey` ou `ricardo` e, em **Metas**, veja a meta "Valor recebido" subir a cada pagamento registrado e descer no estorno. A barra clara depois do realizado é o **previsto** até o fim do período.
 - **Contrato e agendamento**: no **Hoje** do pós-venda, clique em **Contrato assinado** e depois em **Agendar**.
 - **Orçamento no Drive**: na página do orçamento, use **+ Link do Drive** para colar o link do arquivo, informar o valor e marcar que foi enviado ao cliente. O cartão do quadro ganha um 📎, e **Abrir no Drive** abre o arquivo. (Os links do protótipo são de exemplo e não abrem nada.)
 - **Perder ou congelar**: perder pede a **classificação da perda**. Um prospect com orçamento congelado aparece em **Leads → Congelados**; um prospect com todos os orçamentos perdidos, em **Leads → Perdidos**.
@@ -59,6 +60,11 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 - **Pedir uma tarefa**: entre como `joao`, abra o `ORC-201` e clique em **+ Tarefa**, pedindo algo a `ricardo`. Saia, entre como `ricardo` e conclua a tarefa em **Hoje**. Volte como `joao`: a tarefa está em **Pedi para outros**, com **Ok, vi**. Clique nele.
 - **Registrar contato com próxima ação**: num orçamento em andamento, clique em **Registrar contato**, escreva o que foi conversado e informe a próxima ação e o prazo dela.
 - **Desativar e escolher quem assume**: entre como `andrey` (Diretoria), abra **Equipe e acessos**, desative uma conta que tenha itens em aberto e escolha quem assume.
+- **Registrar cobrança**: entre como `jessica`, abra o `ORC-221`, aba **Pagamento**, e clique em **Registrar cobrança** numa parcela com saldo. Informe a data e um link. Nada é enviado ao cliente; o registro fica com o nome de quem cobrou.
+- **Custos no ORC-215**: entre como `andrey` (ou `ricardo`), abra o `ORC-215` e a aba **Custos**. Use **Editar estimado** para o custo de materiais, **+ Compra prevista** para uma compra e **Registrar compra** quando ela for paga.
+- **Fluxo dos projetos**: entre como `andrey` e abra **Fluxo dos projetos** no menu do pós-venda. Mostra, projeto por projeto, a falta de caixa e a data em que ela acontece.
+- **Autorizar avanço**: em **Fluxo dos projetos**, clique no código de um orçamento com falta de caixa; na aba **Custos** dele, clique em **Autorizar avanço** e escreva o motivo. Nada é bloqueado; a decisão só fica registrada, e o aviso volta se a falta crescer.
+- **Comparar com `joao`**: entre como `joao` (Equipe) e abra o mesmo `ORC-215`. Não aparecem a aba Custos, a aba Pagamento, a falta de caixa nem o Fluxo dos projetos.
 
 ## Ainda em aberto
 

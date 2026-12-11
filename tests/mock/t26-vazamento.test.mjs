@@ -1,0 +1,133 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { abrir } from "./helpers.mjs";
+
+const MOCK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "mockup");
+const telas = fs.readdirSync(MOCK).filter(f => f.endsWith(".html") && f !== "entrar.html").sort();
+
+/* dado restrito: só a Diretoria vê (custos, fluxo, decisão de caixa) */
+const RESTRITO = ["98765", "98.765", "54321", "54.321", "Sigiloso", "Falta de caixa", "Avanço autorizado", "Custo estimado"];
+/* dado de cobrança: só Cobrança e Diretoria vêem (link, botões, a receber, vencido) */
+const COBRANCA = ["boleto-reservado", "Registrar pagamento", "Registrar cobrança", "A receber", "Valor recebido", "Pago parcialmente", "Vencido"];
+
+/* HTML da página sem os scripts */
+const CORPO = () => { const c = document.body.cloneNode(true); c.querySelectorAll("script").forEach(s => s.remove()); return c.innerHTML; };
+
+/* todas as telas, mais os endereços com id e aba */
+const FIXOS = [
+  ...telas,
+  ...["contatos", "check", "pag", "custos", "hist"].map(k => `orcamento.html?id=ORC-215&tab=${k}`),
+  "orcamentos.html?ver=ganha",
+];
+/* telas com abas: cada [data-tab] é clicado */
+const COM_ABAS = ["projeto.html?id=OBR-098-PRO-02", "cliente.html?id=2", "local.html?id=EMP-028"];
+
+/* prepara os dados uma vez (andrey, Diretoria) e guarda o localStorage inteiro */
+let PREP = null;
+function preparar() {
+  return PREP ||= (async () => {
+    const t = await abrir("fluxo.html", { usuario: "andrey" });
+    try {
+      const resultados = await t.page.evaluate(() => {
+        const d = V.deal("ORC-215");
+        return [
+          V.salvarEstimado(d, 98765.43),
+          V.salvarCompra(d, { desc: "Fornecedor Sigiloso Exemplo", valor: 54321.98, prev: V.off(3) }),
+          V.autorizarAvanco(d, "Motivo Sigiloso Exemplo"),
+          V.registrarCobranca(d, 2, { em: V.off(0), link: "https://exemplo.com/boleto-reservado" }),
+        ];
+      });
+      const dados = await t.page.evaluate(() => Object.entries(localStorage));
+      assert.deepEqual(t.erros, []);
+      return { resultados, dados };
+    } finally { await t.fechar(); }
+  })();
+}
+
+/* abre a página como a pessoa e grava nela o localStorage de andrey (sem as chaves de sessão) */
+async function pessoa(usuario) {
+  const { dados } = await preparar();
+  const t = await abrir("index.html", { usuario });
+  try {
+    await t.page.evaluate(d => { for (const [k, v] of d) if (!k.endsWith("-sessao")) localStorage.setItem(k, v); }, dados);
+    await t.ir("index.html");
+    const guardado = await t.page.evaluate(() => JSON.stringify(V.db));
+    assert.ok(guardado.includes("Sigiloso Exemplo") && guardado.includes("boleto-reservado"), `${usuario} em index.html: os dados de teste não chegaram ao navegador`);
+    return t;
+  } catch (e) { await t.fechar(); throw e; }
+}
+
+/* visita os endereços da pessoa e devolve [endereço, HTML] de cada um */
+async function percorrer(t) {
+  const visitas = [];
+  const olhar = async endereco => {
+    await t.ir(endereco);
+    await t.page.locator("h1").first().waitFor({ state: "attached", timeout: 5000 });
+    visitas.push([endereco, await t.page.evaluate(CORPO)]);
+  };
+  for (const e of FIXOS) await olhar(e);
+  for (const base of COM_ABAS) {
+    await olhar(base);
+    const abas = await t.page.locator("[data-tab]").evaluateAll(bs => bs.map(b => b.dataset.tab));
+    for (const k of abas) {
+      await t.ir(base);
+      await t.page.locator(`[data-tab="${k}"]`).first().click();
+      visitas.push([`${base} aba ${k}`, await t.page.evaluate(CORPO)]);
+    }
+  }
+  return visitas;
+}
+
+/* lista de "pessoa em endereço: aparece termo" para cada termo proibido achado */
+const achados = (visitas, termos, usuario) => visitas.flatMap(([endereco, html]) => termos.filter(x => html.includes(x)).map(x => `${usuario} em ${endereco}: aparece "${x}"`));
+
+test("02.05.2 preparo: estimado, compra, avanço autorizado e cobrança do ORC-215 devolvem ok", async () => {
+  const { resultados } = await preparar();
+  assert.deepEqual(resultados, [{ ok: true }, { ok: true }, { ok: true }, { ok: true }], "andrey em fluxo.html: estimado, compra, avanço e cobrança do ORC-215 devem dar ok");
+});
+
+test("02.05.2 joao (equipe, sem perfil): nenhuma tela mostra custo, fluxo, decisão de caixa, cobrança nem recebimento", async () => {
+  const t = await pessoa("joao");
+  try {
+    const v = await percorrer(t);
+    assert.deepEqual(achados(v, [...RESTRITO, ...COBRANCA], "joao"), []);
+    assert.deepEqual(t.erros, []);
+  } finally { await t.fechar(); }
+});
+
+test("02.05.2 vitor (Admin, sem Diretoria nem Cobrança): nenhuma tela mostra custo, fluxo, decisão de caixa, cobrança nem recebimento", async () => {
+  const t = await pessoa("vitor");
+  try {
+    const v = await percorrer(t);
+    assert.deepEqual(achados(v, [...RESTRITO, ...COBRANCA], "vitor"), []);
+    assert.deepEqual(t.erros, []);
+  } finally { await t.fechar(); }
+});
+
+test("02.05.2 jessica (Cobrança): nenhuma tela mostra dado da Diretoria; a cobrança aparece na aba Pagamento do ORC-215", async () => {
+  const t = await pessoa("jessica");
+  try {
+    const v = await percorrer(t);
+    assert.deepEqual(achados(v, RESTRITO, "jessica"), []);
+    const pag = v.find(([e]) => e === "orcamento.html?id=ORC-215&tab=pag");
+    assert.ok(pag, "jessica: endereço orcamento.html?id=ORC-215&tab=pag não foi visitado");
+    assert.ok(pag[1].includes("boleto-reservado"), "jessica em orcamento.html?id=ORC-215&tab=pag: não aparece \"boleto-reservado\"");
+    assert.deepEqual(t.erros, []);
+  } finally { await t.fechar(); }
+});
+
+test("02.05.2 andrey e ricardo (Diretoria): a aba Custos do ORC-215 mostra estimado, compra e motivo", async () => {
+  for (const usuario of ["andrey", "ricardo"]) {
+    const t = await pessoa(usuario);
+    try {
+      await t.ir("orcamento.html?id=ORC-215&tab=custos");
+      const corpo = await t.page.evaluate(CORPO);
+      for (const termo of ["98.765,43", "Fornecedor Sigiloso Exemplo", "Motivo Sigiloso Exemplo"])
+        assert.ok(corpo.includes(termo), `${usuario} em orcamento.html?id=ORC-215&tab=custos: não aparece "${termo}"`);
+      assert.deepEqual(t.erros, []);
+    } finally { await t.fechar(); }
+  }
+});
