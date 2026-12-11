@@ -22,7 +22,7 @@ test("catálogo: grupo Financeiro e indicador Valor recebido", async () => {
 });
 
 test("baixa soma ao realizado, estorno devolve; filtros por pessoa e setor", async () => {
-  const t = await abrir("metas.html");
+  const t = await abrir("metas.html", { usuario: "jessica" });
   try {
     await t.page.evaluate(PREP);
     const r = await t.page.evaluate(() => {
@@ -46,7 +46,7 @@ test("baixa soma ao realizado, estorno devolve; filtros por pessoa e setor", asy
 });
 
 test("previsto: inclui vencidas no mês atual, não no futuro; pagar sobe feito e desce previsto", async () => {
-  const t = await abrir("metas.html");
+  const t = await abrir("metas.html", { usuario: "jessica" });
   try {
     await t.page.evaluate(PREP);
     const r = await t.page.evaluate(() => {
@@ -68,7 +68,7 @@ test("previsto: inclui vencidas no mês atual, não no futuro; pagar sobe feito 
 });
 
 test("linha da meta mostra previsto e Valor fechado mostra já recebido", async () => {
-  const t = await abrir("metas.html");
+  const t = await abrir("metas.html", { usuario: "jessica" });
   try {
     await t.page.evaluate(PREP);
     const r = await t.page.evaluate(() => {
@@ -84,7 +84,7 @@ test("linha da meta mostra previsto e Valor fechado mostra já recebido", async 
 
 test("metas.html e index.html abrem sem erro e mostram a meta nova", async () => {
   for (const url of ["metas.html", "index.html"]) {
-    const t = await abrir(url);
+    const t = await abrir(url, { usuario: "jessica" });
     try {
       await t.page.waitForSelector(".meta");
       const txt = await t.page.evaluate(() => document.body.innerText);

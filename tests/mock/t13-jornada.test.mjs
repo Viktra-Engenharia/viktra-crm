@@ -5,7 +5,7 @@ import { abrir } from "./helpers.mjs";
 const lim = s => s.replace(/\s+/g, " ").trim();
 
 test("jornada: gerar orçamento, combinar, enviar, ganhar, receber, ver a meta subir e tocar o projeto", async () => {
-  const t = await abrir("index.html");
+  const t = await abrir("index.html", { usuario: "jessica" });
   const p = t.page, ok = () => p.locator(".modal .foot .btn:not(.ghost)").click();
   const txt = async sel => lim(await p.locator(sel).first().textContent());
   const recebido = () => p.evaluate(() => V.metaProgresso(V.db.metas.find(m => m.ind === "valorRecebido" && m.per === V.perOf("mes"))).feito);

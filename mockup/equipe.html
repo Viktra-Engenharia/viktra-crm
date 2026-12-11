@@ -25,11 +25,11 @@ function resposta(r, ok) { if (!r.ok) { V.toast(r.erro); return false; } if (ok)
 function render() {
   if (!pode) { page.innerHTML = `<div class="card empty">Só Admin ou Diretoria podem ver esta tela.</div>`; return; }
   const team = V.db.team;
-  /* Admin sem Diretoria não mexe em conta de diretor */
+  /* Admin sem Diretoria não mexe em conta de diretor, nem redefine a senha de quem tem Cobrança */
   const mexe = t => me.diretoria || !t.diretoria;
   page.innerHTML = `<div class="card"><table>
     <tr><th>Pessoa</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th></th></tr>
-    ${team.map(t => { const acoes = [mexe(t) && `<button data-ed="${esc(t.usuario)}">Editar</button>`, mexe(t) && t.ativo && `<button data-rs="${esc(t.usuario)}">Redefinir senha</button>`, mexe(t) && t.usuario !== me.usuario && `<button data-at="${esc(t.usuario)}">${t.ativo ? "Desativar" : "Reativar"}</button>`].filter(Boolean).join(""); return `<tr>
+    ${team.map(t => { const acoes = [mexe(t) && `<button data-ed="${esc(t.usuario)}">Editar</button>`, mexe(t) && t.ativo && (me.diretoria || !t.cobranca) && `<button data-rs="${esc(t.usuario)}">Redefinir senha</button>`, mexe(t) && t.usuario !== me.usuario && `<button data-at="${esc(t.usuario)}">${t.ativo ? "Desativar" : "Reativar"}</button>`].filter(Boolean).join(""); return `<tr>
       <td><b>${esc(t.nome)}</b>${t.usuario === me.usuario ? ` <span class="tag">você</span>` : ""}</td>
       <td class="code">${esc(t.usuario)}</td>
       <td>${esc(V.perfil(t))}</td>
@@ -37,7 +37,7 @@ function render() {
       <td class="small">${t.ultimo ? fmtDateTime(t.ultimo) : "—"}</td>
       <td class="right">${acoes ? `<details class="more"><summary class="btn ghost sm" style="white-space:nowrap">Ações ▾</summary><div class="menu">${acoes}</div></details>` : `<span class="small muted">Só a Diretoria</span>`}</td></tr>`; }).join("")}
   </table>
-  <p class="small muted">Todos usam as duas áreas, <b>Comercial</b> e <b>Pós-venda</b>, e veem e editam os mesmos cadastros; ao entrar, abre a última área que a pessoa usou. <b>Equipe</b> é o uso do dia a dia. <b>Cobrança</b> também vê e registra cobranças e recebimentos. <b>Admin</b> cuida das contas da equipe, menos as dos diretores. <b>Diretoria</b> vê tudo, define as metas, concede Diretoria e Cobrança e cuida das contas dos diretores. Sempre há ao menos um diretor ativo. Ninguém é apagado: quem sai é desativado e o histórico continua com o nome da pessoa.</p></div>`;
+  <p class="small muted">Todos usam as duas áreas, <b>Comercial</b> e <b>Pós-venda</b>, e veem e editam os mesmos cadastros; ao entrar, abre a última área que a pessoa usou. <b>Equipe</b> é o uso do dia a dia. <b>Cobrança</b> também vê e registra cobranças e recebimentos. <b>Admin</b> cuida das contas da equipe, menos as dos diretores, e não redefine a senha de quem tem Cobrança. <b>Diretoria</b> vê tudo, define as metas, concede Diretoria e Cobrança, cuida das contas dos diretores e redefine a senha de quem tem Cobrança. Sempre há ao menos um diretor ativo. Ninguém é apagado: quem sai é desativado e o histórico continua com o nome da pessoa.</p></div>`;
   const find = u => team.find(t => t.usuario === u);
   /* Um menu aberto por vez; escolher uma opção fecha o menu. */
   const menus = page.querySelectorAll("details.more");
@@ -88,9 +88,9 @@ if (pode) document.getElementById("nova").onclick = () => form();
 /* Clique fora fecha o menu de ações. */
 document.addEventListener("click", e => { document.querySelectorAll("#page details.more[open]").forEach(m => { if (!m.contains(e.target)) m.open = false; }); });
 
-V.tutorial("equipe-v3", [
+V.tutorial("equipe-v4", [
   { sel: "#nova", title: "Criar uma conta", text: "Não existe cadastro aberto: só Admin ou Diretoria criam contas. Ao salvar, aparece uma senha provisória, mostrada uma única vez, que você passa à pessoa. No primeiro acesso ela cria a própria senha. Só a Diretoria dá os perfis Diretoria e Cobrança." },
-  { sel: "#page details.more", title: "Ações ▾", text: "Cada pessoa tem um menu com <b>Editar</b>, <b>Redefinir senha</b> e <b>Desativar</b>. Esqueceu a senha? Redefinir cria uma nova provisória. Alguém saiu da empresa? Desativar impede o acesso; se a pessoa tem orçamentos, leads, tarefas, projetos ou clientes em aberto, você escolhe quem assume. Contas de diretores só a Diretoria mexe. Nada é apagado, e o histórico continua com o nome da pessoa." },
+  { sel: "#page details.more", title: "Ações ▾", text: "Cada pessoa tem um menu com <b>Editar</b>, <b>Redefinir senha</b> e <b>Desativar</b>. Esqueceu a senha? Redefinir cria uma nova provisória. Alguém saiu da empresa? Desativar impede o acesso; se a pessoa tem orçamentos, leads, tarefas, projetos ou clientes em aberto, você escolhe quem assume. Contas de diretores só a Diretoria mexe, e a senha de quem tem Cobrança só a Diretoria redefine. Nada é apagado, e o histórico continua com o nome da pessoa." },
 ]);
 </script>
 </body>

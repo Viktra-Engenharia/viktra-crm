@@ -1,5 +1,6 @@
-/* Pagamento do orçamento: aba, formulário da forma de pagamento (parcelas) e baixas.
-   Nenhuma regra mora aqui: tudo vem de V.salvarParcelas, V.registrarBaixa e V.estornarBaixa (app.js). */
+/* Pagamento do orçamento: aba, formulário da forma de pagamento (parcelas), baixas e cobranças.
+   Nenhuma regra mora aqui: tudo vem de V.salvarParcelas, V.registrarBaixa, V.estornarBaixa e V.registrarCobranca (app.js).
+   A aba só existe para quem pode cobrar (V.podeCobrar); o formulário da forma de pagamento também serve a quem só informa a condição. */
 (function () {
   const { esc, fmtDate, off, money2, cents, daysFromToday } = V;
   const ro = d => !!d.arq || d.status === "perdida" || d.status === "congelada";
@@ -13,7 +14,9 @@
     return V.pagoParcela(p) > 0 ? { t: "Paga em parte", cls: "media", saldo, dias: 0 } : { t: "A vencer", cls: "cold", saldo, dias: 0 };
   }
 
+  const ddmm = s => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
   V.pgtoHtml = d => {
+    if (!V.podeCobrar()) return "";
     const g = V.pgto(d), ps = d.parcelas || [], pode = lim(d), paga = pode && d.status === "ganha";
     const pct = g.total ? Math.min(100, 100 * g.pago / g.total) : 0;
     const semValor = !(d.valor > 0);
@@ -21,10 +24,11 @@
     const baixasHtml = p => (p.baixas || []).map(b => b.estorno
       ? `<tr class="baixa estornada"><td></td><td colspan="6" class="small muted">└ <s>${fmtDate(b.em)} · ${money2(b.valor)} · ${esc(b.forma)} · ${esc(b.por)}</s> <b>estornado</b> por ${esc(b.estorno.por)} em ${fmtDate(b.estorno.em)}</td></tr>`
       : `<tr class="baixa"><td></td><td colspan="${paga ? 5 : 6}" class="small">└ ${fmtDate(b.em)} · ${money2(b.valor)} · ${esc(b.forma)} · ${esc(b.por)}</td>${paga ? `<td><button class="btn ghost sm" data-estorno="${p.n}:${b.id}">Estornar</button></td>` : ""}</tr>`).join("");
+    const cobradaHtml = p => p.cobrada ? `<tr class="cobranca"><td></td><td colspan="6" class="small">└ Cobrada em ${ddmm(p.cobrada.em)} por ${esc(p.cobrada.por)}${p.cobrada.link ? ` · <a href="${esc(p.cobrada.link)}" target="_blank" rel="noopener">Abrir a cobrança</a>` : ""}</td></tr>` : "";
     const linhas = ps.map(p => {
-      const s = situacao(d, p), pago = V.pagoParcela(p);
+      const s = situacao(d, p), pago = V.pagoParcela(p), abre = paga && s.saldo > 0;
       return `<tr data-parc="${p.n}"><td>${p.n}</td><td>${esc(p.forma)}</td><td>${fmtDate(p.venc)}${s.dias ? ` · há ${s.dias} ${s.dias > 1 ? "dias" : "dia"}` : ""}</td><td>${money2(p.valor)}</td><td>${pago ? money2(pago) : "—"}</td><td><span class="tag ${s.cls}">${s.t}</span></td>
-        <td>${paga && !g.difere && s.saldo > 0 ? `<button class="btn sm" data-baixa="${p.n}">Registrar pagamento</button>` : ""}</td></tr>${baixasHtml(p)}`;
+        <td><div style="display:flex;gap:6px;flex-wrap:wrap">${abre && !g.difere ? `<button class="btn sm" data-baixa="${p.n}">Registrar pagamento</button>` : ""}${abre ? `<button class="btn sec sm" data-cobr="${p.n}">Registrar cobrança</button>` : ""}</div></td></tr>${cobradaHtml(p)}${baixasHtml(p)}`;
     }).join("");
     return `<div class="card" id="o-pag">
       <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div>${V.pgtoTag(d)}</div>${botao}</div>
@@ -41,6 +45,7 @@
   V.bindPgto = (root, d, after) => {
     const ed = root.querySelector("#ed-pag"); if (ed) ed.onclick = () => V.parcelasForm(d, after);
     root.querySelectorAll("[data-baixa]").forEach(b => b.onclick = () => V.baixaForm(d, +b.dataset.baixa, after));
+    root.querySelectorAll("[data-cobr]").forEach(b => b.onclick = () => V.cobrancaForm(d, +b.dataset.cobr, after));
     root.querySelectorAll("[data-estorno]").forEach(b => b.onclick = () => {
       const [n, id] = b.dataset.estorno.split(":").map(Number);
       const x = (d.parcelas.find(p => p.n === n).baixas || []).find(y => y.id === id);
@@ -60,6 +65,17 @@
       <div><label>Forma</label><select name="forma">${V.opts(V.FORMAS, p.forma)}</select></div></div>`, f => {
       const r = falha(V.registrarBaixa(d, n, { valor: f.valor.value, em: f.em.value, forma: f.forma.value })); if (!r.ok) return false;
       V.toast("Pagamento registrado."); after && after();
+    }, "Registrar");
+  };
+
+  V.cobrancaForm = (d, n, after) => {
+    const p = (d.parcelas || []).find(q => q.n === n); if (!p) return;
+    const c = p.cobrada;
+    V.modal(`Registrar cobrança · parcela ${n}`, `<p class="small muted">${esc(p.forma)} · vence em ${fmtDate(p.venc)} · saldo ${money2((cents(p.valor) - cents(V.pagoParcela(p))) / 100)}${c ? ` · já cobrada em ${ddmm(c.em)} por ${esc(c.por)}; a nova cobrança substitui, e a anterior fica no histórico` : ""}</p>
+      <div class="grid g2"><div><label>Data da cobrança</label><input name="em" type="date" required value="${off(0)}" max="${off(0)}"></div>
+      <div><label>Link da cobrança (opcional)</label><input name="link" type="url" placeholder="https://…"></div></div>`, f => {
+      const r = falha(V.registrarCobranca(d, n, { em: f.em.value, link: f.link.value })); if (!r.ok) return false;
+      V.toast("Cobrança registrada."); after && after();
     }, "Registrar");
   };
 

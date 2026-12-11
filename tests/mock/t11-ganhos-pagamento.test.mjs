@@ -8,7 +8,7 @@ const kpis = async t => (await t.page.$$eval("#g-resumo .kpi", els => els.map(e 
 const cartoes = t => t.page.locator(".dcard").count();
 
 test("?ver=ganha: faixa com Fechado, Recebido, A receber e Vencido", async () => {
-  const t = await abrir("orcamentos.html?ver=ganha");
+  const t = await abrir("orcamentos.html?ver=ganha", { usuario: "jessica" });
   try {
     await t.page.locator("#g-resumo").waitFor();
     const k = await kpis(t);
@@ -23,7 +23,7 @@ test("?ver=ganha: faixa com Fechado, Recebido, A receber e Vencido", async () =>
 });
 
 test("filtro Pago parcialmente: ORC-214 e ORC-215, faixa soma só os dois", async () => {
-  const t = await abrir("orcamentos.html?ver=ganha");
+  const t = await abrir("orcamentos.html?ver=ganha", { usuario: "jessica" });
   try {
     await t.page.locator("#f-pag").selectOption("parcial");
     await t.page.locator("table tr[data-href]").first().waitFor();
@@ -37,7 +37,7 @@ test("filtro Pago parcialmente: ORC-214 e ORC-215, faixa soma só os dois", asyn
 });
 
 test("filtro Com parcela vencida: só ORC-215", async () => {
-  const t = await abrir("orcamentos.html?ver=ganha");
+  const t = await abrir("orcamentos.html?ver=ganha", { usuario: "jessica" });
   try {
     await t.page.locator("#f-pag").selectOption("atrasado");
     await t.page.locator("table tr[data-href]").first().waitFor();
@@ -47,7 +47,7 @@ test("filtro Com parcela vencida: só ORC-215", async () => {
 });
 
 test("filtro Sem forma de pagamento: só ORC-222", async () => {
-  const t = await abrir("orcamentos.html?ver=ganha");
+  const t = await abrir("orcamentos.html?ver=ganha", { usuario: "jessica" });
   try {
     await t.page.locator("#f-pag").selectOption("sem");
     await t.page.locator("table tr[data-href]").first().waitFor();
@@ -57,7 +57,7 @@ test("filtro Sem forma de pagamento: só ORC-222", async () => {
 });
 
 test("?ver=ganha&pag=atrasado abre já filtrado", async () => {
-  const t = await abrir("orcamentos.html?ver=ganha&pag=atrasado");
+  const t = await abrir("orcamentos.html?ver=ganha&pag=atrasado", { usuario: "jessica" });
   try {
     await t.page.locator("table tr[data-href]").first().waitFor();
     assert.equal(await t.page.locator("#f-pag").inputValue(), "atrasado");
@@ -66,7 +66,7 @@ test("?ver=ganha&pag=atrasado abre já filtrado", async () => {
 });
 
 test("valor desconhecido em ?pag= é ignorado", async () => {
-  const t = await abrir("orcamentos.html?ver=ganha&pag=xyz");
+  const t = await abrir("orcamentos.html?ver=ganha&pag=xyz", { usuario: "jessica" });
   try {
     await t.page.locator("table tr[data-href]").first().waitFor();
     assert.equal(await t.page.locator("#f-pag").inputValue(), "");
@@ -75,7 +75,7 @@ test("valor desconhecido em ?pag= é ignorado", async () => {
 });
 
 test("em Em andamento não há filtro de pagamento nem faixa, e ele não esconde cartões", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     await t.page.locator(".dcard").first().waitFor();
     const sem = await cartoes(t);
@@ -89,7 +89,7 @@ test("em Em andamento não há filtro de pagamento nem faixa, e ele não esconde
 });
 
 test("trocar Ganhos → Em andamento → Ganhos mantém a tela", async () => {
-  const t = await abrir("orcamentos.html?ver=ganha&pag=parcial");
+  const t = await abrir("orcamentos.html?ver=ganha&pag=parcial", { usuario: "jessica" });
   try {
     await t.page.locator("#g-resumo").waitFor();
     await t.page.locator('#ver button[data-ver="aberta"]').click();
@@ -104,7 +104,7 @@ test("trocar Ganhos → Em andamento → Ganhos mantém a tela", async () => {
 });
 
 test("limpar filtros também limpa o filtro de pagamento", async () => {
-  const t = await abrir("orcamentos.html?ver=ganha&pag=sem");
+  const t = await abrir("orcamentos.html?ver=ganha&pag=sem", { usuario: "jessica" });
   try {
     await t.page.locator("table tr[data-href]").first().waitFor();
     assert.deepEqual(await ids(t), ["ORC-222"]);
@@ -115,7 +115,7 @@ test("limpar filtros também limpa o filtro de pagamento", async () => {
 });
 
 test("colunas Pago e Pagamento na lista de ganhos", async () => {
-  const t = await abrir("orcamentos.html?ver=ganha");
+  const t = await abrir("orcamentos.html?ver=ganha", { usuario: "jessica" });
   try {
     await t.page.locator("table tr[data-href]").first().waitFor();
     const cab = lim(await t.page.locator("table th").allTextContents().then(a => a.join("|")));

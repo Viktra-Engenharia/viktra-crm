@@ -126,20 +126,22 @@ test("02.05.1 Vitor não vê controles de Diretoria e Cobrança nem ações sobr
   assert.deepEqual(t.erros, []);
 });
 
-test("02.05.1 Vitor redefine a senha de quem não é diretor; Diretoria redefine a de um diretor", async () => {
+test("02.05.1 Vitor redefine a senha de quem não é diretor nem Cobrança; Diretoria redefine a de um diretor e a de Cobrança", async () => {
   const t = await abrir("equipe.html", { usuario: "vitor" });
   try {
     const p = t.page;
     await p.waitForSelector("table");
     const r = await p.evaluate(s => {
-      const a = V.redefinirSenha("jessica", s), j = V.db.team.find(m => m.usuario === "jessica");
-      return { a, temp: j.temp, trocar: j.trocar, hist: V.db.hist.filter(h => h.ref === "jessica" && h.label === "Senha").length, curta: V.redefinirSenha("joao", "abc"), inativa: (V.db.team.find(m => m.usuario === "joao").ativo = false, V.redefinirSenha("joao", s)) };
+      const a = V.redefinirSenha("joao", s), j = V.db.team.find(m => m.usuario === "joao");
+      return { a, temp: j.temp, trocar: j.trocar, hist: V.db.hist.filter(h => h.ref === "joao" && h.label === "Senha").length, curta: V.redefinirSenha("joao", "abc"), inativa: (V.db.team.find(m => m.usuario === "joao").ativo = false, V.redefinirSenha("joao", s)) };
     }, SENHA);
     assert.equal(r.a.ok, true); assert.equal(r.temp, SENHA); assert.equal(r.trocar, true); assert.equal(r.hist, 1);
     assert.equal(r.curta.ok, false); assert.equal(r.inativa.ok, false);
     await como(p, "ricardo");
     const d = await p.evaluate(s => ({ r: V.redefinirSenha("andrey", s), t: V.db.team.find(m => m.usuario === "andrey").temp }), SENHA);
     assert.equal(d.r.ok, true); assert.equal(d.t, SENHA);
+    const c = await p.evaluate(s => ({ r: V.redefinirSenha("jessica", s), t: V.db.team.find(m => m.usuario === "jessica").temp }), SENHA);
+    assert.equal(c.r.ok, true); assert.equal(c.t, SENHA);
   } finally { await t.fechar(); }
   assert.deepEqual(t.erros, []);
 });
@@ -400,7 +402,7 @@ test("02.05.1 entrar.html lista os cinco usuários sem revelar perfis; a tela Eq
   } finally { await t.fechar(); }
   assert.deepEqual(t.erros, []);
   const html = fs.readFileSync(path.join(MOCK, "equipe.html"), "utf8");
-  assert.match(html, /V\.tutorial\("equipe-v3"/);
-  assert.doesNotMatch(html, /equipe-v2/);
+  assert.match(html, /V\.tutorial\("equipe-v4"/);
+  assert.doesNotMatch(html, /equipe-v[23]/);
   assert.match(html, /Equipe[^.]*\./); assert.match(html, /Cobrança/); assert.match(html, /Diretoria/);
 });

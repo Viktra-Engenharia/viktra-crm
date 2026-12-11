@@ -19,6 +19,8 @@
     pvReunioes: { nome: "Reuniões de pós-venda", grupo: "Pós-venda", credito: "Quem participou", filtros: [], como: "Reuniões de pós-venda já realizadas no período." },
     concluidos: { nome: "Projetos concluídos", grupo: "Pós-venda", credito: "Responsável técnico do projeto", filtros: ["setor"], como: "Projetos com a situação Concluída no período." },
   };
+  /* Valor recebido só existe para quem vê recebimentos (Cobrança e Diretoria) */
+  const indVisivel = k => k !== "valorRecebido" || V.podeCobrar();
   const GRUPOS = ["Prospecção", "Funil", "Fechamento", "Financeiro", "Pós-venda"];
 
   /* ---------- períodos: "2026-12" (mês), "2026-T4" (trimestre), "2026" (ano) ---------- */
@@ -31,7 +33,7 @@
   function perShift(p, n) { const a = perStart(p), k = perKind(p); return perOf(k, new Date(a.getFullYear(), a.getMonth() + n * (k === "ano" ? 12 : k === "tri" ? 3 : 1), 1)); }
   function perLabel(p, curto) { const a = perStart(p), k = perKind(p); return k === "ano" ? `ano de ${p}` : k === "tri" ? `${p.slice(-1)}º trimestre de ${a.getFullYear()}` : curto ? `${MESES[a.getMonth()].slice(0, 3)}/${String(a.getFullYear()).slice(2)}` : `${MESES[a.getMonth()]} de ${a.getFullYear()}`; }
   /* metas que valem num mês: as do mês, as do trimestre e as do ano que o contêm */
-  function doMes(mes) { const d = perStart(mes); return V.db.metas.filter(m => V.ativo(m) && [mes, perOf("tri", d), perOf("ano", d)].includes(m.per)); }
+  function doMes(mes) { const d = perStart(mes); return V.db.metas.filter(m => V.ativo(m) && indVisivel(m.ind) && [mes, perOf("tri", d), perOf("ano", d)].includes(m.per)); }
   function diasUteis(a, b) { let n = 0; for (const d = new Date(a); d < b; d.setDate(d.getDate() + 1)) if (d.getDay() % 6) n++; return n; }
 
   /* ---------- o que conta para a meta (com link para conferir) ---------- */
@@ -77,7 +79,7 @@
       const quem = m.quem === "empresa" ? null : m.quem, r = [a, b];
       previsto = V.aReceber().filter(({ d, p }) => (!quem || d.resp === quem) && (!m.setor || d.setor === m.setor) && (!m.origem || d.origem === m.origem) && (inRange(p.venc, r) || (fase === "atual" && p.venc < V.iso(a)))).reduce((s, x) => s + V.cents(x.saldo), 0) / 100;
     }
-    if (m.ind === "valorFechado") recebido = its.reduce((s, x) => s + V.cents(V.pgto(x.d).pago), 0) / 100;
+    if (m.ind === "valorFechado" && V.podeCobrar()) recebido = its.reduce((s, x) => s + V.cents(V.pgto(x.d).pago), 0) / 100;
     return { its, feito, pct, frac, restam, st, falta: Math.max(0, m.alvo - feito), fase, previsto, recebido };
   }
   const ST = { batida: ["ok", "Meta batida"], nao: ["alta", "Não batida"], futuro: ["cold", "Ainda não começou"], ritmo: ["ok", "No ritmo"], abaixo: ["media", "Abaixo do ritmo"] };
@@ -109,11 +111,13 @@
   const chave = m => [m.ind, m.quem, m.per, m.setor || "", m.origem || ""].join("|");
 
   /* só a Diretoria mexe nas metas: a regra vale nas funções, não só nos botões */
+  /* histórico de meta de valor recebido: só quem vê recebimentos */
+  const restr = ind => ind === "valorRecebido" ? { restrito: "cobranca" } : null;
   function soDiretoria(acao) { if (V.ehDiretoria()) return true; toast(`Só a Diretoria ${acao} metas.`); return false; }
   function arquivarMeta(id, after) {
     if (!soDiretoria("arquiva")) return;
     const m = V.db.metas.find(x => x.id === id && V.ativo(x)); if (!m) { toast("Essa meta não existe mais."); return; }
-    V.arquivar(m, "Metas", `a meta “${nomeMeta(m)}”`, after);
+    V.arquivar(m, "Metas", `a meta “${nomeMeta(m)}”`, after, "Arquivado", restr(m.ind));
   }
 
   /* ---------- formulário (só Diretoria) ---------- */
@@ -140,11 +144,11 @@
       if (V.db.metas.some(x => x !== m && V.ativo(x) && chave(x) === chave(d))) { toast("Essa meta já existe neste período. Edite a que já está lá."); return false; }
       if (isNew) {
         const n = Object.assign({ id: ++V.db.seq.meta, arq: null }, d); V.db.metas.push(n);
-        track("Metas", "Meta criada", "—", `${nomeMeta(n)}: ${fmt(n, n.alvo)}`); toast("Meta criada.");
+        track("Metas", "Meta criada", "—", `${nomeMeta(n)}: ${fmt(n, n.alvo)}`, restr(n.ind)); toast("Meta criada.");
       } else {
-        const antes = nomeMeta(m) + ": " + fmt(m, m.alvo); Object.assign(m, d); const depois = nomeMeta(m) + ": " + fmt(m, m.alvo);
+        const antes = nomeMeta(m) + ": " + fmt(m, m.alvo), eraRec = m.ind === "valorRecebido"; Object.assign(m, d); const depois = nomeMeta(m) + ": " + fmt(m, m.alvo);
         if (antes === depois) { toast("Nada foi alterado."); return; }
-        track("Metas", "Meta alterada", antes, depois); toast("Meta atualizada.");
+        track("Metas", "Meta alterada", antes, depois, restr(eraRec ? "valorRecebido" : m.ind)); toast("Meta atualizada.");
       }
       save(); after && after();
     }, isNew ? "Criar meta" : "Salvar");
@@ -163,9 +167,11 @@
     const novas = V.db.metas.filter(m => V.ativo(m) && m.per === de).map(m => Object.assign({}, m, { id: 0, per: para, arq: null })).filter(m => !ja.has(chave(m)));
     if (!novas.length) { toast(`Nada a copiar: as metas de ${perLabel(de)} já estão em ${perLabel(para)}.`); return; }
     novas.forEach(m => { m.id = ++V.db.seq.meta; V.db.metas.push(m); });
-    track("Metas", "Metas copiadas", perLabel(de), `${perLabel(para)} (${novas.length})`); save();
+    const rec = novas.filter(m => m.ind === "valorRecebido").length;
+    if (novas.length > rec) track("Metas", "Metas copiadas", perLabel(de), `${perLabel(para)} (${novas.length - rec})`);
+    if (rec) track("Metas", "Metas copiadas", perLabel(de), `${perLabel(para)} (${rec}, valor recebido)`, restr("valorRecebido")); save();
     toast(`${novas.length} meta(s) copiada(s) de ${perLabel(de)}. Ajuste os alvos se precisar.`); after && after();
   }
 
-  Object.assign(V, { IND, GRUPOS, perOf, perKind, perRange, perShift, perLabel, perStart, metasDoMes: doMes, metaItens: itens, metaProgresso: progresso, metaLinha: linha, bindMetas: bindLinhas, metaForm, arquivarMeta, copiarMetas: copiarMes, metaTitulo: titulo, metaNome: nomeMeta });
+  Object.assign(V, { IND, indVisivel, GRUPOS, perOf, perKind, perRange, perShift, perLabel, perStart, metasDoMes: doMes, metaItens: itens, metaProgresso: progresso, metaLinha: linha, bindMetas: bindLinhas, metaForm, arquivarMeta, copiarMetas: copiarMes, metaTitulo: titulo, metaNome: nomeMeta });
 })();

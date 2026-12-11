@@ -5,7 +5,7 @@ import { abrir } from "./helpers.mjs";
 const lim = s => String(s).replace(/ /g, " ");
 
 test("dividir, addMeses e cents", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => ({
       a: V.dividir(10000, 3), b: V.dividir(100, 1), c: V.dividir(0.05, 2),
@@ -24,7 +24,7 @@ test("dividir, addMeses e cents", async () => {
 });
 
 test("status de pagamento dos cinco orçamentos de exemplo", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => Object.fromEntries(["ORC-214", "ORC-215", "ORC-217", "ORC-221", "ORC-222"].map(id => { const g = V.pgto(V.deal(id)); return [id, { status: g.status, atras: g.atrasadas.length, total: g.total, plano: g.plano, difere: g.difere }]; })));
     assert.equal(r["ORC-214"].status, "parcial");
@@ -45,7 +45,7 @@ test("status de pagamento dos cinco orçamentos de exemplo", async () => {
 });
 
 test("etiqueta e resumo da forma de pagamento", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => ({
       resumo: V.resumoForma(V.deal("ORC-214")), vazio: V.resumoForma(V.deal("ORC-222")),
@@ -62,7 +62,7 @@ test("etiqueta e resumo da forma de pagamento", async () => {
 });
 
 test("baixa e estorno mexem em pago, saldo e atraso", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => {
       const d = V.deal("ORC-215"), n0 = V.db.hist.length;
@@ -81,15 +81,15 @@ test("baixa e estorno mexem em pago, saldo e atraso", async () => {
     assert.deepEqual(r.g1.atras, []); assert.equal(r.g1.pago, 38000); assert.equal(r.g1.saldo, 50000);
     assert.equal(r.g2.pago, 32000); assert.equal(r.g2.saldo, 56000); assert.deepEqual(r.g2.atras, [{ n: 2, saldo: 6000, dias: 8 }]);
     assert.equal(r.pp, 4000);
-    assert.equal(r.guardada.estorno.por, "João"); assert.equal(r.por, "João");
+    assert.equal(r.guardada.estorno.por, "Jessica"); assert.equal(r.por, "Jessica");
     for (const x of [r.e2, r.e3, r.e4]) assert.deepEqual(x, { ok: false, erro: "Pagamento não encontrado." });
     assert.equal(r.hist.length, 2);
-    assert.ok(r.hist.every(h => h.ref === "ORC-215" && h.label === "Pagamento da parcela 2" && h.who === "João"));
+    assert.ok(r.hist.every(h => h.ref === "ORC-215" && h.label === "Pagamento da parcela 2" && h.who === "Jessica"));
   } finally { await t.fechar(); }
 });
 
 test("baixa total quita o orçamento", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => {
       const d = V.deal("ORC-221");
@@ -101,7 +101,7 @@ test("baixa total quita o orçamento", async () => {
 });
 
 test("erros de registrarBaixa não alteram nada", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => {
       const ganho = V.deal("ORC-215"), aberto = V.deal("ORC-201");
@@ -132,7 +132,7 @@ test("erros de registrarBaixa não alteram nada", async () => {
 });
 
 test("salvarParcelas: erros devolvem o texto exato e não alteram nada", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => {
       const d = V.deal("ORC-214"), perdido = V.db.deals.find(x => x.status === "perdida");
@@ -169,7 +169,7 @@ test("salvarParcelas: erros devolvem o texto exato e não alteram nada", async (
 });
 
 test("salvarParcelas: itens novos e existentes usam a posição certa na mensagem", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => {
       const d = V.deal("ORC-221");
@@ -183,7 +183,7 @@ test("salvarParcelas: itens novos e existentes usam a posição certa na mensage
 });
 
 test("salvarParcelas renumera por vencimento, mantém as baixas e ignora baixas de fora", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => {
       const d = V.deal("ORC-214"), n0 = V.db.hist.length;
@@ -210,7 +210,7 @@ test("salvarParcelas renumera por vencimento, mantém as baixas e ignora baixas 
 });
 
 test("salvarParcelas cria plano em orçamento em andamento", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => {
       const d = V.db.deals.find(x => x.status === "aberta" && x.valor > 0 && !(x.parcelas || []).length);
@@ -243,7 +243,7 @@ test("sem usuário, as funções que alteram dados não fazem nada", async () =>
 });
 
 test("parcela vencida vira alerta Alta no Comercial e some ao arquivar", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => {
       const ach = () => V.alerts("comercial").find(a => a.c.nome === "Condomínio Exemplo Jardim");
@@ -261,7 +261,7 @@ test("parcela vencida vira alerta Alta no Comercial e some ao arquivar", async (
 });
 
 test("recebimentos e aReceber", async () => {
-  const t = await abrir("orcamentos.html");
+  const t = await abrir("orcamentos.html", { usuario: "jessica" });
   try {
     const r = await t.page.evaluate(() => {
       const rec = V.recebimentos(), ar = V.aReceber();

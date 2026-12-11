@@ -109,7 +109,7 @@ test("01.05.5 O que contou lista os registros: quantidade igual ao número mostr
 });
 
 test("01.05.4 cada registro novo sobe exatamente um indicador (ou o valor em R$)", async () => {
-  const t = await abrir("metas.html");
+  const t = await abrir("metas.html", { usuario: "jessica" });
   try {
     await t.page.evaluate(PREP);
     const passos = await t.page.evaluate(() => {
@@ -155,7 +155,7 @@ test("01.05.4 um follow-up registrado soma um em contatos e um em follow-ups, e 
 });
 
 test("01.05.6 baixa sobe o recebido e o estorno desce", async () => {
-  const t = await abrir("metas.html");
+  const t = await abrir("metas.html", { usuario: "jessica" });
   try {
     await t.page.evaluate(PREP);
     const r = await t.page.evaluate(() => {

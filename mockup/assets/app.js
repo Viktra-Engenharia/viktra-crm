@@ -11,7 +11,7 @@
   function applyTheme(t) { document.documentElement.dataset.theme = t; }
   applyTheme(theme());
 
-  const KEY = "viktra-crm-prototipo-v8";
+  const KEY = "viktra-crm-prototipo-v9";
   const TEAM = ["João", "Andrey", "Ricardo", "Jessica", "Vitor"];
   const STAGES = ["Novo", "Contato feito", "Visita técnica", "Orçamento enviado", "Negociação"];
   const SITUACOES = ["Aguardando agendamento", "Agendada", "Em andamento", "Concluída"];
@@ -138,7 +138,7 @@
       D(6, "EMP-040", "Bomba solar irrigação", "Energia Solar", "Fotovoltaico rural", "Contato feito", "Frio", "Média", 0, null, { status: "congelada", retomar: off(9), motivo: "Retomar após a colheita" }),
       D(10, "EMP-042", "Retrofit iluminação", "Elétrica", "Adequação", "Novo", "Frio", "Baixa", 0, null, { status: "congelada", retomar: off(4), motivo: "Retomar em dezembro" }),
       D(3, "EMP-035", "Solar 10 kWp padaria", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Média", 0, null, { status: "ganha", fechado: off(-12), projeto: "OBR-110-PRO-02", v: [[47000, -18, "10 kWp · 18 módulos 550 W"]],
-        parcelas: PLANO([PA("Pix", 17000, off(-10), [BX(1, off(-10), 17000, "Pix", "Jessica")]), ...SERIE("Boleto", 10000, 3, off(20))]) }),
+        parcelas: PLANO([PA("Pix", 17000, off(-10), [BX(1, off(-10), 17000, "Pix", "Jessica")]), ...SERIE("Boleto", 10000, 3, off(20)).map((p, i) => i ? p : Object.assign(p, { cobrada: { em: off(-1), por: "Jessica", link: "https://exemplo.com/cobranca/orc-214-p2" } }))]) }),
       D(2, "EMP-028", "Solar área comum", "Energia Solar", "Fotovoltaico comercial", "Negociação", "Quente", "Alta", 0, null, { status: "ganha", fechado: off(-40), projeto: "OBR-098-PRO-02", v: [[92000, -55, "20 kWp"], [88000, -45, "20 kWp · revisada depois da assembleia"]],
         parcelas: PLANO([PA("Pix", 28000, off(-38), [BX(1, off(-38), 28000, "Pix", "Andrey")]), ...SERIE("Boleto", 10000, 6, off(-8)).map((p, i) => i ? p : Object.assign(p, { baixas: [BX(2, off(-7), 4000, "Pix", "Andrey")] }))]) }),
       D(9, "EMP-012", "Boiler 500 L", "Climatização", "Boiler", "Orçamento enviado", "Morno", "Baixa", 0, null, { status: "perdida", fechado: off(-25), motivo: "Escolheu concorrente", motivoTxt: "Já instalou com outra empresa.", v: [[12000, -35, "Boiler 500 L + instalação"]] }),
@@ -272,7 +272,7 @@
       { at: off(0) + "T08:40", who: "João", ref: "ORC-201", label: "Tarefa", from: "—", to: "pedida a Ricardo: Validar a solução técnica antes de fechar a condição de pagamento" },
     ];
     const metas = seedMetas();
-    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: tasks.length, emp: 45, obr: 112, meta: metas.length }, alertas: { contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
+    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: tasks.length, emp: 45, obr: 112, meta: metas.length }, alertas: { cobranca: 7, contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
   }
 
   /* equipe: contas de acesso (no sistema real, criadas por Admin ou Diretoria; sem cadastro aberto).
@@ -488,6 +488,7 @@
     const t = DB.team.find(x => x.usuario === usuario);
     if (!t) return { ok: false, erro: "Essa pessoa não está na equipe." };
     if (t.diretoria && !q.me.diretoria) return { ok: false, erro: "Só a Diretoria redefine a senha de um diretor." };
+    if (t.cobranca && !q.me.diretoria) return { ok: false, erro: "Só a Diretoria redefine a senha de quem tem o perfil Cobrança." };
     if (!t.ativo) return { ok: false, erro: `${t.nome} está desativada. Reative a conta antes de redefinir a senha.` };
     if (typeof senha !== "string" || senha.trim().length < 8) return { ok: false, erro: "A senha provisória precisa ter ao menos 8 caracteres." };
     Object.assign(t, { temp: senha, trocar: true, falhas: 0, bloqueadoAte: null });
@@ -535,7 +536,7 @@
     if (!livePending || !liveSafe()) return;
     livePending = false;
     if (liveFn) liveFn();
-    const h = DB.hist[DB.hist.length - 1];
+    const h = [...DB.hist].reverse().find(histVisivel); /* linha que a pessoa não vê não aparece nem como aviso */
     const el = document.getElementById("live");
     if (el) { el.textContent = "● Atualizado agora" + (h && h.who && h.who !== actor() ? ` · alteração de ${h.who}` : ""); el.classList.add("pulse"); setTimeout(() => el.classList.remove("pulse"), 1600); }
   }
@@ -634,8 +635,9 @@
 
   /* ---------- histórico de alterações ---------- */
   function fmtVal(k, v) { if (v == null || v === "") return "—"; if (k === "valor") return money(+v); if (/^\d{4}-\d\d-\d\d$/.test(String(v))) return fmtDate(v); return String(v); }
-  /* o = { restrito: true }: a linha só aparece no histórico para a Diretoria */
-  function track(ref, label, from, to, o) { const h = { at: now(), who: actor() || "—", ref, label, from: from == null || from === "" ? "—" : String(from), to: to == null || to === "" ? "—" : String(to) }; if (o && o.restrito) h.restrito = true; DB.hist.push(h); }
+  /* o = { restrito: true }: a linha só aparece no histórico para a Diretoria; { restrito: "cobranca" }: para quem tem podeCobrar() */
+  function track(ref, label, from, to, o) { const h = { at: now(), who: actor() || "—", ref, label, from: from == null || from === "" ? "—" : String(from), to: to == null || to === "" ? "—" : String(to) }; if (o && o.restrito) h.restrito = o.restrito === "cobranca" ? "cobranca" : true; DB.hist.push(h); }
+  const histVisivel = h => !h.restrito || (h.restrito === "cobranca" ? podeCobrar() : ehDiretoria());
   /* aplica os campos de data em obj, registra o que mudou; devolve quantos mudaram */
   function applyEdits(obj, data, labels, ref) {
     let n = 0;
@@ -646,7 +648,7 @@
     return n;
   }
   function histHtml(refs) {
-    const dir = ehDiretoria(), rows = DB.hist.filter(h => refs.includes(h.ref) && (!h.restrito || dir)).sort((a, b) => b.at.localeCompare(a.at));
+    const rows = DB.hist.filter(h => refs.includes(h.ref) && histVisivel(h)).sort((a, b) => b.at.localeCompare(a.at));
     return `<div class="card"><table><tr><th>Quando</th><th>Quem</th><th>Registro</th><th>Campo</th><th>De</th><th>Para</th></tr>
       ${rows.map(h => `<tr><td class="small">${fmtDateTime(h.at)}</td><td>${esc(h.who)}</td><td class="code">${esc(h.ref)}</td><td>${esc(h.label)}</td><td class="muted">${esc(h.from)}</td><td>${esc(h.to)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">Nenhuma alteração registrada ainda.</td></tr>`}</table>
       <p class="small muted">Cada mudança fica guardada com o nome de quem fez. Nada se perde.</p></div>`;
@@ -654,12 +656,12 @@
 
   /* ---------- arquivar (nunca apagar) ---------- */
   /* campo: o que aparece no histórico quando o item arquivado não é o próprio cadastro (ex.: "Observação arquivada") */
-  function arquivar(obj, ref, nome, after, campo = "Arquivado") {
+  function arquivar(obj, ref, nome, after, campo = "Arquivado", trk) {
     modal(`Arquivar ${nome}`, `<p>Sai das listas e dos painéis, mas <b>nada é apagado</b>: o histórico continua guardado e dá para desarquivar a qualquer momento.</p>
       <label>Motivo (opcional)</label><input name="mot" placeholder="Ex.: cadastro duplicado, desistiu de vez">`, f => {
       const who = needActor(); if (!who) return false;
       const mot = f.mot.value.trim();
-      obj.arq = { em: off(0), por: who, mot }; track(ref, campo, "não", mot ? `sim · ${mot}` : "sim"); save(); toast(`${nome} arquivado.`); after && after();
+      obj.arq = { em: off(0), por: who, mot }; track(ref, campo, "não", mot ? `sim · ${mot}` : "sim", trk); save(); toast(`${nome} arquivado.`); after && after();
     }, "Arquivar");
   }
   /* registro com responsável que ainda está em aberto: orçamento em andamento, lead, cliente, projeto não concluído, tarefa não concluída */
@@ -703,7 +705,8 @@
   const baixasOk = p => (p.baixas || []).filter(b => !b.estorno);
   function pagoParcela(p) { return baixasOk(p).reduce((t, b) => t + cents(b.valor), 0) / 100; }
   const saldoCents = p => cents(p.valor) - cents(pagoParcela(p));
-  function pgto(d) {
+  /* cálculo interno: as regras usam este; o que sai em V (pgto) só responde a quem pode cobrar */
+  function pgtoI(d) {
     const ps = d.parcelas || [], total = d.valor || 0;
     const plano = ps.reduce((t, p) => t + cents(p.valor), 0), pago = ps.reduce((t, p) => t + cents(pagoParcela(p)), 0), tc = cents(total);
     const status = tc > 0 && pago >= tc ? "total" : pago > 0 ? "parcial" : ps.length ? "nada" : "sem";
@@ -711,8 +714,10 @@
     const prox = ps.filter(p => saldoCents(p) > 0 && p.venc >= off(0)).sort((a, b) => a.venc.localeCompare(b.venc))[0];
     return { status, total, pago: pago / 100, saldo: Math.max(0, tc - pago) / 100, plano: plano / 100, difere: ps.length > 0 && plano !== tc, atrasadas, proxima: prox ? { n: prox.n, saldo: saldoCents(prox) / 100, venc: prox.venc } : null };
   }
+  const pgto = d => podeCobrar() ? pgtoI(d) : null;
   function pgtoTag(d) {
-    const g = pgto(d), n = g.atrasadas.length;
+    if (!podeCobrar()) return "";
+    const g = pgtoI(d), n = g.atrasadas.length;
     const t = { sem: ["cold", "Sem forma de pagamento"], nada: ["navy", "Nada pago"], parcial: ["media", "Pago parcialmente"], total: ["ok", "Pago"] }[g.status];
     return `<span class="tag ${t[0]}">${t[1]}</span>` + (n ? ` <span class="tag alta">${n} ${n > 1 ? "vencidas" : "vencida"}</span>` : "");
   }
@@ -725,9 +730,13 @@
   const assinatura = ps => ps.map(p => `${p.forma}|${cents(p.valor)}|${p.venc}`).join(";");
   /* lista: [{ n?, forma, valor, venc }]. `n` aponta a parcela que já existia (mantém as baixas); sem `n` é nova.
      Valida tudo antes de mexer em qualquer coisa. */
+  /* a condição combinada é informada por todos; depois de ganho e com parcelas, só quem pode cobrar muda */
+  const formaTrancada = d => d.status === "ganha" && (d.parcelas || []).length > 0 && !podeCobrar();
+  const podeMexerForma = d => !d.arq && (d.status === "aberta" || d.status === "ganha") && !formaTrancada(d);
   function salvarParcelas(d, lista) {
     if (!needActor()) return { ok: false, erro: "" };
     if (d.status !== "aberta" && d.status !== "ganha") return { ok: false, erro: "Só dá para combinar o pagamento de um orçamento em andamento ou ganho." };
+    if (formaTrancada(d)) return { ok: false, erro: "Depois do orçamento ganho, só Cobrança e Diretoria mudam a forma de pagamento." };
     if (!Array.isArray(lista)) return { ok: false, erro: "Confira as parcelas." };
     const antes = d.parcelas || [], novas = [], usados = new Set();
     for (let i = 0; i < lista.length; i++) {
@@ -744,18 +753,21 @@
     for (const a of antes) if ((a.baixas || []).length && !usados.has(a.n)) return { ok: false, erro: baixasOk(a).length ? `A parcela ${a.n} já tem pagamento registrado.` : `A parcela ${a.n} tem um pagamento estornado no histórico e não pode ser removida.` };
     for (const p of novas) if (p.ant && cents(p.valor) < cents(pagoParcela(p.ant))) return { ok: false, erro: `A parcela ${p.ant.n} já tem pagamento registrado.` };
     const ordem = novas.map((p, i) => [p, i]).sort((a, b) => a[0].venc.localeCompare(b[0].venc) || a[1] - b[1]).map(x => x[0]);
-    const depois = ordem.map((p, i) => ({ n: i + 1, forma: p.forma, valor: p.valor, venc: p.venc, baixas: p.ant ? p.ant.baixas || [] : [] }));
-    const de = resumoForma(d), mudou = assinatura(antes) !== assinatura(depois);
+    /* parcela que já existia mantém tudo o que tem (baixas, cobrança, ...): só n, forma, valor e vencimento mudam */
+    const depois = ordem.map((p, i) => Object.assign({}, p.ant || {}, { n: i + 1, forma: p.forma, valor: p.valor, venc: p.venc, baixas: p.ant ? p.ant.baixas || [] : [] }));
+    const de = resumoForma(d), mudou = assinatura(antes) !== assinatura(depois), restrito = d.status === "ganha" && antes.length > 0;
     d.parcelas = depois;
-    if (mudou) { const para = resumoForma(d); track(d.id, "Forma de pagamento", de, para === de ? `${para} · vencimentos alterados` : para); }
+    if (mudou) { const para = resumoForma(d); track(d.id, "Forma de pagamento", de, para === de ? `${para} · vencimentos alterados` : para, restrito ? { restrito: "cobranca" } : null); }
     save();
     return { ok: true };
   }
+  const MSG_RECEBER = "Só Cobrança e Diretoria registram recebimentos.";
   function registrarBaixa(d, n, x) {
     if (!needActor()) return { ok: false, erro: "" };
+    if (!podeCobrar()) return { ok: false, erro: MSG_RECEBER };
     const who = actor(), a = x || {};
     if (d.status !== "ganha") return { ok: false, erro: "Só orçamento ganho recebe pagamento." };
-    if (pgto(d).difere) return { ok: false, erro: "As parcelas não batem com o valor do orçamento. Ajuste a forma de pagamento antes de registrar." };
+    if (pgtoI(d).difere) return { ok: false, erro: "As parcelas não batem com o valor do orçamento. Ajuste a forma de pagamento antes de registrar." };
     const p = (d.parcelas || []).find(q => q.n === n);
     if (!p) return { ok: false, erro: "Parcela não encontrada." };
     const c = typeof a.valor === "number" || (typeof a.valor === "string" && a.valor.trim() !== "") ? cents(a.valor) : NaN;
@@ -768,22 +780,51 @@
     if (!FORMAS.includes(forma)) return { ok: false, erro: "Escolha a forma do pagamento." };
     const id = Math.max(0, ...d.parcelas.flatMap(q => (q.baixas || []).map(b => b.id))) + 1;
     (p.baixas || (p.baixas = [])).push({ id, em, valor: c / 100, forma, por: who, estorno: null });
-    track(d.id, `Pagamento da parcela ${n}`, "—", `${money2(c / 100)} · ${forma} · ${fmtDate(em)}`);
+    track(d.id, `Pagamento da parcela ${n}`, "—", `${money2(c / 100)} · ${forma} · ${fmtDate(em)}`, { restrito: "cobranca" });
     save();
     return { ok: true };
   }
   function estornarBaixa(d, n, baixaId) {
     if (!needActor()) return { ok: false, erro: "" };
+    if (!podeCobrar()) return { ok: false, erro: MSG_RECEBER };
     const p = (d.parcelas || []).find(q => q.n === n), b = p && (p.baixas || []).find(x => x.id === baixaId);
     if (!b || b.estorno) return { ok: false, erro: "Pagamento não encontrado." };
     b.estorno = { em: off(0), por: actor() };
-    track(d.id, `Pagamento da parcela ${n}`, `${money2(b.valor)} · ${b.forma} · ${fmtDate(b.em)}`, "estornado");
+    track(d.id, `Pagamento da parcela ${n}`, `${money2(b.valor)} · ${b.forma} · ${fmtDate(b.em)}`, "estornado", { restrito: "cobranca" });
+    save();
+    return { ok: true };
+  }
+  /* cobrança: a parcela guarda quando foi cobrada, por quem e o link (p.cobrada = { em, por, link } ou nada). Cobrar de novo substitui; o histórico guarda a anterior. */
+  function registrarCobranca(d, n, x) {
+    if (!needActor()) return { ok: false, erro: "" };
+    if (!podeCobrar()) return { ok: false, erro: "Só Cobrança e Diretoria registram cobranças." };
+    const a = x || {};
+    if (d.status !== "ganha" || d.arq) return { ok: false, erro: "Só orçamento ganho e não arquivado tem cobrança." };
+    const p = (d.parcelas || []).find(q => q.n === n);
+    if (!p) return { ok: false, erro: "Parcela não encontrada." };
+    if (saldoCents(p) <= 0) return { ok: false, erro: "Essa parcela já está paga: não há o que cobrar." };
+    const em = a.em == null ? off(0) : a.em;
+    if (!dataOk(em)) return { ok: false, erro: "Informe a data da cobrança." };
+    if (em > off(0)) return { ok: false, erro: "A data da cobrança não pode ser futura." };
+    const link = a.link == null ? "" : String(a.link).trim();
+    if (link) { let url = null; try { url = new URL(link); } catch (e) { url = null; }
+      if (!/^https:\/\/\S+$/i.test(link) || !url || url.protocol !== "https:") return { ok: false, erro: "O link da cobrança precisa começar com https:// e ser um endereço válido." }; }
+    const who = actor(), ant = p.cobrada;
+    p.cobrada = { em, por: who, link };
+    track(d.id, `Cobrança da parcela ${n}`, ant ? `${fmtDate(ant.em)} · ${ant.por}${ant.link ? " · " + ant.link : ""}` : "—", `${fmtDate(em)} · ${who}${link ? " · " + link : ""}`, { restrito: "cobranca" });
     save();
     return { ok: true };
   }
   const ganhosAtivos = () => DB.deals.filter(d => d.status === "ganha" && ativo(d));
-  function recebimentos() { return ganhosAtivos().flatMap(d => (d.parcelas || []).flatMap(p => baixasOk(p).map(b => ({ d, p, b })))); }
-  function aReceber() { return ganhosAtivos().flatMap(d => (d.parcelas || []).filter(p => saldoCents(p) > 0).map(p => ({ d, p, saldo: saldoCents(p) / 100 }))); }
+  function recebimentos() { return podeCobrar() ? ganhosAtivos().flatMap(d => (d.parcelas || []).flatMap(p => baixasOk(p).map(b => ({ d, p, b })))) : []; }
+  function aReceber() { return podeCobrar() ? ganhosAtivos().flatMap(d => (d.parcelas || []).filter(p => saldoCents(p) > 0).map(p => ({ d, p, saldo: saldoCents(p) / 100 }))) : []; }
+  /* parcelas ainda sem cobrança, vencidas ou vencendo em até DB.alertas.cobranca dias (dias < 0 = vencida), por vencimento */
+  function cobrancasPendentes() {
+    if (!podeCobrar()) return [];
+    const lim = DB.alertas && DB.alertas.cobranca != null ? DB.alertas.cobranca : 7;
+    return ganhosAtivos().flatMap(d => (d.parcelas || []).filter(p => !p.cobrada && saldoCents(p) > 0).map(p => ({ d, p, dias: daysFromToday(p.venc) })))
+      .filter(x => x.dias <= lim).sort((a, b) => a.p.venc.localeCompare(b.p.venc) || a.d.id.localeCompare(b.d.id) || a.p.n - b.p.n);
+  }
 
   /* ---------- regras de atenção, separadas por área ---------- */
   const SEV = { Alta: 3, "Média": 2, Baixa: 1 };
@@ -799,7 +840,7 @@
           if (age > DB.alertas.orcSemRetorno && (!last || last <= d.orcEnviado)) push(c, "Média", `Orçamento ${d.id} enviado sem retorno há ${age} dias`, age, `orcamento.html?id=${d.id}`);
         }
       });
-      ganhosAtivos().forEach(d => pgto(d).atrasadas.forEach(x => push(client(d.clientId), "Alta", `Parcela ${x.n} do ${d.id} vencida há ${x.dias} ${x.dias === 1 ? "dia" : "dias"}`, x.dias, `orcamento.html?id=${d.id}&tab=pag`)));
+      if (podeCobrar()) ganhosAtivos().forEach(d => pgtoI(d).atrasadas.forEach(x => push(client(d.clientId), "Alta", `Parcela ${x.n} do ${d.id} vencida há ${x.dias} ${x.dias === 1 ? "dia" : "dias"}`, x.dias, `orcamento.html?id=${d.id}&tab=pag`)));
       DB.clients.filter(ativo).forEach(c => { const p = pausa(c);
         if (p && p.retomar && daysFromToday(p.retomar) <= 0) push(c, "Baixa", `Prospect ${p.kind} para retomar desde ${fmtDate(p.retomar)}`, -daysFromToday(p.retomar), `leads.html?aba=${p.kind === "perdido" ? "perdidos" : "congelados"}`); });
     } else {
@@ -1337,7 +1378,7 @@
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, optsPessoa, criarLocal,
     clientForm, dealForm, validarAtivo, incompleto, estrategiaForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, histRefTarefa,
-    cents, money2, dividir, addMeses, pagoParcela, pgto, pgtoTag, resumoForma, salvarParcelas, registrarBaixa, estornarBaixa, recebimentos, aReceber,
+    cents, money2, dividir, addMeses, pagoParcela, pgto, pgtoTag, resumoForma, salvarParcelas, podeMexerForma, registrarBaixa, estornarBaixa, registrarCobranca, cobrancasPendentes, recebimentos, aReceber,
     off, now, iso, parse, today, addDays, daysFromToday, periodRange, inRange, startOfWeek, fmtDate, fmtDateTime, rel, money, esc, digits, fold, qs,
   };
 })();

@@ -104,7 +104,7 @@ test("orçamento perdido, congelado ou arquivado: só leitura; ganho: editável"
 });
 
 test("ordem das abas: Contatos · Checklist · Pagamento · Evolução", async () => {
-  const t = await abrir("orcamento.html?id=ORC-201");
+  const t = await abrir("orcamento.html?id=ORC-201", { usuario: "jessica" });
   try {
     const abas = await t.page.locator("[data-tab]").allTextContents();
     assert.deepEqual(abas.map(s => s.replace(/\s*\(.*\)/, "").trim()), ["Contatos", "Checklist", "Pagamento", "Evolução"]);

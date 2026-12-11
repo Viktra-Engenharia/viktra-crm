@@ -24,7 +24,7 @@ test("1a. storage: objetos de deals, clients, locais e projetos mantêm a identi
 });
 
 test("1b. duas abas: pagamento em A depois de B salvar outro orçamento não perde nada", async () => {
-  const t = await abrir("orcamento.html?id=ORC-221&tab=pag");
+  const t = await abrir("orcamento.html?id=ORC-221&tab=pag", { usuario: "jessica" });
   try {
     await t.page.locator("#o-pag table").waitFor();
     await outraAba(t, () => { V.deal("ORC-201").titulo = "Mudado em B"; V.save(); });
@@ -190,7 +190,7 @@ test("5. orçamento criado já em Orçamento enviado ou Negociação grava a dat
 });
 
 test("6. baixa recusada quando as parcelas não batem com o valor; botão some, Estornar fica", async () => {
-  const t = await abrir("orcamento.html?id=ORC-221&tab=pag");
+  const t = await abrir("orcamento.html?id=ORC-221&tab=pag", { usuario: "jessica" });
   try {
     await t.page.locator("#o-pag table").waitFor();
     const r = await t.page.evaluate(() => {
@@ -225,7 +225,7 @@ test("7. projeto: mostra o valor do orçamento quando diverge", async () => {
 });
 
 test("8. sem valor no orçamento: sem o aviso de ajuste", async () => {
-  const t = await abrir("orcamento.html?id=ORC-221&tab=pag");
+  const t = await abrir("orcamento.html?id=ORC-221&tab=pag", { usuario: "jessica" });
   try {
     await t.page.evaluate(() => { const d = V.deal("ORC-221"); d.valor = 0; V.save(); });
     await t.ir("orcamento.html?id=ORC-221&tab=pag");
@@ -237,7 +237,7 @@ test("8. sem valor no orçamento: sem o aviso de ajuste", async () => {
 });
 
 test("9. parcelas: lista vazia sem baixas; remover parcela só com estorno é recusado; formulário diz tem estorno", async () => {
-  const t = await abrir("orcamento.html?id=ORC-221&tab=pag");
+  const t = await abrir("orcamento.html?id=ORC-221&tab=pag", { usuario: "jessica" });
   try {
     await t.page.locator("#o-pag table").waitFor();
     const r = await t.page.evaluate(() => {
@@ -316,11 +316,11 @@ test("13b. formulários de projeto, drive e ganho têm step 0.01", async () => {
   } finally { await t.fechar(); }
 });
 
-test("14. tutorial do painel comercial cita a parcela vencida (chave v12)", async () => {
-  const t = await abrir("index.html");
+test("14. tutorial do painel comercial cita a parcela vencida só para quem cobra (chave v13)", async () => {
+  const t = await abrir("index.html", { usuario: "jessica" });
   try {
     const src = await t.page.evaluate(async () => (await fetch("index.html")).text());
-    assert.match(src, /V\.tutorial\("painel-comercial-v12"/);
-    assert.match(src, /title: "Atenção máxima", text: "[^"]*parcela[^"]*vencida/);
+    assert.match(src, /V\.tutorial\("painel-comercial-v13"/);
+    assert.match(src, /title: "Atenção máxima", text: "[^"]*" \+ \(V\.podeCobrar\(\) \? "[^"]*parcela[^"]*vencida/);
   } finally { await t.fechar(); }
 });

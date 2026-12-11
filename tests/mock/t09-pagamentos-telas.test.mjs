@@ -7,7 +7,7 @@ const texto = async (t, sel) => lim(await t.page.locator(sel).first().textConten
 const toastTxt = t => t.page.locator(".toast").last().textContent().then(lim);
 
 test("combinar a forma no ORC-222: Pix 1x + Boleto 5x = 6 parcelas, 'Nada pago' e resumo nos dados", async () => {
-  const t = await abrir("orcamento.html?id=ORC-222&tab=pag");
+  const t = await abrir("orcamento.html?id=ORC-222&tab=pag", { usuario: "jessica" });
   try {
     await t.page.locator("#o-pag").waitFor();
     assert.ok((await texto(t, "#o-pag")).includes("Sem forma de pagamento"));
@@ -36,7 +36,7 @@ test("combinar a forma no ORC-222: Pix 1x + Boleto 5x = 6 parcelas, 'Nada pago' 
 });
 
 test("soma errada mostra o erro e mantém o formulário aberto; Cancelar descarta", async () => {
-  const t = await abrir("orcamento.html?id=ORC-222&tab=pag");
+  const t = await abrir("orcamento.html?id=ORC-222&tab=pag", { usuario: "jessica" });
   try {
     await t.page.locator("#ed-pag").click();
     await t.page.locator(".modal input[name=valor]").fill("1000");
@@ -51,7 +51,7 @@ test("soma errada mostra o erro e mantém o formulário aberto; Cancelar descart
 });
 
 test("ORC-221: nada, parcial, total e estorno", async () => {
-  const t = await abrir("orcamento.html?id=ORC-221&tab=pag");
+  const t = await abrir("orcamento.html?id=ORC-221&tab=pag", { usuario: "jessica" });
   try {
     await t.page.locator("#o-pag table").waitFor();
     assert.equal(await texto(t, "#o-pag .tag"), "Nada pago");
@@ -70,7 +70,7 @@ test("ORC-221: nada, parcial, total e estorno", async () => {
     await t.page.locator(".modal button:has-text('Estornar')").last().click();
     await t.page.waitForFunction(() => document.querySelector("#o-pag .tag").textContent === "Pago parcialmente");
     const est = await t.page.locator("#o-pag .baixa.estornada").textContent();
-    assert.ok(lim(est).includes("estornado") && est.includes("João"));
+    assert.ok(lim(est).includes("estornado") && est.includes("Jessica"));
     assert.equal(await t.page.locator("#o-pag .baixa.estornada [data-estorno]").count(), 0);
     assert.equal(await t.page.locator("#o-pag .baixa.estornada s").count(), 1);
     assert.deepEqual(t.erros, []);
@@ -78,7 +78,7 @@ test("ORC-221: nada, parcial, total e estorno", async () => {
 });
 
 test("plano que não bate com o valor: aviso e parcelas iguais", async () => {
-  const t = await abrir("orcamento.html?id=ORC-214");
+  const t = await abrir("orcamento.html?id=ORC-214", { usuario: "jessica" });
   try {
     await t.page.evaluate(() => { V.deal("ORC-214").valor = 50000; V.save(); });
     await t.ir("orcamento.html?id=ORC-214&tab=pag");
@@ -89,7 +89,7 @@ test("plano que não bate com o valor: aviso e parcelas iguais", async () => {
 });
 
 test("em andamento: combina a forma, sem registrar pagamento; valor 0 pede o valor", async () => {
-  const t = await abrir("orcamento.html?id=ORC-201&tab=pag");
+  const t = await abrir("orcamento.html?id=ORC-201&tab=pag", { usuario: "jessica" });
   try {
     await t.page.locator("#o-pag").waitFor();
     assert.equal(await t.page.locator("#ed-pag").count(), 1);
@@ -106,7 +106,7 @@ test("em andamento: combina a forma, sem registrar pagamento; valor 0 pede o val
 });
 
 test("perdido, congelado e arquivado: só leitura", async () => {
-  const t = await abrir("orcamento.html?id=ORC-201");
+  const t = await abrir("orcamento.html?id=ORC-201", { usuario: "jessica" });
   try {
     const ids = await t.page.evaluate(() => {
       const plano = d => { d.parcelas = [{ n: 1, forma: "Pix", valor: d.valor || 1000, venc: V.off(5), baixas: [] }]; d.valor = d.valor || 1000; return d.id; };
@@ -123,7 +123,7 @@ test("perdido, congelado e arquivado: só leitura", async () => {
 });
 
 test("ganhar um orçamento abre a aba Pagamento", async () => {
-  const t = await abrir("orcamento.html?id=ORC-201");
+  const t = await abrir("orcamento.html?id=ORC-201", { usuario: "jessica" });
   try {
     await t.page.locator("#win").click();
     const sel = t.page.locator(".modal select[name=local]");
@@ -135,7 +135,7 @@ test("ganhar um orçamento abre a aba Pagamento", async () => {
 });
 
 test("ordem das abas e aba Pagamento", async () => {
-  const t = await abrir("orcamento.html?id=ORC-201");
+  const t = await abrir("orcamento.html?id=ORC-201", { usuario: "jessica" });
   try {
     const abas = await t.page.locator("[data-tab]").allTextContents();
     assert.deepEqual(abas.map(s => s.replace(/\s*\(.*\)/, "").trim()), ["Contatos", "Checklist", "Pagamento", "Evolução"]);
@@ -143,7 +143,7 @@ test("ordem das abas e aba Pagamento", async () => {
 });
 
 test("projeto: resumo do pagamento e link; sem orçamento mostra traço", async () => {
-  const t = await abrir("projeto.html?id=OBR-098-PRO-02");
+  const t = await abrir("projeto.html?id=OBR-098-PRO-02", { usuario: "jessica" });
   try {
     await t.page.locator("#p-pag").waitFor();
     const s = await texto(t, "#p-pag");
@@ -157,7 +157,7 @@ test("projeto: resumo do pagamento e link; sem orçamento mostra traço", async 
 });
 
 test("375 px: a página não rola para o lado na aba Pagamento", async () => {
-  const t = await abrir("orcamento.html?id=ORC-215&tab=pag", { largura: 375 });
+  const t = await abrir("orcamento.html?id=ORC-215&tab=pag", { usuario: "jessica", largura: 375 });
   try {
     await t.page.locator("#o-pag table").waitFor();
     const r = await t.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
