@@ -193,7 +193,7 @@
         : `<p class="empty">Nenhuma compra registrada.${aberto ? " Use <b>+ Compra prevista</b>." : ""}</p>`}
       ${d.status === "aberta" && pode ? `<p class="note">A compra só pode ser registrada depois que o orçamento for ganho.</p>` : ""}
       ${ro(d) ? `<p class="note">Este orçamento está ${d.arq ? "arquivado" : d.status === "perdida" ? "perdido" : "congelado"}: os custos são só para consulta.</p>` : ""}
-    </div>`;
+    </div>${V.fluxoCardHtml ? V.fluxoCardHtml(d) : ""}`; /* fluxo do projeto (fluxo.js), abaixo das compras */
   };
 
   V.bindCustos = (root, d, after) => {
@@ -230,5 +230,6 @@
         <label>Motivo (opcional)</label><input name="mot" maxlength="200">`, f => ok(V.arquivarCompra(d, k.id, f.mot.value), "Compra arquivada."), "Arquivar");
     });
     on("#c-fim", b => { const abrir = !!b.dataset.reabrir; ok(V.concluirCompras(d, !abrir), abrir ? "Compras reabertas." : "Compras concluídas."); });
+    if (V.bindFluxo) V.bindFluxo(root, d, after);
   };
 })();

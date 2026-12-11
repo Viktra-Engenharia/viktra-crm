@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fluxo dos projetos · Viktra CRM</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<script src="assets/app.js"></script>
+<script src="assets/tarefas.js"></script>
+<script src="assets/custos.js"></script>
+<script src="assets/fluxo.js"></script>
+<script>
+const { esc } = V;
+const page = V.layout("fluxo.html", "Fluxo dos projetos", "O que entra e o que sai de cada projeto, por data, e quando o caixa não cobre as compras.", "", { area: "posvenda" });
+V.live(render);
+function render() {
+  if (!V.ehDiretoria()) { page.innerHTML = `<div class="card"><p class="empty" id="f-recusa">Só a Diretoria vê esta tela.</p></div>`; return; }
+  const { R, dmy, AVISO } = V.fluxoFmt;
+  const orcs = V.fluxoLista(), g = V.fluxoGeral();
+  const itens = orcs.map(d => ({ d, f: V.fluxoProjeto(d), x: V.caixaSit(d) }))
+    .sort((a, b) => (b.f.falta > 0) - (a.f.falta > 0) || (a.f.faltaEm || "9").localeCompare(b.f.faltaEm || "9") || a.d.id.localeCompare(b.d.id));
+  const comFalta = itens.filter(i => i.f.falta > 0).length, inc = g.incompleto.length;
+  const cli = d => { const c = V.client(d.clientId); return c ? V.L.cliente(c) : ""; };
+  const kpi = (id, lbl, num, sub) => `<div class="card kpi" id="${id}"><div class="lbl">${lbl}</div><div class="num" style="font-size:1.7rem;overflow-wrap:anywhere">${num}</div><div class="sub" style="overflow-wrap:anywhere">${sub}</div></div>`;
+  page.innerHTML = `
+  <p class="note" id="f-aviso">${esc(AVISO)}</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+    ${kpi("k-saldo", "Saldo hoje", R(g.saldoHoje), "só o que já foi recebido e comprado")}
+    ${kpi("k-falta", "Falta prevista", g.falta > 0 ? R(g.falta) : "R$ 0,00", g.falta > 0 ? `em ${dmy(g.faltaEm)}` : inc ? `nenhuma falta prevista, mas com previsão incompleta (${inc})` : "nenhuma falta prevista")}
+    ${kpi("k-venc", "Vencido sem data (fora do saldo)", R(g.vencido), "parcelas vencidas e não pagas")}
+    ${kpi("k-proj", "Projetos com falta", `${comFalta} de ${itens.length}`, "contados um a um: a sobra de um projeto pode esconder a falta de outro")}
+  </div>
+  <div class="card" id="f-projetos" style="margin-top:16px"><h2>Projetos</h2>
+    ${itens.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Orçamento</th><th>Projeto</th><th>Saldo hoje</th><th>Falta e data</th><th>Situação</th><th>Vencido</th></tr></thead><tbody>
+      ${itens.map(({ d, f, x }) => `<tr data-f-proj="${esc(d.id)}"><td>${cli(d)}</td><td><a href="orcamento.html?id=${esc(d.id)}&tab=custos">${esc(d.id)}</a></td><td>${esc(d.projeto)}</td><td>${R(f.saldoHoje)}</td>
+        <td>${f.falta > 0 ? `${R(f.falta)} em ${dmy(f.faltaEm)}` : "—"}</td><td style="min-width:200px"><span class="tag ${x.cls}">${esc(x.rotulo)}</span>${x.s === "incompleto" || x.s === "autorizada" ? `<div class="small muted" style="overflow-wrap:anywhere">${esc(x.texto)}</div>` : ""}</td><td>${f.vencido ? R(f.vencido) : "—"}</td></tr>`).join("")}</tbody></table></div>`
+      : `<p class="empty">Nenhum projeto com fluxo.</p>`}
+  </div>
+  <div class="card" id="f-consolidado" style="margin-top:16px"><h2>Todos os projetos, por data</h2>${V.fluxoTabela(g.linhas, true)}</div>
+  <div class="card" id="f-incompleto" style="margin-top:16px"><h2>Previsão incompleta</h2>
+    ${inc ? g.incompleto.map(t => { const m = /^(ORC-\d+): (.*)$/.exec(t); return `<div class="row" data-f-inc><div class="t" style="overflow-wrap:anywhere">${m ? `<a href="orcamento.html?id=${esc(m[1])}&tab=custos">${esc(m[1])}</a>: ${esc(m[2])}` : esc(t)}</div></div>`; }).join("") : `<p class="empty">Nenhum projeto com previsão incompleta.</p>`}
+  </div>`;
+}
+render();
+V.tutorial("fluxo", V.ehDiretoria() ? [
+  { title: "Fluxo dos projetos", text: "Aqui a Diretoria vê o que entra e o que sai de cada projeto, por data. <b>Não é o saldo bancário e não inclui mão de obra.</b>" },
+  { sel: ".grid", title: "Os números", text: "<b>Saldo hoje</b> só conta o que já aconteceu. <b>Falta prevista</b> é o ponto mais baixo do saldo daqui para frente, com a data. <b>Vencido sem data</b> fica fora do saldo. <b>Projetos com falta</b> conta um a um, porque a sobra de um projeto pode esconder a falta de outro." },
+  { sel: "#f-projetos", title: "Projetos", text: "Quem tem falta aparece primeiro. Clique no código do orçamento para abrir a aba <b>Custos</b>, onde está o fluxo do projeto e o botão <b>Autorizar avanço</b>. Nada é bloqueado por falta de caixa: a autorização só deixa registrado quem decidiu avançar, por quê e com quanta falta." },
+  { sel: "#f-consolidado", title: "Todos por data", text: "Entradas e saídas de todos os projetos juntas, na ordem dos dias. O que já aconteceu vem como <b>realizado</b>; o que ainda vai acontecer, como <b>previsto</b>." },
+  { sel: "#f-incompleto", title: "Previsão incompleta", text: "Quando falta o custo estimado, compras sem data ou a forma de pagamento, a previsão não está completa: nunca leia isso como \"sem falta de caixa\"." },
+] : [{ title: "Fluxo dos projetos", text: "Esta tela é só da Diretoria." }]);
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@
 <script src="assets/tarefas.js"></script>
 <script src="assets/forms.js"></script>
 <script src="assets/custos.js"></script>
+<script src="assets/fluxo.js"></script>
 <script>
 const { esc, money, fmtDate, fmtDateTime, rel } = V;
 V.load();
@@ -76,7 +77,7 @@ function render() {
       ${f("Cliente", `${V.L.cliente(c)} <span class="code">${esc(V.code(c))}</span>`)}${f("Obra", `${V.L.local(o)}<div class="small">${esc(o.end)} · ${esc(o.cidade)}</div>`)}
       ${f("Serviço", `${esc(p.setor)} · ${esc(p.tipo)}`)}${f("Responsável técnico", esc(p.resp))}${f("Valor", money(p.valor) + (d => d && V.cents(d.valor) !== V.cents(p.valor) ? `<div class="small muted" id="p-valor-dif">o orçamento ${d.id} está em ${money(d.valor)}</div>` : "")(dealDoProjeto()))}
       ${V.podeCobrar() ? `<div id="p-pag"><div class="k">Pagamento</div><div class="v">${pagamentoHtml() || `<span class="muted">—</span>`}</div></div>` : ""}
-      ${V.ehDiretoria() ? `<div id="p-mat"><div class="k">Materiais</div><div class="v">${V.custosProjetoHtml(dealDoProjeto())}</div></div>` : ""}
+      ${V.ehDiretoria() ? `<div id="p-mat"><div class="k">Materiais</div><div class="v">${V.custosProjetoHtml(dealDoProjeto())}${V.caixaHtml(dealDoProjeto())}</div></div>` : ""}
       ${f("Gerado pelo orçamento", p.orc ? `<a class="code" href="orcamento.html?id=${p.orc}">${p.orc}</a>` : `<span class="muted">criado direto na obra</span>`)}
       ${f("Contrato assinado", p.contrato ? `${fmtDate(p.contrato)} · ${rel(p.contrato)}` : `<span class="tag media">pendente</span>`)}${f("Agendado para", p.agendado ? `${fmtDate(p.agendado)} · ${rel(p.agendado)}` : "")}${f("Concluído em", fmtDate(p.concluido))}
     </div>

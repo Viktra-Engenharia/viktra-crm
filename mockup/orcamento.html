@@ -8,6 +8,7 @@
 <script src="assets/checklist.js"></script>
 <script src="assets/pagamentos.js"></script>
 <script src="assets/custos.js"></script>
+<script src="assets/fluxo.js"></script>
 <script>
 const { esc, money, fmtDate, fmtDateTime, rel, daysFromToday } = V;
 V.load();
@@ -139,7 +140,7 @@ V.tutorial("orcamento-v10", [
   { sel: ".tabs", title: "Contatos, checklist e evolução", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores. A aba <b>Checklist</b> mostra o que falta reunir para este tipo de orçamento (ex.: conta de luz, fotos): marque cada item e anote o que mais precisar. Perdido, congelado ou arquivado, ela fica só para consulta." },
   cobra ? { sel: '[data-tab="pag"]', before: () => { if (tab !== "pag") { tab = "pag"; render(); } }, title: "Pagamento", text: "A <b>forma de pagamento</b> é uma lista de parcelas (Pix numa, boleto noutra, em vezes). Dá para combinar com o orçamento em andamento ou ganho. Depois que o orçamento é <b>ganho</b>, use <b>Registrar cobrança</b> (data e link) e <b>Registrar pagamento</b> em cada parcela em aberto (aceita pagamento parcial). Pagamento errado não se apaga: use <b>Estornar</b>." }
     : { sel: "#o-info", title: "Forma de pagamento", text: "A condição combinada com o cliente (Pix numa, boleto noutra, em vezes) é informada em <b>Forma de pagamento</b>, com o botão <b>Informar</b> ou <b>Editar</b>. Ao ganhar o orçamento, o sistema abre essa janela; dá para fechar e preencher depois. Depois que o orçamento é ganho e tem parcelas, só Cobrança e Diretoria mudam a condição." },
-  dir ? { sel: '[data-tab="custos"]', before: () => { if (tab !== "custos") { tab = "custos"; render(); } }, title: "Custos", text: "Só a Diretoria vê esta aba. <b>Informar estimado</b> guarda um valor de materiais para o orçamento todo (vazio é <b>não informado</b>; zero vale zero). <b>+ Compra prevista</b> lista o que vai ser comprado; depois que o orçamento é ganho, <b>Registrar compra</b> guarda o valor e a data reais. Quando tudo estiver comprado, <b>Marcar compras concluídas</b> mostra a diferença. Compra errada não se apaga: use <b>Desfazer</b> ou <b>Arquivar</b>." } : null,
+  dir ? { sel: '[data-tab="custos"]', before: () => { if (tab !== "custos") { tab = "custos"; render(); } }, title: "Custos", text: "Só a Diretoria vê esta aba. <b>Informar estimado</b> guarda um valor de materiais para o orçamento todo (vazio é <b>não informado</b>; zero vale zero). <b>+ Compra prevista</b> lista o que vai ser comprado; depois que o orçamento é ganho, <b>Registrar compra</b> guarda o valor e a data reais. Quando tudo estiver comprado, <b>Marcar compras concluídas</b> mostra a diferença. Compra errada não se apaga: use <b>Desfazer</b> ou <b>Arquivar</b>. Abaixo das compras, o <b>Fluxo do projeto</b> lista o que entra e o que sai por data e avisa quando falta caixa; <b>Autorizar avanço</b> registra a decisão com a justificativa, sem bloquear nada." } : null,
 ].filter(Boolean));
 </script>
 </body>

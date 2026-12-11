@@ -39,7 +39,7 @@
   const TELHADOS = ["Cerâmica", "Fibrocimento", "Metálico", "Laje", "Solo", "Não se aplica"];
   const AREAS = {
     comercial: { label: "Comercial", home: "index.html", nav: [["index.html", "Painel"], ["hoje.html", "Hoje"], ["leads.html", "Leads"], ["orcamentos.html", "Orçamentos"], ["prospects.html", "Prospects"], ["empreendimentos.html", "Empreendimentos"], ["metas.html", "Metas"]] },
-    posvenda: { label: "Pós-venda", home: "pv-painel.html", nav: [["pv-painel.html", "Painel"], ["pv-hoje.html", "Hoje"], ["clientes.html", "Clientes"], ["projetos.html", "Projetos"], ["obras.html", "Obras"]] },
+    posvenda: { label: "Pós-venda", home: "pv-painel.html", nav: [["pv-painel.html", "Painel"], ["pv-hoje.html", "Hoje"], ["clientes.html", "Clientes"], ["projetos.html", "Projetos"], ["obras.html", "Obras"], ["fluxo.html", "Fluxo dos projetos", "dir"]] }, /* "dir": item só da Diretoria */
   };
   const AREA_OF = {};
   Object.entries(AREAS).forEach(([k, a]) => a.nav.forEach(([h]) => { AREA_OF[h] = k; }));
@@ -887,7 +887,7 @@
         <aside class="side">
           <div class="logo"><img src="assets/logo-branca.svg" alt="Viktra"></div>
           <div class="areas" role="tablist" aria-label="Área">${Object.entries(AREAS).map(([k, a]) => `<a href="${a.home}" class="${k === AREA ? "on" : ""}" role="tab" aria-selected="${k === AREA}">${a.label}</a>`).join("")}</div>
-          <nav>${AREAS[AREA].nav.map(([h, l]) => `<a href="${h}" class="${h === AREAS[AREA].home ? "home" : ""} ${h === active ? "on" : ""}">${l}</a>`).join("")}</nav>
+          <nav>${AREAS[AREA].nav.filter(n => n[2] !== "dir" || me.diretoria).map(([h, l]) => `<a href="${h}" class="${h === AREAS[AREA].home ? "home" : ""} ${h === active ? "on" : ""}">${l}</a>`).join("")}</nav>
           <div class="who" id="me">
             <div class="me-name">${esc(me.nome)}</div><div class="me-role">${esc(me.nome ? perfil(me) : "")}</div>
             ${me.admin || me.diretoria ? `<a class="theme-btn" href="equipe.html">⚙ Equipe e acessos</a>` : ""}
