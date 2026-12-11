@@ -5,10 +5,12 @@
 <body>
 <script src="assets/app.js"></script>
 <script src="assets/tarefas.js"></script>
+<script src="assets/jornada.js"></script>
 <script>
 const { esc, money, fmtDate, fold } = V;
 const st = { q: "", sit: V.qs("sit") || "", setor: "", resp: "", arq: "" };
-const page = V.layout("projetos.html", "Projetos", "Cada serviço vendido (solar, boiler, piscina, elétrica) é um projeto, gerado por um orçamento ganho e feito numa obra.");
+const page = V.layout("projetos.html", "Projetos", "Cada serviço vendido (solar, boiler, piscina, elétrica) é um projeto, gerado por um orçamento ganho e feito numa obra.", `<button class="btn ghost" id="mc">Modelos de conferência</button>`);
+document.getElementById("mc").onclick = () => V.modelosForm();
 V.live(render);
 function render() {
   /* arquivado = o projeto ou a obra dele; sem filtro, só os ativos (os números e a lista de hoje) */
@@ -38,10 +40,11 @@ function render() {
   page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
 }
 render();
-V.tutorial("projetos", [
+V.tutorial("projetos-v2", [
   { title: "Projetos", text: "Um projeto é cada serviço vendido, gerado por um orçamento ganho. Uma obra pode ter vários projetos: por exemplo, solar e boiler na mesma casa." },
   { sel: ".filters", title: "Filtros", text: "Por situação, setor e responsável; os filtros se somam. A busca acha por código, cliente ou endereço." },
-  { sel: "table", title: "Lista", text: "Situação, quantas etapas já foram feitas e a data mais importante de cada um. Clique para abrir o projeto e marcar as etapas." },
+  { sel: "table", title: "Lista", text: "Situação, quantas etapas já foram fechadas (feitas ou “Não se aplica”) e a data mais importante de cada um. Clique para abrir o projeto e marcar as etapas." },
+  { sel: "#mc", title: "Modelos de conferência", text: "Os itens de conferência de cada tipo de serviço entram na etapa “Testes e conferência” dos projetos novos. Aqui qualquer pessoa da equipe edita a lista (um item por linha). Os projetos que já existem não mudam." },
 ]);
 </script>
 </body>

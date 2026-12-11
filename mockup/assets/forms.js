@@ -34,7 +34,7 @@
         const setor = f.setor.value;
         const code = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`;
         const np = { code, setor, tipo: f.tipo.value, resp: f.resp.value, valor: V.cents(f.valor.value) / 100 || 0, sit: "Aguardando agendamento", orc: null, criado: V.off(0), contrato: null, concluido: null, agendado: null, arq: null,
-          etapas: V.ETAPAS[setor].map(nome => ({ nome, ok: false, em: null, por: null })), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } };
+          etapas: V.novasEtapas(setor, f.tipo.value, null, f.resp.value), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } };
         o.projetos.push(np); track(code, "Projeto", "—", "criado direto na obra"); save(); toast(`${code} criado.`); after && after(np);
       } else {
         const data = { tipo: f.tipo.value, resp: f.resp.value, valor: V.cents(f.valor.value) / 100 || 0, agendado: f.agendado.value || null };
@@ -57,16 +57,20 @@
     V.save();
   }
   /* marca ou desmarca uma etapa; devolve true se mudou. O contrato é uma etapa: assinado, libera o agendamento (a situação não muda).
-     Desmarcar o contrato só vale com a situação "Aguardando agendamento"; projeto arquivado não muda. */
+     Desmarcar o contrato só vale com a situação "Aguardando agendamento"; projeto arquivado não muda.
+     Só marcar "Execução de infraestrutura" ou "Instalação e acabamento" passa o projeto de Agendada para Em andamento.
+     Marcar como feita uma etapa "Não se aplica" retira a marca (fica no histórico). A pergunta sobre atividades em aberto é da tela. */
   function marcarEtapa(p, i, ok) {
     const who = V.actor(); const e = p.etapas[i];
-    if (!e || p.arq) return false;
+    if (!e || p.arq || (!ok && !e.ok)) return false;
     if (e.nome === V.CONTRATO && !ok && p.sit !== "Aguardando agendamento") { V.toast("Volte a situação para “Aguardando agendamento” antes de desmarcar o contrato."); return false; }
+    const antes = e.na ? "não se aplica: " + e.na.motivo : "pendente";
+    if (ok) delete e.na;
     e.ok = ok; e.em = ok ? V.off(0) : null; e.por = ok ? who : null;
-    V.track(p.code, "Etapa: " + e.nome, ok ? "pendente" : "feita", ok ? "feita" : "pendente");
+    V.track(p.code, "Etapa: " + e.nome, ok ? antes : "feita", ok ? "feita" : "pendente");
     if (e.nome === V.CONTRATO) {
       p.contrato = ok ? V.off(0) : null;
-    } else if (ok && p.sit === "Agendada" && p.contrato) setSituacao(p, "Em andamento");
+    } else if (ok && p.sit === "Agendada" && p.contrato && (e.nome === V.MACRO[2] || e.nome === V.MACRO[3])) setSituacao(p, "Em andamento");
     V.save();
     return true;
   }

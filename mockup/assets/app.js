@@ -11,7 +11,7 @@
   function applyTheme(t) { document.documentElement.dataset.theme = t; }
   applyTheme(theme());
 
-  const KEY = "viktra-crm-prototipo-v9";
+  const KEY = "viktra-crm-prototipo-v10";
   const TEAM = ["João", "Andrey", "Ricardo", "Jessica", "Vitor"];
   const STAGES = ["Novo", "Contato feito", "Visita técnica", "Orçamento enviado", "Negociação"];
   const SITUACOES = ["Aguardando agendamento", "Agendada", "Em andamento", "Concluída"];
@@ -19,20 +19,48 @@
   const FORMAS = ["Pix", "Boleto", "Cartão de crédito", "Cartão de débito", "Transferência", "Dinheiro", "Cheque", "Financiamento"];
   const PERDAS = ["Preço", "Escolheu concorrente", "Desistiu do serviço", "Sem retorno do cliente", "Sem viabilidade técnica", "Financiamento negado", "Outro"];
   const SETORES = {
-    "Energia Solar": ["Fotovoltaico residencial", "Fotovoltaico comercial", "Fotovoltaico rural"],
+    "Energia Solar": ["Fotovoltaico residencial", "Fotovoltaico comercial", "Fotovoltaico rural", "Armazenamento de energia"],
     "Climatização": ["Boiler", "Aquecedor solar"],
     "Piscina": ["Aquecimento de piscina", "Automação"],
     "Elétrica": ["Adequação", "Padrão de entrada", "Manutenção", "Carregador veicular"],
   };
-  /* lista PROVISÓRIA de etapas por setor (a engenharia confirma depois).
-     O contrato é a primeira atividade de todo projeto, feita pelo pós-venda. */
+  /* Todo projeto tem o contrato (feito pelo pós-venda) e as mesmas seis etapas, em qualquer serviço.
+     As atividades de cada serviço entram DENTRO da etapa; os itens de conferência vêm de um modelo por tipo
+     (DB.modelosConferencia). Tudo provisório: a engenharia confirma depois. */
   const CONTRATO = "Assinatura do contrato";
-  const ETAPAS = {
-    "Energia Solar": [CONTRATO, "Visita técnica", "Projeto elétrico", "Homologação na concessionária", "Compra de material", "Entrega de material", "Instalação", "Vistoria da concessionária", "Ativação do sistema"],
-    "Climatização": [CONTRATO, "Visita técnica", "Compra de material", "Entrega de material", "Instalação hidráulica", "Instalação elétrica", "Teste e entrega"],
-    "Piscina": [CONTRATO, "Visita técnica", "Dimensionamento", "Compra de material", "Instalação", "Teste e entrega"],
-    "Elétrica": [CONTRATO, "Visita técnica", "Projeto / ART", "Compra de material", "Execução", "Teste e entrega"],
+  const MACRO = ["Levantamento técnico", "Compra e recebimento de materiais", "Execução de infraestrutura", "Instalação e acabamento", "Testes e conferência", "Entrega ao cliente"];
+  const ATIV_SETOR = {
+    "Energia Solar": { "Levantamento técnico": ["Visita no local", "Projeto elétrico", "Homologação na concessionária"], "Testes e conferência": ["Vistoria da concessionária", "Ativação do sistema"] },
+    "Climatização": { "Instalação e acabamento": ["Instalação hidráulica", "Instalação elétrica"] },
+    "Piscina": { "Levantamento técnico": ["Dimensionamento"] },
+    "Elétrica": { "Levantamento técnico": ["Projeto / ART"] },
   };
+  const CONF_PADRAO = {
+    "Fotovoltaico residencial": ["Módulos fixados e sem danos", "Cabos e conexões CC conferidos", "Inversor ligado e no Wi-Fi", "Aterramento medido", "Cliente orientado sobre o aplicativo"],
+    "Fotovoltaico comercial": ["Módulos e estrutura fixados", "Conexões CC conferidas", "Inversor e proteções testados", "Aterramento e SPDA conferidos", "Monitoramento funcionando"],
+    "Fotovoltaico rural": ["Estrutura firme no solo ou no telhado", "Cabos protegidos do tempo", "Inversor e proteções testados", "Aterramento medido", "Monitoramento funcionando"],
+    "Armazenamento de energia": ["Baterias fixadas e ventiladas", "Cabos e proteções conferidos", "Inversor híbrido configurado", "Teste de queda de energia feito", "Cliente orientado sobre o uso"],
+    "Boiler": ["Reservatório sem vazamentos", "Válvula de segurança testada", "Aquecimento na temperatura certa", "Isolamento térmico conferido"],
+    "Aquecedor solar": ["Placas fixadas e sem vazamentos", "Circulação de água testada", "Isolamento das tubulações conferido", "Reservatório e válvulas testados", "Cliente orientado sobre o uso"],
+    "Aquecimento de piscina": ["Trocador de calor sem vazamentos", "Circulação de água testada", "Temperatura combinada alcançada", "Comandos e proteções conferidos"],
+    "Automação": ["Comandos respondem pelo aplicativo", "Bomba e filtro ligam e desligam", "Iluminação e acionamentos testados", "Cliente orientado sobre o uso"],
+    "Adequação": ["Quadro identificado e organizado", "Disjuntores e DRs testados", "Aterramento medido", "Circuitos sem aquecimento", "Documentos da adequação separados"],
+    "Padrão de entrada": ["Caixa e poste firmes", "Aterramento medido", "Disjuntor geral conferido", "Padrão aceito pela concessionária"],
+    "Manutenção": ["Defeito corrigido e testado", "Conexões reapertadas", "Quadro limpo e identificado", "Cliente avisado do que foi feito"],
+    "Carregador veicular": ["Circuito dedicado conferido", "Proteções e DR testados", "Carga de teste no veículo", "Aterramento medido", "Cliente orientado sobre o uso"],
+  };
+  const modelosPadrao = () => Object.fromEntries(Object.entries(CONF_PADRAO).map(([t, l]) => [t, l.slice()]));
+  /* etapas de um projeto novo: contrato + as seis. modelos = modelo de conferência a usar (padrão: o do banco); resp = responsável de cada etapa */
+  function novasEtapas(setor, tipo, modelos, resp) {
+    const mod = modelos || (DB && DB.modelosConferencia) || {}, at = ATIV_SETOR[setor] || {};
+    const A = (nome, ex) => Object.assign({ nome, ok: false, em: null, por: null }, ex);
+    return [CONTRATO, ...MACRO].map(nome => {
+      const e = { nome, ok: false, em: null, por: null, resp: resp || null, prazo: null, ativ: (at[nome] || []).map(n => A(n)) };
+      if (nome === MACRO[1]) Object.assign(e, { pedido: null, previsao: null, recebido: null });
+      if (nome === MACRO[4]) (mod[tipo] || []).forEach(n => e.ativ.push(A(n, { conf: true })));
+      return e;
+    });
+  }
   const ORIGENS = ["Indicação", "Base de clientes", "Instalação", "Evento", "Instagram", "Site"];
   const MEETING_KINDS = ["Visita técnica", "Apresentação de orçamento", "Reunião de alinhamento", "Pós-venda", "Outra"];
   const TIPOS_OBRA = ["Residencial", "Comercial", "Rural", "Industrial"];
@@ -169,15 +197,25 @@
       LD(30, "Beatriz Exemplo Alves", "PF", "(16) 99100-0030", "São Carlos", "Instagram", "Climatização", "Jessica", -3, -12, "Quer saber de boiler para casa nova."),
       LD(31, "Sítio Exemplo Recanto", "PJ", "(16) 99100-0031", "Descalvado", "Evento", "", "João", 2, -2, "Ainda não sabe o que quer: falou de solar e de bomba."),
     ];
-    function mkEtapas(setor, sit, last, resp, semContrato) {
-      const list = ETAPAS[setor]; const n = list.length;
-      const k = semContrato ? 0 : { "Concluída": n, "Em andamento": Math.ceil(n / 2), "Agendada": 2, "Aguardando agendamento": 1 }[sit];
-      return list.map((nome, i) => ({ nome, ok: i < k, em: i < k ? off(last - (k - 1 - i) * 4) : null, por: i < k ? resp : null }));
+    const modelos = modelosPadrao();
+    /* etapas do exemplo: contrato + seis; o progresso segue a situação (sem contrato: nenhuma; Aguardando: contrato; Agendada: +levantamento; Em andamento: 4 primeiras; Concluída: todas) */
+    function mkEtapas(setor, tipo, sit, last, resp, semContrato) {
+      const list = novasEtapas(setor, tipo, modelos, resp), n = list.length;
+      const k = semContrato ? 0 : { "Concluída": n, "Em andamento": 4, "Agendada": 2, "Aguardando agendamento": 1 }[sit];
+      list.forEach((e, i) => {
+        if (i < k) {
+          const dt = last - (k - 1 - i) * 4; Object.assign(e, { ok: true, em: off(dt), por: resp });
+          e.ativ.forEach(a => Object.assign(a, { ok: true, em: e.em, por: resp }));
+          if (i === 2) Object.assign(e, { pedido: off(dt - 8), previsao: off(dt - 2), recebido: off(dt) });
+        } else if (sit === "Em andamento") e.prazo = off([0, 0, 0, 0, 5, 12, 16][i]);
+        else if (sit === "Agendada") { if (i === 2) Object.assign(e, { prazo: off(6), pedido: off(-3), previsao: off(4) }); if (i === 3) e.prazo = off(12); }
+      });
+      return list;
     }
     /* [id EMP, código OBR (ou null), cliente, endereço, cidade, tipo, cadastro, {dados técnicos dos projetos}, projetos] */
     const locaisDef = [
       ["EMP-031", "OBR-103", 1, "Rua Exemplo, 100 – Jardim Exemplo", "São Carlos", "Residencial", -400, { padrao: "Bifásico 63 A", telhado: "Cerâmica", contato: "A própria cliente" },
-        [["Energia Solar", "Fotovoltaico residencial", "Concluída", -2, { valor: 26000, resp: "João" }], ["Climatização", "Boiler", "Em andamento", -14, { valor: 9800, resp: "Andrey" }], ["Elétrica", "Carregador veicular", "Aguardando agendamento", md, { valor: 9500, resp: "João", orc: "ORC-221", semContrato: true }]]],
+        [["Energia Solar", "Fotovoltaico residencial", "Concluída", -2, { valor: 26000, resp: "João" }], ["Climatização", "Boiler", "Em andamento", -14, { valor: 9800, resp: "Andrey", atraso: 3 }], ["Elétrica", "Carregador veicular", "Aguardando agendamento", md, { valor: 9500, resp: "João", orc: "ORC-221", semContrato: true }]]],
       ["EMP-028", "OBR-098", 2, "Av. Exemplo, 2000 – Área comum", "São Carlos", "Comercial", -500, { padrao: "Trifásico 100 A", telhado: "Laje", contato: "Síndico – via portaria" },
         [["Piscina", "Aquecimento de piscina", "Concluída", -5, { valor: 31000, resp: "Jessica" }], ["Energia Solar", "Fotovoltaico comercial", "Agendada", -30, { valor: 88000, resp: "Andrey", orc: "ORC-215", agendado: off(3) }], ["Elétrica", "Adequação", "Aguardando agendamento", md, { valor: 18000, resp: "Andrey", orc: "ORC-222" }]]],
       ["EMP-035", "OBR-110", 3, "Rua da Padaria Exemplo, 45", "Ibaté", "Comercial", -120, { padrao: "Trifásico 63 A", telhado: "Fibrocimento", contato: "Dono da padaria" },
@@ -208,7 +246,8 @@
       const projetos = (ps || []).map(([setor, tipo2, sit, last, ex], i) => {
         const solar = setor === "Energia Solar";
         const kwp = Math.max(2, Math.round(ex.valor / 4500));
-        const etapas = mkEtapas(setor, sit, last, ex.resp, ex.semContrato);
+        const etapas = mkEtapas(setor, tipo2, sit, last, ex.resp, ex.semContrato);
+        if (ex.atraso) etapas[4].prazo = off(-ex.atraso); /* uma etapa com prazo vencido, para a tela Hoje */
         const contrato = etapas[0].ok ? etapas[0].em : null;
         return {
           code: `${obr}-PRO-${String(i + 1).padStart(2, "0")}`, setor, tipo: tipo2, sit, resp: ex.resp, valor: ex.valor, orc: ex.orc || null,
@@ -280,7 +319,7 @@
       "ORC-214": CU(26000, [["Exemplo: módulos 10 kWp", 20000, -10, [21500, -9, "Andrey"]], ["Exemplo: inversor e estrutura", 4500, -5, [5200, -4, "Andrey"]]]),
       "ORC-201": CU(16000, []),
     };
-    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, custos, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: tasks.length, emp: 45, obr: 112, meta: metas.length }, alertas: { cobranca: 7, contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
+    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, custos, modelosConferencia: modelos, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: tasks.length, emp: 45, obr: 112, meta: metas.length }, alertas: { cobranca: 7, contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
   }
 
   /* equipe: contas de acesso (no sistema real, criadas por Admin ou Diretoria; sem cadastro aberto).
@@ -347,6 +386,7 @@
     if (!DB.team) { DB.team = seedTeam(); save(); }
     if (!Array.isArray(DB.metas)) { DB.metas = seedMetas(); DB.seq.meta = DB.metas.length; save(); } /* formato antigo: só R$ por pessoa */
     if (!DB.custos || typeof DB.custos !== "object" || Array.isArray(DB.custos)) { DB.custos = {}; save(); } /* banco gravado antes dos custos: começa sem nenhum */
+    if (!DB.modelosConferencia || typeof DB.modelosConferencia !== "object" || Array.isArray(DB.modelosConferencia)) { DB.modelosConferencia = modelosPadrao(); save(); } /* banco gravado antes dos modelos de conferência */
     migrarTarefas();
     TEAM.splice(0, TEAM.length, ...DB.team.filter(t => t.ativo).map(t => t.nome));
     return DB;
@@ -439,6 +479,8 @@
       if (k === "tarefas") { x.o.vistaResp = false; track(x.ref, "Tarefa", "—", `passada de ${de} para ${para}: ${x.o.t}`); } /* a pessoa que recebeu ainda não viu */
       else track(x.ref, "Responsável", de, para);
     }));
+    /* as etapas ainda abertas da pessoa (em projeto que não terminou) vão junto */
+    DB.locais.forEach(o => o.projetos.forEach(p => { if (p.arq || p.sit === "Concluída") return; p.etapas.forEach(e => { if (e.resp === de && !etapaFechada(e)) { e.resp = para; track(p.code, `Etapa: ${e.nome} (responsável)`, de, para); } }); }));
     return totalAberto(a);
   }
   function resumoAberto(a) {
@@ -619,7 +661,14 @@
     const b = DB.meetings.filter(m => m.clientId === clientId && daysFromToday(m.at) <= 0).map(m => m.at.slice(0, 10));
     return a.concat(b).sort().pop() || null;
   }
-  function lastEtapa(p) { return p.etapas.filter(e => e.ok && e.em).map(e => e.em).sort().pop() || p.criado; }
+  /* etapa fechada = feita ou "Não se aplica" (com motivo) */
+  const etapaFechada = e => !!(e && (e.ok || e.na));
+  function lastEtapa(p) { return p.etapas.filter(etapaFechada).map(e => e.ok ? e.em : e.na.em).filter(Boolean).sort().pop() || p.criado; }
+  /* etapas com prazo vencido (projetos ativos, ainda não concluídos), da mais atrasada para a menos */
+  function etapasAtrasadas() {
+    return allProjects().filter(p => p.sit !== "Concluída").flatMap(p => p.etapas.map((e, i) => ({ p, i, e, dias: e.prazo && !etapaFechada(e) ? -daysFromToday(e.prazo) : 0 })))
+      .filter(x => x.dias > 0).sort((a, b) => b.dias - a.dias || a.p.code.localeCompare(b.p.code) || a.i - b.i);
+  }
   /* "vendido" = orçamentos ganhos no período (valor fechado) */
   function vendido(range, resp) { return DB.deals.filter(d => d.status === "ganha" && ativo(d) && inRange(d.fechado, range) && (!resp || d.resp === resp)).reduce((t, d) => t + d.valor, 0); }
 
@@ -645,7 +694,7 @@
   function obraTag(o) { return o && o.obr ? `<span class="tag ok" title="Este local já teve serviço fechado (${esc(o.obr)})">Já é obra</span>` : ""; }
   function pausaTag(c) { const p = c && pausa(c); return p ? `<span class="tag ${p.kind === "perdido" ? "alta" : "cold"}" title="Está em Leads → ${p.kind === "perdido" ? "Perdidos" : "Congelados"}">${p.kind}</span>` : ""; }
   function arqTag(x) { return x && x.arq ? `<span class="tag cold">arquivado</span>` : ""; }
-  function progress(p) { const n = p.etapas.length, k = p.etapas.filter(e => e.ok).length; return `<span class="prog" title="${k} de ${n} etapas"><i style="width:${n ? 100 * k / n : 0}%"></i></span><span class="small">${k}/${n}</span>`; }
+  function progress(p) { const n = p.etapas.length, k = p.etapas.filter(etapaFechada).length; return `<span class="prog" title="${k} de ${n} etapas"><i style="width:${n ? 100 * k / n : 0}%"></i></span><span class="small">${k}/${n}</span>`; }
   function localLabel(o) { return `${lcode(o)} · ${o.end}${o.obr ? " (obra)" : " (empreendimento)"}`; }
 
   /* ---------- histórico de alterações ---------- */
@@ -876,6 +925,7 @@
         if (p.sit === "Aguardando agendamento" && p.contrato) { const age = -daysFromToday(p.contrato); if (age > DB.alertas.semAgendamento) push(c, "Alta", `Projeto ${p.code} sem agendamento há ${age} dias após o contrato`, age, `projeto.html?id=${p.code}`); }
         if (p.sit === "Em andamento") { const age = -daysFromToday(lastEtapa(p)); if (age > DB.alertas.etapaParada) push(c, "Média", `Projeto ${p.code} sem avanço de etapa há ${age} dias`, age, `projeto.html?id=${p.code}`); }
       });
+      etapasAtrasadas().forEach(x => push(client(x.p.obra.clientId), "Média", `Etapa «${x.e.nome}» do projeto ${x.p.code} atrasada há ${x.dias} ${x.dias === 1 ? "dia" : "dias"}`, x.dias, `projeto.html?id=${x.p.code}`));
       DB.clients.filter(c => isClient(c) && ativo(c)).forEach(c => {
         const done = allProjects().filter(p => p.obra.clientId === c.id && p.concluido).map(p => p.concluido).sort().pop();
         if (!done) return; const age = -daysFromToday(done); const touch = lastTouch(c.id);
@@ -1246,7 +1296,7 @@
       if (!o.obr) { o.obr = "OBR-" + (++DB.seq.obr); o.virouObra = off(0); track(o.id, "Código de obra", "—", o.obr); msgs.push(`${o.id} virou a obra ${o.obr}`); }
       const pc = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`;
       o.projetos.push({ code: pc, setor: d.setor, tipo: d.tipo, sit: "Aguardando agendamento", resp: f.resp.value, valor, orc: d.id, criado: off(0), contrato: null, concluido: null, agendado: null, arq: null,
-        etapas: ETAPAS[d.setor].map(nome => ({ nome, ok: false, em: null, por: null })), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } });
+        etapas: novasEtapas(d.setor, d.tipo, null, f.resp.value), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } });
       track(pc, "Projeto", "—", "gerado pelo " + d.id);
       if (!c.cli) { c.cli = "CLI-" + String(++DB.seq.cli).padStart(3, "0"); track(c.psp, "Código de cliente", "—", c.cli); msgs.push(`${c.psp} agora também é ${c.cli}`); }
       track(d.id, "Status", "em andamento", "ganho");
@@ -1399,7 +1449,7 @@
   requireLogin();
 
   window.V = {
-    FORMAS, TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, ETAPAS, CONTRATO, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
+    FORMAS, TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, MACRO, CONTRATO, novasEtapas, etapaFechada, etapasAtrasadas, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
     load, save, get db() { return DB; }, actor, member, perfil, ehDiretoria, podeCobrar, salvarConta, redefinirSenha, mudarAcesso, emAberto, resumoAberto, transferir, senhaProvisoria, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, optsPessoa, criarLocal,

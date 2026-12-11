@@ -6,6 +6,7 @@
 <script src="assets/app.js"></script>
 <script src="assets/tarefas.js"></script>
 <script src="assets/forms.js"></script>
+<script src="assets/jornada.js"></script>
 <script>
 const { esc, rel, fmtDate, daysFromToday } = V;
 const page = V.layout("pv-hoje.html", "Hoje", "Contratos para assinar, projetos para agendar, instalações da semana e as tarefas entre as pessoas.", V.scopeHtml() + ` <button class="btn sec sm" id="nt">+ Tarefa</button>`);
@@ -20,6 +21,7 @@ function render() {
   const agendar = projs.filter(p => p.sit === "Aguardando agendamento" && p.contrato).sort((a, b) => (a.contrato || "").localeCompare(b.contrato || ""));
   const semana = projs.filter(p => p.sit === "Agendada" && p.agendado && daysFromToday(p.agendado) <= 7).sort((a, b) => a.agendado.localeCompare(b.agendado));
   const parados = projs.filter(p => p.sit === "Em andamento" && -daysFromToday(V.lastEtapa(p)) > db.alertas.etapaParada);
+  const atrasadas = V.etapasAtrasadas().filter(x => mine(x.e.resp || x.p.resp));
   V.verNovasTarefas().forEach(id => novas.add(id));
   const reunioes = db.meetings.filter(m => V.ativo(m) && m.area === "posvenda" && daysFromToday(m.at) === 0);
   page.innerHTML = `
@@ -33,11 +35,15 @@ function render() {
         ${agendar.map(p => { const c = V.client(p.obra.clientId); const age = -daysFromToday(p.contrato); return `<div class="row"><div class="t">${age > db.alertas.semAgendamento ? `<span class="tag alta">${age} dias</span>` : `<span class="tag cold">${age} dias</span>`} ${V.L.proj(p)} · <a href="cliente.html?id=${c.id}">${esc(c.nome)}</a>
           <div class="small muted">${esc(p.tipo)} · ${esc(p.obra.end)} · contrato ${fmtDate(p.contrato)} · ${esc(p.resp)}</div><div class="small">📞 ${esc(c.tel)}</div></div><button class="btn sm" data-ag="${p.code}">Agendar</button></div>`; }).join("") || `<p class="empty">Nenhum projeto esperando agendamento.</p>`}
       </div>
+      <div class="card" style="margin-top:16px" id="h-atrasadas"><h2>Etapas atrasadas <span class="tag ${atrasadas.length ? "alta" : "cold"}">${atrasadas.length}</span></h2>
+        ${atrasadas.map(x => { const p = x.p, c = V.client(p.obra.clientId); return `<div class="row"><div class="t"><span class="tag alta">Atrasada há ${x.dias} ${x.dias === 1 ? "dia" : "dias"}</span> ${V.L.proj(p)} · <a href="cliente.html?id=${c.id}">${esc(c.nome)}</a>
+          <div class="small muted">Etapa «${esc(x.e.nome)}» · prazo ${fmtDate(x.e.prazo)} · responsável: ${esc(x.e.resp || p.resp)}</div></div><a class="btn ghost sm" href="projeto.html?id=${p.code}">Abrir</a></div>`; }).join("") || `<p class="empty">Nenhuma etapa atrasada.</p>`}
+      </div>
       <div class="card" style="margin-top:16px" id="h-semana"><h2>Instalações nos próximos 7 dias</h2>
         ${semana.map(p => `<div class="row"><div class="t">${dueTag(p.agendado)} ${V.L.proj(p)} · ${esc(V.client(p.obra.clientId).nome)}<div class="small muted">${esc(p.tipo)} · ${esc(p.obra.end)} · ${esc(p.resp)}</div></div><span>${V.progress(p)}</span></div>`).join("") || `<p class="empty">Nenhuma instalação nesta semana.</p>`}
       </div>
       <div class="card" style="margin-top:16px"><h2>Projetos parados</h2>
-        ${parados.map(p => `<div class="row"><div class="t">${V.L.proj(p)} · ${esc(V.client(p.obra.clientId).nome)}<div class="small muted">Sem avanço de etapa ${rel(V.lastEtapa(p))} · próxima: ${esc((p.etapas.find(e => !e.ok) || {}).nome || "—")}</div></div><a class="btn ghost sm" href="projeto.html?id=${p.code}">Abrir</a></div>`).join("") || `<p class="empty">Nenhum projeto parado.</p>`}
+        ${parados.map(p => `<div class="row"><div class="t">${V.L.proj(p)} · ${esc(V.client(p.obra.clientId).nome)}<div class="small muted">Sem avanço de etapa ${rel(V.lastEtapa(p))} · próxima: ${esc((p.etapas.find(e => !V.etapaFechada(e)) || {}).nome || "—")}</div></div><a class="btn ghost sm" href="projeto.html?id=${p.code}">Abrir</a></div>`).join("") || `<p class="empty">Nenhum projeto parado.</p>`}
       </div>
     </div>
     <div>
@@ -52,10 +58,11 @@ function render() {
   page.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { if (!V.needActor()) return; const p = V.projeto(b.dataset.ct).p; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast(`${p.code}: contrato registrado. Agora pode ser agendado.`); render(); });
 }
 render();
-V.tutorial("hoje-posvenda-v2", [
+V.tutorial("hoje-posvenda-v3", [
   { title: "Hoje — Pós-venda", text: "A lista de trabalho de quem executa: contratos, o que agendar, o que vai ser instalado e o que está parado." },
   { sel: "#h-contratos", title: "Contratos para assinar", text: "Orçamentos ganhos geram projetos que começam <b>sem contrato assinado</b>. O contrato é feito pelo pós-venda. <b>Contrato assinado</b> registra a data e libera o agendamento." },
   { sel: "#h-agendar", title: "Projetos para agendar", text: "Contratos assinados esperando data. Em vermelho, os que passaram de 7 dias. <b>Agendar</b> marca a data e muda a situação para “Agendada”." },
+  { sel: "#h-atrasadas", title: "Etapas atrasadas", text: "As etapas dos projetos cujo <b>prazo já passou</b>, da mais atrasada para a menos. Cada linha mostra o projeto, o cliente, a etapa e quem é o responsável. <b>Abrir</b> leva ao projeto, onde dá para marcar a etapa ou mudar o prazo. Em <b>Meus</b>, só as etapas em que você é o responsável." },
   { sel: "#h-semana", title: "Instalações da semana", text: "O que está agendado para os próximos 7 dias, com o andamento das etapas." },
   { sel: "#h-para-mim", title: "Tarefas para mim", text: "Tudo o que está aberto no seu nome, nas duas áreas, com as atrasadas primeiro. As que chegaram agora aparecem como <b>nova</b>. <b>Concluir</b> avisa quem pediu." },
   { sel: "#h-pedi", title: "Pedi para outros", text: "O que você pediu, com a situação e o atraso. Quando alguém conclui, a tarefa fica destacada até você clicar em <b>Ok, vi</b>. O número ao lado de “Hoje” no menu conta o que pede a sua atenção." },
