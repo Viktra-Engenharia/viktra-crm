@@ -10,24 +10,36 @@
 <script src="assets/graficos.js"></script>
 <script>
 const { esc, money, fmtDate, rel, daysFromToday, periodRange, inRange, bars } = V;
-const page = V.layout("index.html", "Painel comercial", "Vendas: prospects, orçamentos e o que precisa de ação.", V.scopeHtml());
+const TEMPERATURAS = ["Quente", "Morno", "Frio"];
+const filtros = `<span class="pfil"><label>Responsável <select id="f-resp"><option value="">Todos</option>${V.TEAM.map(n => `<option>${esc(n)}</option>`).join("")}</select></label><label>Temperatura <select id="f-temp"><option value="">Todas</option>${TEMPERATURAS.map(n => `<option>${n}</option>`).join("")}</select></label><span id="f-box"></span></span>`;
+const page = V.layout("index.html", "Painel comercial", "Vendas: prospects, orçamentos e o que precisa de ação.", V.scopeHtml() + filtros);
 const mine = V.bindScope(render);
+let ivTodos = false; /* lista de intervenção expandida (sobrevive ao redesenho do ao vivo) */
+const dias = n => `${n} ${n === 1 ? "dia" : "dias"}`;
+const prazoTxt = d => { if (!d.prox) return "sem prazo"; const n = daysFromToday(d.prox); return `${fmtDate(d.prox)} · ${n < 0 ? `atrasada há ${dias(-n)}` : rel(d.prox)}`; };
+document.getElementById("f-resp").onchange = document.getElementById("f-temp").onchange = () => render();
 V.live(render);
 function render() {
   const db = V.db;
-  const deals = V.openDeals().filter(d => mine(d.resp));
+  const fr = document.getElementById("f-resp").value, ft = document.getElementById("f-temp").value;
+  const doResp = r => !fr || r === fr;
+  const deals = V.openDeals().filter(d => mine(d.resp) && doResp(d.resp) && (!ft || d.temp === ft));
   const prospAtivos = new Set(deals.map(d => d.clientId).filter(id => !V.isClient(V.client(id)))).size;
   const late = deals.filter(d => d.prox && daysFromToday(d.prox) < 0).length;
   const hoje = deals.filter(d => d.prox && daysFromToday(d.prox) === 0).length;
   const tarefas = V.tarefasArea("comercial").filter(t => mine(t.resp) && daysFromToday(t.due) <= 0).length;
-  const prontos = deals.filter(d => d.stage === "Orçamento enviado" || d.stage === "Negociação")
+  const prontoEtapa = d => d.stage === "Orçamento enviado" || d.stage === "Negociação";
+  const prontos = deals.filter(prontoEtapa); /* o número do cartão */
+  const quentes = deals.filter(d => d.temp === "Quente" || prontoEtapa(d)) /* a lista: quentes em qualquer etapa e os prontos */
     .sort((a, b) => (b.temp === "Quente") - (a.temp === "Quente") || (a.orcEnviado || "").localeCompare(b.orcEnviado || ""));
-  const ganhosMes = db.deals.filter(d => d.status === "ganha" && inRange(d.fechado, periodRange("mes", 0)) && mine(d.resp));
-  const ganhosAnt = db.deals.filter(d => d.status === "ganha" && inRange(d.fechado, periodRange("mes", -1)) && mine(d.resp));
-  const closed90 = db.deals.filter(d => (d.status === "ganha" || d.status === "perdida") && d.fechado && daysFromToday(d.fechado) >= -90 && mine(d.resp));
+  const interv = V.intervencao(deals), ivVer = ivTodos ? interv : interv.slice(0, 6);
+  const me0 = V.actor(), paraMim = V.tarefasPara(me0), pedi = V.tarefasPedidas(me0);
+  const atrasadas = new Set([...paraMim, ...pedi].filter(t => t.status !== "concluida" && daysFromToday(t.due) < 0).map(t => t.id)).size;
+  const ganhosMes = db.deals.filter(d => d.status === "ganha" && inRange(d.fechado, periodRange("mes", 0)) && mine(d.resp) && doResp(d.resp));
+  const closed90 = db.deals.filter(d => (d.status === "ganha" || d.status === "perdida") && d.fechado && daysFromToday(d.fechado) >= -90 && mine(d.resp) && doResp(d.resp));
   const won = closed90.filter(d => d.status === "ganha").length;
   const conv = closed90.length ? Math.round(100 * won / closed90.length) : 0;
-  const al = V.alerts("comercial").filter(a => mine(a.c.resp));
+  const al = V.alerts("comercial").filter(a => mine(a.c.resp) && doResp(a.c.resp));
   const retomar = db.clients.filter(c => V.ativo(c) && mine(c.resp)).map(c => ({ c, p: V.pausa(c) })).filter(x => x.p && x.p.retomar && daysFromToday(x.p.retomar) <= 14).sort((a, b) => a.p.retomar.localeCompare(b.p.retomar));
   const leads = db.leads.filter(l => V.ativo(l) && mine(l.resp));
   const leadsHoje = leads.filter(l => !l.prox || daysFromToday(l.prox) <= 0).length;
@@ -35,7 +47,7 @@ function render() {
   const maxO = Math.max(1, ...origem.map(x => x[1]));
   const carga = V.TEAM.map(t => { const ds = V.openDeals().filter(d => d.resp === t); const at = ds.filter(d => d.prox && daysFromToday(d.prox) < 0).length; return [t, ds.length, `${ds.length} abertos · ${at} atrasados`]; });
   const maxC = Math.max(1, ...carga.map(x => x[1]));
-  const comProx = deals.filter(d => d.prox && daysFromToday(d.prox) >= 0).length;
+  const comProx = deals.filter(d => !V.incompleto(d) && daysFromToday(d.prox) >= 0).length;
   const hig = deals.length ? Math.round(100 * comProx / deals.length) : 100;
   const meet = db.meetings.filter(m => V.ativo(m) && m.area === "comercial");
   const prox7 = meet.filter(m => { const n = daysFromToday(m.at); return n >= 0 && n <= 7; }).sort((a, b) => a.at.localeCompare(b.at));
@@ -53,27 +65,36 @@ function render() {
     <p class="small"><a href="metas.html">Metas de toda a equipe e histórico →</a></p>
   </div>
   <div class="hojebar"><span>HOJE: <b>${late}</b> contatos atrasados · <b>${hoje}</b> para hoje · <b>${leadsHoje}</b> leads para contatar · <b>${tarefas}</b> tarefas</span><a href="hoje.html">Abrir Hoje →</a></div>
+  <div class="card" id="w-intervencao" style="margin-bottom:16px;border-top:4px solid var(--orange)"><h2><span>Precisa de intervenção</span><span class="tag ${interv.length ? "alta" : "ok"}">${interv.length}</span></h2>
+    ${ivVer.map(({ d, motivos }) => { const c = V.client(d.clientId) || { nome: "—" }; return `<div class="iv" data-orc="${d.id}"><div class="iv-h"><div>${V.L.orc(d)} · ${esc(c.nome)}<div class="small muted">${esc(d.titulo)} · responsável ${esc(d.resp)} · ${money(d.valor)}</div></div><button type="button" class="btn sm" data-pedir="${d.id}">Pedir a alguém</button></div><ul class="iv-m">${motivos.map(m => `<li>${esc(m)}</li>`).join("")}</ul></div>`; }).join("") || `<p class="empty">Nenhuma negociação precisa de intervenção agora.</p>`}
+    ${interv.length > 6 ? `<p><button type="button" class="btn ghost sm" id="iv-todos">${ivTodos ? "Mostrar só os 6 primeiros" : `Ver todos (${interv.length})`}</button></p>` : ""}
+  </div>
   <div class="grid g5">
     <a class="card kpi" href="leads.html" id="k-leads"><div class="lbl">Leads</div><div class="num">${leads.length}</div><div class="sub">${leadsHoje} para contatar · ${prospAtivos} prospects ativos</div></a>
-    <a class="card kpi" href="orcamentos.html"><div class="lbl">Orçamentos abertos</div><div class="num">${deals.length}</div><div class="sub">${money(deals.reduce((t, d) => t + d.valor, 0))}</div></a>
-    <a class="card kpi" href="orcamentos.html#prontos"><div class="lbl">Prontos para fechar</div><div class="num">${prontos.length}</div><div class="sub">${money(prontos.reduce((t, d) => t + d.valor, 0))}</div></a>
-    <a class="card kpi" href="orcamentos.html?ver=ganha"><div class="lbl">Ganhos no mês</div><div class="num">${ganhosMes.length}</div><div class="sub">${money(ganhosMes.reduce((t, d) => t + d.valor, 0))} · ${metaVenda ? `${V.metaProgresso(metaVenda).pct}% da meta` : "sem meta"}</div></a>
+    <a class="card kpi" href="orcamentos.html" id="k-orc"><div class="lbl">Orçamentos abertos</div><div class="num">${deals.length}</div><div class="sub">${money(deals.reduce((t, d) => t + d.valor, 0))}</div></a>
+    <a class="card kpi" href="orcamentos.html#prontos" id="k-prontos"><div class="lbl">Prontos para fechar</div><div class="num">${prontos.length}</div><div class="sub">${money(prontos.reduce((t, d) => t + d.valor, 0))}</div></a>
+    <a class="card kpi" href="orcamentos.html?ver=ganha" id="k-ganhos"><div class="lbl">Ganhos no mês</div><div class="num">${ganhosMes.length}</div><div class="sub">${money(ganhosMes.reduce((t, d) => t + d.valor, 0))} · ${metaVenda ? `${V.metaProgresso(metaVenda).pct}% da meta` : "sem meta"}</div></a>
     <div class="card kpi"><div class="lbl">Conversão (90 dias)</div><div class="num">${conv}%</div><div class="sub">${won} ganhos de ${closed90.length} fechados</div></div>
   </div>
   <div class="grid g21" style="margin-top:16px">
-    <div class="card" id="w-prontos"><h2>Prontos para fechar</h2>
-      <table><tr><th>Orçamento</th><th>Cliente</th><th>Etapa</th><th class="right">Valor</th><th>Enviado</th></tr>
-      ${prontos.map(d => { const c = V.client(d.clientId); return `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)}<div class="small muted">${esc(d.titulo)}</div></td><td>${esc(c.nome)} ${V.clientTag(c)}<div>${V.prioTag(d.prio)} ${V.tempTag(d.temp)}</div></td><td>${esc(d.stage)}</td><td class="right">${money(d.valor)}</td><td class="small">${d.orcEnviado ? rel(d.orcEnviado) : "—"}</td></tr>`; }).join("") || `<tr><td colspan="5" class="empty">Nenhum.</td></tr>`}</table>
+    <div class="card" id="w-prontos"><h2>Negociações quentes e prontas <span class="tag navy">${quentes.length}</span></h2>
+      ${quentes.map(d => { const c = V.client(d.clientId); return `<div class="pr" data-orc="${d.id}" data-href="orcamento.html?id=${d.id}"><div class="pr-h"><span>${V.L.orc(d)} <span class="pr-t">${esc(d.titulo)}</span></span><span class="pr-v">${money(d.valor)}</span></div>
+        <div class="small">${esc(c.nome)} ${V.clientTag(c)} ${V.prioTag(d.prio)} ${V.tempTag(d.temp)} · ${esc(d.stage)}${d.orcEnviado ? ` · enviado ${rel(d.orcEnviado)}` : ""}</div>
+        <div class="small">${String(d.acao || "").trim() ? `<b>Próxima ação:</b> ${esc(d.acao)} · ${prazoTxt(d)}` : `<span class="muted">Próxima ação ainda não definida</span>${d.prox ? ` · prazo ${prazoTxt(d)}` : ""}`}</div>
+        <div class="small">${String(d.estrategia || "").trim() ? `<b>Estratégia:</b> ${esc(d.estrategia)}` : `<span class="muted">Estratégia ainda não definida</span>`}</div></div>`; }).join("") || `<p class="empty">Nenhuma.</p>`}
     </div>
-    <div class="card" id="w-atencao"><h2>Atenção máxima <span class="tag alta">${al.length}</span></h2>
+    <div><div class="card" id="w-atencao"><h2>Atenção máxima <span class="tag alta">${al.length}</span></h2>
       ${al.slice(0, 7).map(a => `<div class="row"><div class="t">${V.sevTag(a.sev)} <a href="${a.href}">${esc(a.c.nome)}</a><div class="small muted">${esc(a.reason)}${a.count > 1 ? ` · +${a.count - 1} alerta(s)` : ""} · ${esc(a.c.resp)}</div></div></div>`).join("") || `<p class="empty">Nenhum alerta comercial.</p>`}
     </div>
+    <div class="card" id="w-tarefas" style="margin-top:16px"><h2><span>Tarefas</span><a class="btn ghost sm" href="hoje.html">Abrir Hoje →</a></h2>
+      <p>Para mim: <b>${paraMim.length}</b></p><p>Pedi para outros: <b>${pedi.length}</b></p><p>Atrasadas: <b>${atrasadas}</b></p>
+    </div></div>
   </div>
   <div class="grid g3" style="margin-top:16px">
     ${V.funilHtml(deals, "orcamentos.html")}
     <div class="card"><h2>Origem dos negócios</h2>${bars(origem, maxO, "or")}</div>
     <div class="card" id="w-carga"><h2>Carga por responsável</h2>${bars(carga, maxC)}
-      <p class="small"><b>Higiene de dados:</b> ${hig}% dos orçamentos abertos têm próximo contato futuro <span class="muted">(meta ≥ 95%)</span></p></div>
+      <p class="small"><b>Higiene de dados:</b> ${hig}% dos orçamentos abertos têm próxima ação com prazo de hoje em diante <span class="muted">(meta ≥ 95%)</span></p></div>
   </div>
   <div class="grid g2" style="margin-top:16px">
     <div class="card" id="w-retomar"><h2>Prospects para retomar (14 dias)</h2>
@@ -87,11 +108,17 @@ function render() {
       ${semNotas.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=reunioes">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)} de ${fmtDate(m.at)}</div></div><button class="btn sm" data-m="${m.id}">Anotar</button></div>`).join("") || `<p class="empty">Todas têm anotações.</p>`}
     </div>
   </div>`;
-  page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
+  page.querySelectorAll(".pr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
+  page.querySelectorAll("[data-pedir]").forEach(b => b.onclick = () => V.tarefaForm({ ref: { tipo: "orcamento", id: b.dataset.pedir } }, render));
+  const tg = document.getElementById("iv-todos"); if (tg) tg.onclick = () => { ivTodos = !ivTodos; render(); };
+  /* filtros ligados: aviso curto com Limpar */
+  const box = document.getElementById("f-box");
+  box.innerHTML = fr || ft ? `<span class="f-info" id="f-info">Filtrado: ${[fr && `Responsável ${esc(fr)}`, ft && `Temperatura ${esc(ft)}`].filter(Boolean).join(" · ")}</span> <button type="button" class="btn ghost sm" id="f-limpar">Limpar</button>` : "";
+  const lp = document.getElementById("f-limpar"); if (lp) lp.onclick = () => { document.getElementById("f-resp").value = ""; document.getElementById("f-temp").value = ""; render(); };
   page.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = V.db.meetings.find(x => x.id === +b.dataset.m); V.meetingForm(m.clientId, m, render); });
 }
 render();
-V.tutorial("painel-comercial-v11", [
+V.tutorial("painel-comercial-v12", [
   { title: "Bem-vindo ao CRM da Viktra", text: "O sistema tem duas áreas: <b>Comercial</b> (vender) e <b>Pós-venda</b> (executar e acompanhar). Este é o painel do Comercial. Cada tela tem um guia como este: para rever, clique em <b>“Como usar esta tela”</b>." },
   { sel: ".areas", title: "Trocar de área", text: "Clique em <b>Comercial</b> ou <b>Pós-venda</b>. Cada área tem o seu painel, a sua tela Hoje e as suas listas. Os dados são os mesmos: um cliente é um cadastro só." },
   { sel: ".side nav", title: "Menu do Comercial", text: "<b>Painel</b> (esta tela), <b>Hoje</b> (lista do dia), <b>Leads</b> (contatos novos e prospects congelados ou perdidos), <b>Orçamentos</b> (funil de vendas), <b>Prospects</b> (pessoas qualificadas), <b>Empreendimentos</b> (endereços) e <b>Metas</b>." },
@@ -99,8 +126,11 @@ V.tutorial("painel-comercial-v11", [
   { sel: "#me", title: "Você entrou com seu usuário", text: "Tudo o que você registra fica com o seu nome. Para trocar de pessoa, clique em Sair. Admin e Diretoria veem também Equipe e acessos." },
   { sel: "#live", title: "Listas ao vivo", text: "As listas se atualizam sozinhas: o que um colega registra aparece na sua tela em poucos segundos, enquanto a aba estiver aberta. Nada é redesenhado enquanto você digita." },
   { sel: ".pagehead .seg", title: "Todos ou Meus", text: "<b>Meus</b> mostra só o que está sob sua responsabilidade." },
-  { sel: ".g5", title: "Números do comercial", text: "Leads (e prospects ativos), orçamentos abertos, prontos para fechar, ganhos no mês e conversão. Clique para ver a lista por trás." },
-  { sel: "#w-prontos", title: "Prontos para fechar", text: "Orçamentos enviados ou em negociação, os quentes primeiro, com prioridade e a marca <b>JÁ É CLIENTE</b>. Clique na linha para abrir o orçamento." },
+  { sel: ".pfil", title: "Filtros", text: "Escolha um <b>Responsável</b> e/ou uma <b>Temperatura</b>. Os filtros se somam entre si e ao Todos/Meus e valem para os números e listas de orçamentos. Ganhos e conversão filtram só pelo responsável; as metas não mudam. <b>Limpar</b> volta ao normal." },
+  { sel: "#w-intervencao", title: "Precisa de intervenção", text: "Negociações em andamento com problema, cada uma com o motivo escrito: quente e atrasada, enviada sem retorno, sem estratégia de fechamento ou com tarefa atrasada. <b>Pedir a alguém</b> cria uma tarefa já ligada ao orçamento. Mostra 6; <b>Ver todos</b> abre o resto." },
+  { sel: ".g5", title: "Números do comercial", text: "Leads (e prospects ativos), orçamentos abertos, prontos para fechar (enviados ou em negociação), ganhos no mês e conversão. Clique para ver a lista por trás." },
+  { sel: "#w-prontos", title: "Negociações quentes e prontas", text: "Orçamentos quentes em qualquer etapa e os enviados ou em negociação, os quentes primeiro, com a próxima ação (e o prazo) e a estratégia de fechamento. Clique na linha para abrir o orçamento." },
+  { sel: "#w-tarefas", title: "Tarefas", text: "Quantas tarefas são suas, quantas você pediu a outros e quantas estão atrasadas. A lista fica na tela <b>Hoje</b>." },
   { sel: "#w-atencao", title: "Atenção máxima", text: "Quem precisa de ação agora, com o motivo escrito: follow-up atrasado, orçamento sem retorno, reunião sem anotações e parcela de pagamento vencida." },
   { sel: "#w-funil", title: "Funil, origem e carga", text: "Quantos orçamentos há em cada etapa, de onde vêm os negócios e quanto cada pessoa tem em aberto." },
   { sel: "#w-retomar", title: "Prospects para retomar", text: "Prospects das abas <b>Congelados</b> e <b>Perdidos</b> da tela Leads cuja data de retomar chega nos próximos 14 dias." },

@@ -290,3 +290,20 @@ a.dcard{display:block;color:inherit;text-decoration:none}
 .tk-btns{display:flex;gap:6px;align-items:center;margin-left:auto}
 .tk-ver{background:var(--warnbg);border-left:4px solid var(--orange);padding-left:10px}
 .tk .more .menu{z-index:60}
+
+/* Painel comercial: filtros, negociações quentes e prontas, precisa de intervenção */
+.pfil{display:inline-flex;gap:6px 12px;flex-wrap:wrap;align-items:center}
+.pfil label{display:inline-flex;gap:6px;align-items:center;margin:0}
+.pfil select{width:auto;max-width:100%;padding:5px 8px}
+.pfil .f-info{font-size:.82rem;color:var(--text)}
+.pr,.iv{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.pr:last-child,.iv:last-child{border-bottom:0}
+.pr{cursor:pointer}
+.pr:hover{background:var(--hover)}
+.pr-h,.iv-h{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:flex-start}
+.pr-h>span:first-child,.iv-h>div{min-width:0;flex:1 1 200px}
+.pr-v{font-weight:700;white-space:nowrap}
+.pr .small,.iv .small{margin-top:3px}
+.iv .btn{flex:none;white-space:nowrap}
+.iv-m{margin:6px 0 0;padding-left:1.2em;font-size:.88rem}
+.iv-m li{margin:2px 0}

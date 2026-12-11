@@ -152,6 +152,23 @@
     });
   };
 
+  /* ---------- precisa de intervenção ---------- */
+  /* só orçamento em andamento e não arquivado; motivos escritos, nessa ordem. Mais motivos primeiro, depois maior valor. */
+  V.intervencao = deals => {
+    const D = db(), ENV = V.STAGES.indexOf("Orçamento enviado");
+    return (deals || []).filter(d => d.status === "aberta" && !d.arq).map(d => {
+      const motivos = [], n = V.STAGES.indexOf(d.stage);
+      if (d.temp === "Quente" && d.prox && daysFromToday(d.prox) < 0) motivos.push(`Quente e atrasado há ${dias(-daysFromToday(d.prox))}`);
+      if (d.orcEnviado && n >= ENV) { /* mesma regra do alerta "enviado sem retorno" */
+        const ult = D.interactions.filter(i => i.dealId === d.id).map(i => i.at).sort().pop(), idade = -daysFromToday(d.orcEnviado);
+        if (idade > D.alertas.orcSemRetorno && (!ult || ult <= d.orcEnviado)) motivos.push(`Enviado há ${dias(idade)}, sem retorno`);
+      }
+      if (n >= ENV && !txt(d.estrategia)) motivos.push("Sem estratégia de fechamento");
+      V.tarefasDe("orcamento", d.id).filter(t => atraso(t)).sort(porPrazo).forEach(t => motivos.push(`Tarefa atrasada: ${t.t} (com ${t.resp})`));
+      return { d, motivos };
+    }).filter(x => x.motivos.length).sort((a, b) => b.motivos.length - a.motivos.length || b.d.valor - a.d.valor || String(a.d.id).localeCompare(String(b.d.id)));
+  };
+
   /* ---------- telas ---------- */
   V.tarefaSituacao = t => `<span class="tag ${{ a_fazer: "cold", andamento: "navy", concluida: "ok" }[t.status] || "cold"}">${STATUS[t.status] || esc(t.status)}</span>${atraso(t) ? ` <span class="tag alta">Atrasada há ${dias(atraso(t))}</span>` : ""}`;
   function linha(t, o, eu) {

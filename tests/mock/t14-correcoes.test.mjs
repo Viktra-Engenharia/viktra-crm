@@ -316,11 +316,11 @@ test("13b. formulários de projeto, drive e ganho têm step 0.01", async () => {
   } finally { await t.fechar(); }
 });
 
-test("14. tutorial do painel comercial cita a parcela vencida (chave v11)", async () => {
+test("14. tutorial do painel comercial cita a parcela vencida (chave v12)", async () => {
   const t = await abrir("index.html");
   try {
     const src = await t.page.evaluate(async () => (await fetch("index.html")).text());
-    assert.match(src, /V\.tutorial\("painel-comercial-v11"/);
+    assert.match(src, /V\.tutorial\("painel-comercial-v12"/);
     assert.match(src, /title: "Atenção máxima", text: "[^"]*parcela[^"]*vencida/);
   } finally { await t.fechar(); }
 });
