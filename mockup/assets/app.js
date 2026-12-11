@@ -570,12 +570,18 @@
     novo.metas = manter(antigo.metas, novo.metas, "id");
     novo.team = manter(antigo.team, novo.team, "usuario");
   }
+  /* quem está na tela (usuário e perfis): se mudar, a tela é recarregada para não mostrar o que a pessoa não vê mais */
+  const assinaturaPessoa = () => { const m = member(); return m ? [m.usuario, m.admin, m.diretoria, m.cobranca].join("|") : ""; };
+  const PESSOA0 = assinaturaPessoa();
+  /* voltar do navegador devolve a página guardada, com a pessoa de antes: recarrega */
+  window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
   window.addEventListener("storage", e => {
     if (e.key === SESS && !member() && pageName() !== "entrar.html") { location.href = "entrar.html"; return; }
     if (e.key !== KEY || !e.newValue) return;
     const antigo = DB; DB = null; load();
     if (antigo) preservar(antigo, DB);
     if (pageName() !== "entrar.html" && (!member() || member().trocar)) { location.href = "entrar.html"; return; }
+    if (assinaturaPessoa() !== PESSOA0) { location.reload(); return; }
     if (V.atualizarAvisos) V.atualizarAvisos();
     livePending = true; liveApply();
   });
@@ -771,6 +777,9 @@
     return { ok: true };
   }
   const MSG_RECEBER = "Só Cobrança e Diretoria registram recebimentos.";
+  /* visto = { venc, valor } da parcela que a janela mostrou: se a parcela n de hoje é outra (renumerada em outra aba), recusa */
+  const MSG_VISTO = "As parcelas mudaram enquanto esta janela estava aberta. Feche e abra de novo.";
+  const vistoOk = (p, v) => !v || (p.venc === v.venc && cents(p.valor) === cents(v.valor));
   function registrarBaixa(d, n, x) {
     if (!needActor()) return { ok: false, erro: "" };
     if (!podeCobrar()) return { ok: false, erro: MSG_RECEBER };
@@ -779,6 +788,7 @@
     if (pgtoI(d).difere) return { ok: false, erro: "As parcelas não batem com o valor do orçamento. Ajuste a forma de pagamento antes de registrar." };
     const p = (d.parcelas || []).find(q => q.n === n);
     if (!p) return { ok: false, erro: "Parcela não encontrada." };
+    if (!vistoOk(p, a.visto)) return { ok: false, erro: MSG_VISTO };
     const c = typeof a.valor === "number" || (typeof a.valor === "string" && a.valor.trim() !== "") ? cents(a.valor) : NaN;
     if (!Number.isFinite(c) || c <= 0) return { ok: false, erro: "Informe o valor recebido." };
     if (c > saldoCents(p)) return { ok: false, erro: `O valor passa do saldo da parcela (${money2(saldoCents(p) / 100)}).` };
@@ -811,6 +821,7 @@
     if (d.status !== "ganha" || d.arq) return { ok: false, erro: "Só orçamento ganho e não arquivado tem cobrança." };
     const p = (d.parcelas || []).find(q => q.n === n);
     if (!p) return { ok: false, erro: "Parcela não encontrada." };
+    if (!vistoOk(p, a.visto)) return { ok: false, erro: MSG_VISTO };
     if (saldoCents(p) <= 0) return { ok: false, erro: "Essa parcela já está paga: não há o que cobrar." };
     const em = a.em == null ? off(0) : a.em;
     if (!dataOk(em)) return { ok: false, erro: "Informe a data da cobrança." };
@@ -823,6 +834,11 @@
     track(d.id, `Cobrança da parcela ${n}`, ant ? `${fmtDate(ant.em)} · ${ant.por}${ant.link ? " · " + ant.link : ""}` : "—", `${fmtDate(em)} · ${who}${link ? " · " + link : ""}`, { restrito: "cobranca" });
     save();
     return { ok: true };
+  }
+  /* valor de ganho com parcelas mudou e a soma não bate: texto do aviso (só fala de pagamento quem pode cobrar já sabe; os outros só são avisados de que a Cobrança precisa agir) */
+  function avisoValor(d, antes) {
+    if (cents(antes) === cents(d.valor) || d.status !== "ganha" || !(d.parcelas || []).length || !pgtoI(d).difere) return null;
+    return podeCobrar() ? "Valor alterado. Ajuste a forma de pagamento: as parcelas não somam o novo valor." : "Valor alterado. Avise a Cobrança: a forma de pagamento precisa ser ajustada.";
   }
   const ganhosAtivos = () => DB.deals.filter(d => d.status === "ganha" && ativo(d));
   function recebimentos() { return podeCobrar() ? ganhosAtivos().flatMap(d => (d.parcelas || []).flatMap(p => baixasOk(p).map(b => ({ d, p, b })))) : []; }
@@ -849,6 +865,7 @@
           if (age > DB.alertas.orcSemRetorno && (!last || last <= d.orcEnviado)) push(c, "Média", `Orçamento ${d.id} enviado sem retorno há ${age} dias`, age, `orcamento.html?id=${d.id}`);
         }
       });
+      if (podeCobrar()) ganhosAtivos().filter(d => pgtoI(d).difere).forEach(d => push(client(d.clientId), "Alta", `As parcelas do ${d.id} não somam o valor do orçamento`, 0, `orcamento.html?id=${d.id}&tab=pag`));
       if (podeCobrar()) ganhosAtivos().forEach(d => pgtoI(d).atrasadas.forEach(x => push(client(d.clientId), "Alta", `Parcela ${x.n} do ${d.id} vencida há ${x.dias} ${x.dias === 1 ? "dia" : "dias"}`, x.dias, `orcamento.html?id=${d.id}&tab=pag`)));
       DB.clients.filter(ativo).forEach(c => { const p = pausa(c);
         if (p && p.retomar && daysFromToday(p.retomar) <= 0) push(c, "Baixa", `Prospect ${p.kind} para retomar desde ${fmtDate(p.retomar)}`, -daysFromToday(p.retomar), `leads.html?aba=${p.kind === "perdido" ? "perdidos" : "congelados"}`); });
@@ -1153,7 +1170,7 @@
         DB.deals.push(nd); track(nd.id, "Orçamento", "—", "criado"); save(); toast(`${nd.id} criado na etapa “${nd.stage}”.`); after && after(nd);
       } else {
         if (data.stage === "Orçamento enviado" && d.stage !== data.stage && !d.orcEnviado) d.orcEnviado = off(0);
-        const n = applyEdits(d, data, DEAL_LABELS, d.id); save(); toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); after && after(d);
+        const v0 = d.valor, n = applyEdits(d, data, DEAL_LABELS, d.id); save(); toast(avisoValor(d, v0) || (n ? `${n} campo(s) alterado(s).` : "Nada foi alterado.")); after && after(d);
       }
     }, pick ? "Gerar orçamento" : isNew ? "Criar orçamento" : "Salvar alterações");
     const f = bg.querySelector("form");
@@ -1187,9 +1204,9 @@
       const link = f.link.value.trim(); if (!linkOk(link) || !link) { toast("O link precisa começar com https://"); f.link.focus(); return false; }
       const data = { link, valor: cents(f.valor.value) / 100 || 0 };
       if (f.foi.checked) data.orcEnviado = f.env.value || off(0);
-      applyEdits(d, data, DEAL_LABELS, d.id);
+      const v0 = d.valor; applyEdits(d, data, DEAL_LABELS, d.id);
       if (f.foi.checked && d.status === "aberta" && STAGES.indexOf(d.stage) < STAGES.indexOf("Orçamento enviado")) { track(d.id, "Etapa", d.stage, "Orçamento enviado"); d.stage = "Orçamento enviado"; }
-      save(); toast(f.foi.checked ? "Orçamento salvo e marcado como enviado." : "Link do orçamento salvo."); after && after();
+      save(); toast(avisoValor(d, v0) || (f.foi.checked ? "Orçamento salvo e marcado como enviado." : "Link do orçamento salvo.")); after && after();
     }, "Salvar");
   }
   function logContact(d, after) {

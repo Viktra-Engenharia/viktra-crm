@@ -9,7 +9,7 @@
 <script src="assets/fluxo.js"></script>
 <script>
 const { esc } = V;
-const page = V.layout("fluxo.html", "Fluxo dos projetos", "O que entra e o que sai de cada projeto, por data, e quando o caixa não cobre as compras.", "", { area: "posvenda" });
+const page = V.layout("fluxo.html", "Fluxo dos projetos", V.ehDiretoria() ? "O que entra e o que sai de cada projeto, por data, e quando o caixa não cobre as compras." : "", "", { area: "posvenda" });
 V.live(render);
 function render() {
   if (!V.ehDiretoria()) { page.innerHTML = `<div class="card"><p class="empty" id="f-recusa">Só a Diretoria vê esta tela.</p></div>`; return; }
@@ -30,8 +30,8 @@ function render() {
   </div>
   <div class="card" id="f-projetos" style="margin-top:16px"><h2>Projetos</h2>
     ${itens.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>Orçamento</th><th>Projeto</th><th>Saldo hoje</th><th>Falta e data</th><th>Situação</th><th>Vencido</th></tr></thead><tbody>
-      ${itens.map(({ d, f, x }) => `<tr data-f-proj="${esc(d.id)}"><td>${cli(d)}</td><td><a href="orcamento.html?id=${esc(d.id)}&tab=custos">${esc(d.id)}</a></td><td>${esc(d.projeto)}</td><td>${R(f.saldoHoje)}</td>
-        <td>${f.falta > 0 ? `${R(f.falta)} em ${dmy(f.faltaEm)}` : "—"}</td><td style="min-width:200px"><span class="tag ${x.cls}">${esc(x.rotulo)}</span>${x.s === "incompleto" || x.s === "autorizada" ? `<div class="small muted" style="overflow-wrap:anywhere">${esc(x.texto)}</div>` : ""}</td><td>${f.vencido ? R(f.vencido) : "—"}</td></tr>`).join("")}</tbody></table></div>`
+      ${itens.map(({ d, f, x }) => `<tr data-f-proj="${esc(d.id)}"><td>${cli(d)}</td><td><a href="orcamento.html?id=${esc(d.id)}&tab=custos">${esc(d.id)}</a></td><td>${esc(d.projeto)}</td><td class="nw">${R(f.saldoHoje)}</td>
+        <td>${f.falta > 0 ? `<span class="nw">${R(f.falta)}</span> em ${dmy(f.faltaEm)}` : "—"}</td><td style="min-width:200px"><span class="tag ${x.cls}">${esc(x.rotulo)}</span>${x.s === "incompleto" || x.s === "autorizada" ? `<div class="small muted" style="overflow-wrap:anywhere">${esc(x.texto)}</div>` : ""}</td><td class="nw">${f.vencido ? R(f.vencido) : "—"}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="empty">Nenhum projeto com fluxo.</p>`}
   </div>
   <div class="card" id="f-consolidado" style="margin-top:16px"><h2>Todos os projetos, por data</h2>${V.fluxoTabela(g.linhas, true)}</div>
@@ -46,7 +46,7 @@ V.tutorial("fluxo", V.ehDiretoria() ? [
   { sel: "#f-projetos", title: "Projetos", text: "Quem tem falta aparece primeiro. Clique no código do orçamento para abrir a aba <b>Custos</b>, onde está o fluxo do projeto e o botão <b>Autorizar avanço</b>. Nada é bloqueado por falta de caixa: a autorização só deixa registrado quem decidiu avançar, por quê e com quanta falta." },
   { sel: "#f-consolidado", title: "Todos por data", text: "Entradas e saídas de todos os projetos juntas, na ordem dos dias. O que já aconteceu vem como <b>realizado</b>; o que ainda vai acontecer, como <b>previsto</b>." },
   { sel: "#f-incompleto", title: "Previsão incompleta", text: "Quando falta o custo estimado, compras sem data ou a forma de pagamento, a previsão não está completa: nunca leia isso como \"sem falta de caixa\"." },
-] : [{ title: "Fluxo dos projetos", text: "Esta tela é só da Diretoria." }]);
+] : [{ title: "Acesso", text: "Esta tela é só da Diretoria." }]);
 </script>
 </body>
 </html>

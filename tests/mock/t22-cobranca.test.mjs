@@ -336,7 +336,7 @@ test("02.01.6 quem não cobra informa a condição ao ganhar pela tela e depois 
     await t.page.locator(".modal input[name=valor]").fill("62000");
     await t.page.locator(".modal button:has-text('Salvar alterações')").click();
     const msg = await toastTxt(t);
-    assert.equal(msg, "1 campo(s) alterado(s)."); assert.doesNotMatch(msg, /pag|receb|parcela/i);
+    assert.equal(msg, "Valor alterado. Avise a Cobrança: a forma de pagamento precisa ser ajustada."); assert.doesNotMatch(msg, /receb|parcela|R\$/i); /* regra nova (27.04): quem não cobra é avisado, sem ver valores de pagamento */
     /* a Jessica pode mudar (e o histórico dessa mudança é só de quem cobra) */
     await como(t, "jessica");
     const j = await t.page.evaluate(() => { const d = V.deal("ORC-203"); return V.salvarParcelas(d, [{ n: 1, forma: "Pix", valor: 62000, venc: d.parcelas[0].venc }]); });

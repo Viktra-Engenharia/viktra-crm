@@ -37,6 +37,7 @@
 
   function salvarEstimado(d, valor) {
     const g = guarda(d); if (g) return g;
+    if (lido(d).concluidas) return erro(MSG_REABRA);
     const c = cts(valor);
     if (Number.isNaN(c)) return erro("Informe o custo estimado só com números (ex.: 12000,50) ou deixe vazio para \"não informado\".");
     if (c != null && c < 0) return erro("O custo estimado não pode ser negativo.");
@@ -183,7 +184,7 @@
     return `<div class="card" id="o-custos">
       <p class="small muted" style="margin:0 0 10px">Só a Diretoria vê esta aba.</p>
       <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><span class="tag ${CLS[r.situacao]}" id="c-sit">${esc(txt(r))}</span></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${pode ? `<button class="btn sec sm" id="c-est">${r.est == null ? "Informar estimado" : "Editar estimado"}</button>` : ""}${ganha && c.concluidas ? `<button class="btn sec sm" id="c-fim" data-reabrir="1">Reabrir compras</button>` : ganha ? `<button class="btn sec sm" id="c-fim">Marcar compras concluídas</button>` : ""}</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${aberto ? `<button class="btn sec sm" id="c-est">${r.est == null ? "Informar estimado" : "Editar estimado"}</button>` : ""}${ganha && c.concluidas ? `<button class="btn sec sm" id="c-fim" data-reabrir="1">Reabrir compras</button>` : ganha ? `<button class="btn sec sm" id="c-fim">Marcar compras concluídas</button>` : ""}</div></div>
       <div class="kv" style="margin:14px 0"><div><div class="k">Estimado</div><div class="v" id="c-v-est">${r.est == null ? nao : money2(r.est)}</div></div>
         <div><div class="k">Comprado</div><div class="v" id="c-v-real">${money2(r.realizado)}</div></div>
         <div><div class="k">A comprar</div><div class="v" id="c-v-prev">${money2(r.aComprar)}</div></div></div>

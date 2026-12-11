@@ -311,3 +311,6 @@ a.dcard{display:block;color:inherit;text-decoration:none}
 .iv-m{margin:6px 0 0;padding-left:1.2em;font-size:.88rem}
 .iv-m li{margin:2px 0}
 .pr-b{margin-top:6px}
+
+/* valor em dinheiro: o sinal de menos não se separa do R$ */
+.nw{white-space:nowrap}

@@ -86,13 +86,15 @@
   };
 
   /* decisão de avançar: não bloqueia nada, só deixa registrado */
-  V.autorizarAvanco = (d, motivo) => {
+  /* visto = { falta, faltaEm } que a janela mostrou: se o cálculo de hoje é outro, recusa */
+  V.autorizarAvanco = (d, motivo, visto) => {
     if (!V.needActor()) return erro("");
     if (!V.ehDiretoria()) return erro(MSG_DIR);
     if (!d || !d.id) return erro("Orçamento não encontrado.");
     if (d.status !== "ganha" || d.arq) return erro("Só orçamento ganho e não arquivado tem avanço autorizado.");
     const f = V.fluxoProjeto(d);
     if (!(f.falta > 0)) return erro("Não há falta de caixa prevista: não é preciso autorizar.");
+    if (visto && (visto.falta !== f.falta || visto.faltaEm !== f.faltaEm)) return erro(`A falta mudou para ${R(f.falta)} em ${dmy(f.faltaEm)} enquanto esta janela estava aberta. Confira e autorize de novo.`);
     const mot = String(motivo == null ? "" : motivo).trim();
     if (!mot) return erro("Escreva a justificativa para avançar mesmo com a falta de caixa.");
     if (mot.length > 500) return erro("A justificativa pode ter até 500 caracteres.");
@@ -126,7 +128,7 @@
 
   const tabela = (linhas, comOrc) => linhas.length
     ? `<div style="overflow-x:auto"><table><thead><tr><th>Data</th>${comOrc ? "<th>Orçamento</th>" : ""}<th>Descrição</th><th>Entrada</th><th>Saída</th><th>Saldo</th><th>Situação</th></tr></thead><tbody>${linhas.map(l =>
-      `<tr data-f-lin><td>${dmy(l.data)}</td>${comOrc ? `<td><a href="orcamento.html?id=${esc(l.orc)}&tab=custos">${esc(l.orc)}</a></td>` : ""}<td style="overflow-wrap:anywhere">${esc(l.texto)}</td><td>${l.entrada ? R(l.entrada) : "—"}</td><td>${l.saida ? R(l.saida) : "—"}</td><td>${R(l.saldo)}</td><td>${l.previsto ? "previsto" : "realizado"}</td></tr>`).join("")}</tbody></table></div>`
+      `<tr data-f-lin><td>${dmy(l.data)}</td>${comOrc ? `<td><a href="orcamento.html?id=${esc(l.orc)}&tab=custos">${esc(l.orc)}</a></td>` : ""}<td style="overflow-wrap:anywhere">${esc(l.texto)}</td><td class="nw">${l.entrada ? R(l.entrada) : "—"}</td><td class="nw">${l.saida ? R(l.saida) : "—"}</td><td class="nw">${R(l.saldo)}</td><td>${l.previsto ? "previsto" : "realizado"}</td></tr>`).join("")}</tbody></table></div>`
     : `<p class="empty">Nenhum lançamento no fluxo.</p>`;
   V.fluxoTabela = tabela;
 
@@ -150,12 +152,17 @@
   V.bindFluxo = (root, d, after) => {
     const b = root.querySelector("#f-aut"); if (!b) return;
     b.onclick = () => {
-      const f = V.fluxoProjeto(d);
-      V.modal("Autorizar avanço", `<p class="small muted">${esc(d.id)} · nada é bloqueado: a decisão só fica registrada, com seu nome, a data e o valor da falta.</p>
-        <p>Falta de <b>${R(f.falta)}</b> em <b>${dmy(f.faltaEm)}</b>.</p>
+      const f = V.fluxoProjeto(d), visto = { falta: f.falta, faltaEm: f.faltaEm };
+      const bg = V.modal("Autorizar avanço", `<p class="small muted">${esc(d.id)} · nada é bloqueado: a decisão só fica registrada, com seu nome, a data e o valor da falta.</p>
+        <p>Falta de <b id="am-falta">${R(f.falta)}</b> em <b id="am-em">${dmy(f.faltaEm)}</b>.</p>
         <label>Justificativa (obrigatória)</label><textarea name="mot" required maxlength="500" rows="4" placeholder="Por que avançar mesmo assim?"></textarea>`, fm => {
-        const r = V.autorizarAvanco(d, fm.mot.value);
-        if (!r.ok) { if (r.erro) V.toast(r.erro); return false; }
+        const r = V.autorizarAvanco(d, fm.mot.value, visto);
+        if (!r.ok) {
+          if (r.erro) V.toast(r.erro);
+          const g = V.fluxoProjeto(d); /* mostra o valor de agora e confere de novo no próximo clique */
+          if (g.falta > 0 && (g.falta !== visto.falta || g.faltaEm !== visto.faltaEm)) { visto.falta = g.falta; visto.faltaEm = g.faltaEm; bg.querySelector("#am-falta").textContent = R(g.falta); bg.querySelector("#am-em").textContent = dmy(g.faltaEm); }
+          return false;
+        }
         V.toast("Avanço autorizado."); after && after();
       }, "Autorizar avanço");
     };

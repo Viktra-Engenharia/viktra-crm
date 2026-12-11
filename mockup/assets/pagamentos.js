@@ -58,23 +58,23 @@
 
   V.baixaForm = (d, n, after) => {
     const p = (d.parcelas || []).find(q => q.n === n); if (!p) return;
-    const saldo = (cents(p.valor) - cents(V.pagoParcela(p))) / 100;
+    const saldo = (cents(p.valor) - cents(V.pagoParcela(p))) / 100, visto = { venc: p.venc, valor: p.valor }; /* a parcela como a janela a mostra */
     V.modal(`Registrar pagamento · parcela ${n}`, `<p class="small muted">${esc(p.forma)} · vence em ${fmtDate(p.venc)} · saldo ${money2(saldo)}</p>
       <div class="grid g3"><div><label>Valor recebido (R$)</label><input name="valor" type="number" step="0.01" min="0.01" required value="${saldo}"></div>
       <div><label>Data</label><input name="em" type="date" required value="${off(0)}" max="${off(0)}"></div>
       <div><label>Forma</label><select name="forma">${V.opts(V.FORMAS, p.forma)}</select></div></div>`, f => {
-      const r = falha(V.registrarBaixa(d, n, { valor: f.valor.value, em: f.em.value, forma: f.forma.value })); if (!r.ok) return false;
+      const r = falha(V.registrarBaixa(d, n, { valor: f.valor.value, em: f.em.value, forma: f.forma.value, visto })); if (!r.ok) return false;
       V.toast("Pagamento registrado."); after && after();
     }, "Registrar");
   };
 
   V.cobrancaForm = (d, n, after) => {
     const p = (d.parcelas || []).find(q => q.n === n); if (!p) return;
-    const c = p.cobrada;
+    const c = p.cobrada, visto = { venc: p.venc, valor: p.valor };
     V.modal(`Registrar cobrança · parcela ${n}`, `<p class="small muted">${esc(p.forma)} · vence em ${fmtDate(p.venc)} · saldo ${money2((cents(p.valor) - cents(V.pagoParcela(p))) / 100)}${c ? ` · já cobrada em ${ddmm(c.em)} por ${esc(c.por)}; a nova cobrança substitui, e a anterior fica no histórico` : ""}</p>
       <div class="grid g2"><div><label>Data da cobrança</label><input name="em" type="date" required value="${off(0)}" max="${off(0)}"></div>
       <div><label>Link da cobrança (opcional)</label><input name="link" type="url" placeholder="https://…"></div></div>`, f => {
-      const r = falha(V.registrarCobranca(d, n, { em: f.em.value, link: f.link.value })); if (!r.ok) return false;
+      const r = falha(V.registrarCobranca(d, n, { em: f.em.value, link: f.link.value, visto })); if (!r.ok) return false;
       V.toast("Cobrança registrada."); after && after();
     }, "Registrar");
   };
