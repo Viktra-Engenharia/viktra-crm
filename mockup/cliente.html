@@ -105,6 +105,7 @@ function render() {
   const pr = page.querySelector("#print"); if (pr) pr.onclick = () => window.print();
 }
 render();
+V.live(render, true);
 const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
 V.tutorial("cliente-v3", [
   { title: "Página do prospect / cliente", text: "Um cadastro só para a pessoa ou empresa. Normalmente começa como <b>lead</b>; ao virar prospect ganha o código PSP (o lead deixa de existir) e, quando fecha o primeiro serviço, ganha também o código de cliente (CLI)." },

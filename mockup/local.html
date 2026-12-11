@@ -62,6 +62,7 @@ function render() {
   page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = ev2 => { if (!ev2.target.closest("a")) location.href = tr.dataset.href; });
 }
 render();
+V.live(render, true);
 V.tutorial("local-v3", [
   { title: "Página do local", text: "Um endereço de um prospect ou cliente. Nasce como <b>empreendimento</b> (EMP) e, quando o primeiro orçamento dele é ganho, vira <b>obra</b> (ganha o código OBR). É sempre o mesmo cadastro." },
   { sel: "#l-info", title: "Informações", text: "Os códigos (EMP → OBR), quem é o dono, o tipo e o endereço com link para o mapa. Os dados técnicos ficam em cada projeto." },

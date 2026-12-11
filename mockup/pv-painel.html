@@ -43,7 +43,7 @@ function render() {
   <div class="grid g5">
     <a class="card kpi" href="clientes.html"><div class="lbl">Total de clientes</div><div class="num">${clientes.length}</div><div class="sub">+${novosMes} este mês</div></a>
     <a class="card kpi" href="projetos.html?sit=Em%20andamento"><div class="lbl">Projetos em andamento</div><div class="num">${andamento.length}</div><div class="sub">${money(andamento.reduce((t, p) => t + p.valor, 0))}</div></a>
-    <a class="card kpi" href="projetos.html?sit=Aguardando%20agendamento"><div class="lbl">Aguardando agendamento</div><div class="num">${aguard.length}</div><div class="sub">${semContrato.length} sem contrato assinado</div></a>
+    <a class="card kpi" href="projetos.html?sit=Aguardando%20agendamento"><div class="lbl">Aguardando agendamento</div><div class="num">${aguard.length}</div><div class="sub">${aguard.length - paraAgendar.length} sem contrato assinado</div></a>
     <a class="card kpi" href="projetos.html?sit=Agendada"><div class="lbl">Agendados (14 dias)</div><div class="num">${agenda.length}</div><div class="sub">ver agenda abaixo</div></a>
     <div class="card kpi"><div class="lbl">Concluídos no mês</div><div class="num">${done.filter(p => inRange(p.concluido, periodRange("mes", 0))).length}</div><div class="sub">${done.length} no total</div></div>
   </div>

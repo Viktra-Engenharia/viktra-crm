@@ -57,7 +57,9 @@ function checklistHtml() {
 
 function render() {
   actions();
-  if (V.sincronizarChecklist(d)) V.save();
+  const ro = !!d.arq || d.status === "perdida" || d.status === "congelada";
+  if (ro) { if (!Array.isArray(d.checklist)) d.checklist = []; }
+  else { const novo = !Array.isArray(d.checklist); if (V.sincronizarChecklist(d) && !(novo && !d.checklist.length)) V.save(); }
   const o = d.local && V.local(d.local);
   const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
   const idx = V.STAGES.indexOf(d.stage);
@@ -104,6 +106,7 @@ function render() {
   };
 }
 render();
+V.live(render, true);
 V.tutorial("orcamento-v6", [
   { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato e, quando é ganho, <b>gera um projeto</b> no pós-venda. O arquivo do orçamento (planilha, PDF) fica no <b>Drive</b>; aqui ficam o valor e o link." },
   { sel: "#o-etapas", title: "Etapa e status", text: "Em que etapa a venda está. Ganho: mostra o projeto gerado. Congelado: o prospect aparece em <b>Leads → Congelados</b>. Perdido: se todos os orçamentos dele forem perdidos, aparece em <b>Leads → Perdidos</b>." },

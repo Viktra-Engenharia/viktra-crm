@@ -20,11 +20,11 @@ const INFO_LABELS = { uc: "Unidade consumidora (UC)", conc: "Concessionária", p
 function etapas() {
   const n = p.etapas.length, k = p.etapas.filter(e => e.ok).length;
   const proxima = p.etapas.find(e => !e.ok);
-  return `${k === n && n && p.sit !== "Concluída" ? `<div class="warn" style="margin:0 0 12px">Todas as etapas foram feitas. <button class="btn sm" id="concluir">Marcar projeto como concluído</button></div>` : ""}
+  return `${k === n && n && p.sit !== "Concluída" && !p.arq ? `<div class="warn" style="margin:0 0 12px">Todas as etapas foram feitas. <button class="btn sm" id="concluir">Marcar projeto como concluído</button></div>` : ""}
   <div class="card" id="p-etapas"><h2><span>Etapas · ${k} de ${n}</span><span>${V.progress(p)}</span></h2>
     ${p.etapas.map((e, i) => `<div class="etapa ${e.ok ? "ok" : ""}"><span class="num">${i + 1}</span><input type="checkbox" data-et="${i}" ${e.ok ? "checked" : ""} ${p.arq ? "disabled" : ""} aria-label="${esc(e.nome)}">
       <span class="n">${esc(e.nome)}${e.nome === V.CONTRATO ? ` <span class="small muted">(pós-venda)</span>` : ""}${e === proxima ? ` <span class="tag media">próxima</span>` : ""}</span><span class="small muted">${e.ok ? `${fmtDate(e.em)}${e.por ? " · " + esc(e.por) : ""}` : ""}</span></div>`).join("")}
-    <div class="adds" style="margin-top:12px"><input id="nova-et" placeholder="Adicionar etapa a este projeto (ex.: troca do disjuntor)"><button class="btn sec sm" id="add-et">Adicionar</button></div>
+    ${p.arq ? "" : `<div class="adds" style="margin-top:12px"><input id="nova-et" placeholder="Adicionar etapa a este projeto (ex.: troca do disjuntor)"><button class="btn sec sm" id="add-et">Adicionar</button></div>`}
     <p class="note">O contrato é a primeira atividade de todo projeto e é feito pelo pós-venda. As demais etapas de ${esc(p.setor)} são provisórias: a engenharia vai confirmar.</p>
   </div>`;
 }
@@ -32,12 +32,12 @@ function info() {
   const i = p.info; const inp = (k, ph) => `<div><label>${INFO_LABELS[k]}</label><input name="${k}" value="${esc(i[k])}" placeholder="${ph || ""}"></div>`;
   return `<div class="card" id="p-info"><form id="fi">
     <h3 style="margin:0 0 4px">Dados do local para este serviço</h3>
-    <div class="grid g2">${inp("uc")}${inp("conc")}</div>
+    <fieldset style="border:0;padding:0;margin:0;min-width:0" ${p.arq ? "disabled" : ""}><div class="grid g2">${inp("uc")}${inp("conc")}</div>
     <div class="grid g3">${inp("padrao", "Ex.: Bifásico 63 A")}<div><label>${INFO_LABELS.telhado}</label><select name="telhado">${V.opts(V.TELHADOS, i.telhado, "—")}</select></div>${inp("contato", "Ex.: síndico, caseiro")}</div>
     <h3 style="margin:16px 0 4px">Dados do serviço</h3>
     <div class="grid g2">${inp("potencia", "Ex.: 6 kWp, 300 L")}${inp("garantia")}</div>
     <label>${INFO_LABELS.equipamentos}</label><textarea name="equipamentos" style="min-height:70px">${esc(i.equipamentos)}</textarea>
-    <div style="margin-top:12px"><button class="btn">Salvar informações</button></div></form>
+    </fieldset>${p.arq ? "" : `<div style="margin-top:12px"><button class="btn">Salvar informações</button></div>`}</form>
     <p class="note">No sistema real entram aqui também as fotos e os documentos (contrato, ART, homologação).</p></div>`;
 }
 /* observações livres: nunca apagadas, só arquivadas (V.arquivar) */
@@ -51,8 +51,9 @@ function obs() {
   </div>`;
 }
 /* resumo do pagamento do orçamento que gerou o projeto */
+const dealDoProjeto = () => (p.orc && V.deal(p.orc)) || V.db.deals.find(x => x.projeto === p.code);
 function pagamentoHtml() {
-  const d = (p.orc && V.deal(p.orc)) || V.db.deals.find(x => x.projeto === p.code);
+  const d = dealDoProjeto();
   if (!d) return "";
   const g = V.pgto(d);
   return `${V.pgtoTag(d)}<div>${V.money2(g.pago)} de ${V.money2(g.total)}</div><div class="small"><a href="orcamento.html?id=${d.id}&tab=pag">Ver pagamento no ${d.id}</a></div>`;
@@ -64,14 +65,14 @@ function render() {
   page.innerHTML = `${V.arqBanner(p)}
   <div class="card" id="p-resumo">
     <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
-      <div><label style="margin-top:0">Situação</label><select id="sit" style="min-width:240px">${V.opts(V.SITUACOES, p.sit)}</select></div>
-      ${V.semContrato(p) ? `<button class="btn sm" id="contrato">Contrato assinado</button>` : ""}
-      ${p.contrato && (p.sit === "Aguardando agendamento" || p.sit === "Agendada") ? `<button class="btn sec sm" id="agendar">${p.agendado ? "Reagendar" : "Agendar"}</button>` : ""}
+      <div><label style="margin-top:0">Situação</label><select id="sit" style="min-width:240px" ${p.arq ? "disabled" : ""}>${V.opts(V.SITUACOES, p.sit)}</select></div>
+      ${V.semContrato(p) && !p.arq ? `<button class="btn sm" id="contrato">Contrato assinado</button>` : ""}
+      ${!p.arq && p.contrato && (p.sit === "Aguardando agendamento" || p.sit === "Agendada") ? `<button class="btn sec sm" id="agendar">${p.agendado ? "Reagendar" : "Agendar"}</button>` : ""}
       <span>${V.sitTag(p.sit)}</span>
     </div>
     <div class="kv">
       ${f("Cliente", `${V.L.cliente(c)} <span class="code">${esc(V.code(c))}</span>`)}${f("Obra", `${V.L.local(o)}<div class="small">${esc(o.end)} · ${esc(o.cidade)}</div>`)}
-      ${f("Serviço", `${esc(p.setor)} · ${esc(p.tipo)}`)}${f("Responsável técnico", esc(p.resp))}${f("Valor", money(p.valor))}
+      ${f("Serviço", `${esc(p.setor)} · ${esc(p.tipo)}`)}${f("Responsável técnico", esc(p.resp))}${f("Valor", money(p.valor) + (d => d && V.cents(d.valor) !== V.cents(p.valor) ? `<div class="small muted" id="p-valor-dif">o orçamento ${d.id} está em ${money(d.valor)}</div>` : "")(dealDoProjeto()))}
       <div id="p-pag"><div class="k">Pagamento</div><div class="v">${pagamentoHtml() || `<span class="muted">—</span>`}</div></div>
       ${f("Gerado pelo orçamento", p.orc ? `<a class="code" href="orcamento.html?id=${p.orc}">${p.orc}</a>` : `<span class="muted">criado direto na obra</span>`)}
       ${f("Contrato assinado", p.contrato ? `${fmtDate(p.contrato)} · ${rel(p.contrato)}` : `<span class="tag media">pendente</span>`)}${f("Agendado para", p.agendado ? `${fmtDate(p.agendado)} · ${rel(p.agendado)}` : "")}${f("Concluído em", fmtDate(p.concluido))}
@@ -97,13 +98,14 @@ function render() {
   const add = page.querySelector("#add-et");
   if (add) add.onclick = () => { const i = page.querySelector("#nova-et"); if (!i.value.trim()) return i.focus(); if (!V.needActor()) return; p.etapas.push({ nome: i.value.trim(), ok: false, em: null, por: null }); V.track(p.code, "Etapa adicionada", "—", i.value.trim()); V.save(); render(); };
   const fi = page.querySelector("#fi");
-  if (fi) fi.onsubmit = ev => { ev.preventDefault(); if (!V.needActor()) return; const data = {}; Object.keys(INFO_LABELS).forEach(k => { data[k] = fi[k].value.trim(); }); const n = V.applyEdits(p.info, data, INFO_LABELS, p.code); V.save(); V.toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); render(); };
+  if (fi) fi.onsubmit = ev => { ev.preventDefault(); if (p.arq || !V.needActor()) return; const data = {}; Object.keys(INFO_LABELS).forEach(k => { data[k] = fi[k].value.trim(); }); const n = V.applyEdits(p.info, data, INFO_LABELS, p.code); V.save(); V.toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); render(); };
   const addObs = page.querySelector("#add-obs");
   if (addObs) addObs.onclick = () => { const i = page.querySelector("#nova-obs"); const texto = i.value.trim(); if (!texto) return i.focus(); const por = V.needActor(); if (!por) return; if (!p.obs) p.obs = []; p.obs.push({ id: "obs-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8), em: V.now(), por, texto, arq: null }); V.track(p.code, "Observação", "—", texto.slice(0, 60)); V.save(); render(); };
   page.querySelectorAll("[data-arqobs]").forEach(b => b.onclick = () => { const x = (p.obs || []).find(o => o.id === b.dataset.arqobs); if (!x) return; if (x.arq) V.desarquivar(x, p.code, render, "Observação arquivada"); else V.arquivar(x, p.code, "a observação", render, "Observação arquivada"); });
   const va = page.querySelector("#verarq"); if (va) va.onchange = () => { verArq = va.checked; render(); };
 }
 render();
+V.live(render, true);
 const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
 V.tutorial("projeto-v4", [
   { title: "Página do projeto", text: "Um projeto é um serviço vendido (solar, boiler, piscina, elétrica) numa obra. Ele é <b>gerado</b> por um orçamento ganho. Aqui se acompanha a execução." },

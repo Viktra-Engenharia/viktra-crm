@@ -24,12 +24,12 @@
     const linhas = ps.map(p => {
       const s = situacao(d, p), pago = V.pagoParcela(p);
       return `<tr data-parc="${p.n}"><td>${p.n}</td><td>${esc(p.forma)}</td><td>${fmtDate(p.venc)}${s.dias ? ` · há ${s.dias} ${s.dias > 1 ? "dias" : "dia"}` : ""}</td><td>${money2(p.valor)}</td><td>${pago ? money2(pago) : "—"}</td><td><span class="tag ${s.cls}">${s.t}</span></td>
-        <td>${paga && s.saldo > 0 ? `<button class="btn sm" data-baixa="${p.n}">Registrar pagamento</button>` : ""}</td></tr>${baixasHtml(p)}`;
+        <td>${paga && !g.difere && s.saldo > 0 ? `<button class="btn sm" data-baixa="${p.n}">Registrar pagamento</button>` : ""}</td></tr>${baixasHtml(p)}`;
     }).join("");
     return `<div class="card" id="o-pag">
       <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div>${V.pgtoTag(d)}</div>${botao}</div>
       ${semValor ? `<p class="empty">Informe o valor do orçamento antes de combinar o pagamento.</p>` : ""}
-      ${g.difere ? `<div class="warn">As parcelas somam ${money2(g.plano)} e o orçamento é ${money2(g.total)}. Ajuste a forma de pagamento.</div>` : ""}
+      ${g.difere && !semValor ? `<div class="warn">As parcelas somam ${money2(g.plano)} e o orçamento é ${money2(g.total)}. Ajuste a forma de pagamento.</div>` : ""}
       ${semValor ? "" : `<p style="margin:12px 0">${money2(g.pago)} de ${money2(g.total)} <span class="prog" title="${Math.round(pct)}% pago"><i style="width:${pct}%"></i></span> <span class="small">faltam ${money2(g.saldo)}</span></p>`}
       ${ps.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Nº</th><th>Forma</th><th>Vencimento</th><th>Valor</th><th>Pago</th><th>Situação</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>`
         : semValor ? "" : `<p class="empty">Nenhuma forma de pagamento combinada.${pode ? " Use <b>Editar forma de pagamento</b>." : ""}</p>`}
@@ -64,7 +64,7 @@
   };
 
   V.parcelasForm = (d, after) => {
-    const rows = (d.parcelas || []).map(p => ({ n: p.n, forma: p.forma, valor: String(p.valor), venc: p.venc, travada: (p.baixas || []).length > 0 }));
+    const rows = (d.parcelas || []).map(p => ({ n: p.n, forma: p.forma, valor: String(p.valor), venc: p.venc, travada: (p.baixas || []).length > 0, estorno: (p.baixas || []).length > 0 && !(p.baixas || []).some(b => !b.estorno) }));
     const soma = () => rows.reduce((t, r) => t + (Number.isFinite(cents(r.valor)) ? cents(r.valor) : 0), 0);
     const bg = V.modal("Forma de pagamento", `
       <p class="small muted">${esc(d.id)} · valor do orçamento <b>${money2(d.valor)}</b>. As alterações só valem ao salvar.</p>
@@ -89,7 +89,7 @@
         <div style="flex:1 1 120px"><label>Forma</label><select data-k="forma">${V.opts(V.FORMAS, r.forma)}</select></div>
         <div style="flex:1 1 120px"><label>Valor (R$)</label><input data-k="valor" type="number" step="0.01" min="0.01" value="${esc(r.valor)}"></div>
         <div style="flex:1 1 120px"><label>Vencimento</label><input data-k="venc" type="date" value="${esc(r.venc)}"></div>
-        ${r.travada ? `<span class="small muted" style="flex:0 0 96px;padding-bottom:10px">tem pagamento</span>` : `<button type="button" class="btn ghost sm" style="flex:0 0 96px" data-rm="${i}">Remover</button>`}</div>`).join("") || `<p class="empty">Nenhuma parcela ainda. Preencha acima e use <b>Adicionar</b>.</p>`;
+        ${r.travada ? `<span class="small muted" style="flex:0 0 96px;padding-bottom:10px">${r.estorno ? "tem estorno" : "tem pagamento"}</span>` : `<button type="button" class="btn ghost sm" style="flex:0 0 96px" data-rm="${i}">Remover</button>`}</div>`).join("") || `<p class="empty">Nenhuma parcela ainda. Preencha acima e use <b>Adicionar</b>.</p>`;
       lista.querySelectorAll(".prow").forEach(el => el.querySelectorAll("[data-k]").forEach(inp => inp.oninput = inp.onchange = () => { rows[+el.dataset.i][inp.dataset.k] = inp.value; rodape(); sugerir(); }));
       lista.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { rows.splice(+b.dataset.rm, 1); desenha(); });
       rodape(); sugerir();

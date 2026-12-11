@@ -6,11 +6,13 @@
 <script src="assets/app.js"></script>
 <script>
 const { esc, money, fmtDate, fold } = V;
-const st = { q: "", sit: V.qs("sit") || "", setor: "", resp: "" };
+const st = { q: "", sit: V.qs("sit") || "", setor: "", resp: "", arq: "" };
 const page = V.layout("projetos.html", "Projetos", "Cada serviço vendido (solar, boiler, piscina, elétrica) é um projeto, gerado por um orçamento ganho e feito numa obra.");
 V.live(render);
 function render() {
-  const all = V.allProjects(); const nq = fold(st.q);
+  /* arquivado = o projeto ou a obra dele; sem filtro, só os ativos (os números e a lista de hoje) */
+  const todos = V.db.locais.flatMap(o => o.projetos.map(p => Object.assign({ obra: o, arquivado: !!(p.arq || o.arq) }, p)));
+  const all = todos.filter(p => st.arq === "sim" ? p.arquivado : st.arq === "todos" ? true : !p.arquivado); const nq = fold(st.q);
   const list = all.filter(p => !st.sit || p.sit === st.sit).filter(p => !st.setor || p.setor === st.setor).filter(p => !st.resp || p.resp === st.resp)
     .filter(p => { if (!st.q) return true; const c = V.client(p.obra.clientId); return fold(`${p.code} ${p.tipo} ${c.nome} ${V.code(c)} ${p.obra.end} ${p.obra.cidade}`).includes(nq); })
     .sort((a, b) => V.SITUACOES.indexOf(a.sit) - V.SITUACOES.indexOf(b.sit) || b.code.localeCompare(a.code));
@@ -20,17 +22,18 @@ function render() {
       <div><label>Situação</label><select id="f-sit">${V.opts(V.SITUACOES, st.sit, "Todas")}</select></div>
       <div><label>Setor</label><select id="f-setor">${V.opts(Object.keys(V.SETORES), st.setor, "Todos")}</select></div>
       <div><label>Responsável</label><select id="f-resp">${V.opts(V.TEAM, st.resp, "Todos")}</select></div>
+      <div><label>Arquivados</label><select id="f-arq">${V.opts([["sim", "Só arquivados"], ["todos", "Mostrar todos"]], st.arq, "Ocultar")}</select></div>
       <span class="count muted small">${list.length} de ${all.length}</span>
     </div>
     <table><tr><th>Projeto</th><th>Cliente</th><th>Obra</th><th>Serviço</th><th>Situação</th><th>Etapas</th><th>Data</th><th>Resp.</th><th class="right">Valor</th></tr>
     ${list.map(p => { const c = V.client(p.obra.clientId);
       const data = p.sit === "Concluída" ? `concluído ${fmtDate(p.concluido)}` : p.sit === "Agendada" ? `agendado ${fmtDate(p.agendado)}` : V.semContrato(p) ? `criado ${fmtDate(p.criado)}` : p.sit === "Aguardando agendamento" ? `contrato ${fmtDate(p.contrato)}` : p.sit === "Em andamento" ? `etapa ${V.rel(V.lastEtapa(p))}` : "—";
-      return `<tr class="click" data-href="projeto.html?id=${p.code}"><td>${V.L.proj(p)}${p.orc ? `<div class="small muted">gerado pelo ${p.orc}</div>` : ""}</td><td>${V.L.cliente(c)}</td><td>${V.L.local(p.obra)}<div class="small muted">${esc(p.obra.end)}</div></td>
+      return `<tr class="click" data-href="projeto.html?id=${p.code}"><td>${V.L.proj(p)} ${p.arquivado ? V.arqTag({ arq: 1 }) : ""}${p.orc ? `<div class="small muted">gerado pelo ${p.orc}</div>` : ""}</td><td>${V.L.cliente(c)}</td><td>${V.L.local(p.obra)}<div class="small muted">${esc(p.obra.end)}</div></td>
       <td>${esc(p.setor)}<div class="small muted">${esc(p.tipo)}</div></td><td>${V.sitTag(p.sit)}</td><td style="white-space:nowrap">${V.progress(p)}</td><td class="small">${data}</td><td>${esc(p.resp)}</td><td class="right">${money(p.valor)}</td></tr>`; }).join("") || `<tr><td colspan="9" class="empty">Nada encontrado.</td></tr>`}
     </table></div>`;
   const qi = page.querySelector("#q");
   qi.oninput = () => { st.q = qi.value; const pos = qi.selectionStart; render(); const n = page.querySelector("#q"); n.focus(); n.setSelectionRange(pos, pos); };
-  [["f-sit", "sit"], ["f-setor", "setor"], ["f-resp", "resp"]].forEach(([id, k]) => page.querySelector("#" + id).onchange = e => { st[k] = e.target.value; render(); });
+  [["f-sit", "sit"], ["f-setor", "setor"], ["f-resp", "resp"], ["f-arq", "arq"]].forEach(([id, k]) => page.querySelector("#" + id).onchange = e => { st[k] = e.target.value; render(); });
   page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
 }
 render();

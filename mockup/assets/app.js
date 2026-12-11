@@ -70,7 +70,8 @@
     if (n === 0) return "hoje"; if (n === -1) return "ontem"; if (n === 1) return "amanhã";
     return n < 0 ? `há ${-n} dias` : `em ${n} dias`;
   }
-  function money(v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }); }
+  /* centavos só aparecem quando existem: 28.500 → R$ 28.500; 28.500,50 → R$ 28.500,50 */
+  function money(v) { return cents(v) % 100 ? money2(v) : (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }); }
   function money2(v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   /* dinheiro sempre em centavos inteiros: nunca comparar decimais */
   function cents(v) { return Math.round(Number(v) * 100); }
@@ -320,11 +321,13 @@
   /* ---------- listas ao vivo ----------
      No sistema real: a lista pergunta ao servidor a cada 20 s, só com a aba visível.
      Aqui: quando outra aba salva algo, esta aba redesenha a lista, sem atrapalhar quem está digitando. */
-  let liveFn = null, livePending = false;
-  function live(fn) { liveFn = fn; const el = document.getElementById("live"); if (el) el.hidden = false; }
+  let liveFn = null, livePending = false, liveDetalhe = false;
+  /* detalhe = página de orçamento, projeto, cliente ou local: não redesenha com texto digitado e ainda não salvo */
+  function live(fn, detalhe) { liveFn = fn; liveDetalhe = !!detalhe; const el = document.getElementById("live"); if (el) el.hidden = false; }
   function liveSafe() {
     if (document.visibilityState !== "visible" || document.body.dataset.dragging === "1") return false;
     if (document.querySelector(".modal-bg, .tour-catch, [data-live-pause]")) return false;
+    if (liveDetalhe && [...document.querySelectorAll("#page textarea, #page input")].some(i => !/^(checkbox|radio|button|submit|file)$/.test(i.type) && i.value !== i.defaultValue)) return false;
     const a = document.activeElement;
     return !(a && a !== document.body && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.closest("#page"));
   }
@@ -336,10 +339,27 @@
     const el = document.getElementById("live");
     if (el) { el.textContent = "● Atualizado agora" + (h && h.who && h.who !== actor() ? ` · alteração de ${h.who}` : ""); el.classList.add("pulse"); setTimeout(() => el.classList.remove("pulse"), 1600); }
   }
+  /* depois de ler os dados de outra aba, reaproveita os objetos antigos (mesma chave): as referências das páginas continuam valendo */
+  function manter(velho, novo, chave, filho) {
+    if (!Array.isArray(velho) || !Array.isArray(novo)) return novo;
+    return novo.map(n => {
+      const v = n && velho.find(x => x && x[chave] === n[chave]);
+      if (!v) return n;
+      if (filho) n[filho[0]] = manter(v[filho[0]], n[filho[0]], filho[1]);
+      for (const k of Object.keys(v)) if (!(k in n)) delete v[k];
+      return Object.assign(v, n);
+    });
+  }
+  function preservar(antigo, novo) {
+    novo.clients = manter(antigo.clients, novo.clients, "id");
+    novo.deals = manter(antigo.deals, novo.deals, "id");
+    novo.locais = manter(antigo.locais, novo.locais, "id", ["projetos", "code"]);
+  }
   window.addEventListener("storage", e => {
     if (e.key === SESS && !member() && pageName() !== "entrar.html") { location.href = "entrar.html"; return; }
     if (e.key !== KEY || !e.newValue) return;
-    DB = null; load();
+    const antigo = DB; DB = null; load();
+    if (antigo) preservar(antigo, DB);
     if (pageName() !== "entrar.html" && (!member() || member().trocar)) { location.href = "entrar.html"; return; }
     livePending = true; liveApply();
   });
@@ -493,8 +513,8 @@
       novas.push({ ant, forma: it.forma, valor: c / 100, venc: it.venc });
     }
     const soma = novas.reduce((t, p) => t + cents(p.valor), 0);
-    if (soma !== cents(d.valor)) return { ok: false, erro: `As parcelas somam ${money2(soma / 100)} e o orçamento é ${money2(d.valor)}.` };
-    for (const a of antes) if ((a.baixas || []).length && !usados.has(a.n)) return { ok: false, erro: `A parcela ${a.n} já tem pagamento registrado.` };
+    if (novas.length && soma !== cents(d.valor)) return { ok: false, erro: `As parcelas somam ${money2(soma / 100)} e o orçamento é ${money2(d.valor)}.` };
+    for (const a of antes) if ((a.baixas || []).length && !usados.has(a.n)) return { ok: false, erro: baixasOk(a).length ? `A parcela ${a.n} já tem pagamento registrado.` : `A parcela ${a.n} tem um pagamento estornado no histórico e não pode ser removida.` };
     for (const p of novas) if (p.ant && cents(p.valor) < cents(pagoParcela(p.ant))) return { ok: false, erro: `A parcela ${p.ant.n} já tem pagamento registrado.` };
     const ordem = novas.map((p, i) => [p, i]).sort((a, b) => a[0].venc.localeCompare(b[0].venc) || a[1] - b[1]).map(x => x[0]);
     const depois = ordem.map((p, i) => ({ n: i + 1, forma: p.forma, valor: p.valor, venc: p.venc, baixas: p.ant ? p.ant.baixas || [] : [] }));
@@ -508,6 +528,7 @@
     if (!needActor()) return { ok: false, erro: "" };
     const who = actor(), a = x || {};
     if (d.status !== "ganha") return { ok: false, erro: "Só orçamento ganho recebe pagamento." };
+    if (pgto(d).difere) return { ok: false, erro: "As parcelas não batem com o valor do orçamento. Ajuste a forma de pagamento antes de registrar." };
     const p = (d.parcelas || []).find(q => q.n === n);
     if (!p) return { ok: false, erro: "Parcela não encontrada." };
     const c = typeof a.valor === "number" || (typeof a.valor === "string" && a.valor.trim() !== "") ? cents(a.valor) : NaN;
@@ -768,7 +789,9 @@
   function dealForm(clientId, d, after, preset) {
     const isNew = !d, pick = isNew && clientId == null; /* pick = "Gerar orçamento", com a escolha do prospect */
     const c = pick ? { cidade: "São Carlos", pessoa: "PF", resp: actor() || "João", origem: "Indicação" } : client(clientId);
-    d = d || Object.assign({ titulo: "", setor: "Energia Solar", tipo: "", stage: "Novo", temp: "Morno", prio: "Média", valor: 0, link: "", prox: off(2), resp: c.resp, local: "" }, preset || {});
+    /* o responsável do prospect só vale se ainda estiver na equipe; senão, quem está usando */
+    const respOk = r => TEAM.includes(r) ? r : (TEAM.includes(actor()) ? actor() : TEAM[0] || r);
+    d = d || Object.assign({ titulo: "", setor: "Energia Solar", tipo: "", stage: "Novo", temp: "Morno", prio: "Média", valor: 0, link: "", prox: off(2), resp: respOk(c.resp), local: "" }, preset || {});
     const pickHtml = !pick ? "" : `
       <label>Prospect</label><select name="cli"><option value="__novo">+ Novo prospect</option><option value="" selected>— escolha —</option>${DB.clients.filter(ativo).sort((a, b) => fold(a.nome).localeCompare(fold(b.nome))).map(x => `<option value="${x.id}">${esc(x.nome)} · ${esc(code(x))}</option>`).join("")}</select>
       <div id="aviso-cli"></div>
@@ -783,7 +806,7 @@
       <div class="grid g2"><div><label>Setor</label><select name="setor">${opts(Object.keys(SETORES), d.setor)}</select></div><div><label>Tipo</label><select name="tipo"></select></div></div>
       <div class="grid g3"><div><label>Etapa</label><select name="stage">${opts(STAGES, d.stage)}</select></div><div><label>Temperatura <span class="muted small">(interesse do cliente)</span></label><select name="temp">${opts(["Quente", "Morno", "Frio"], d.temp)}</select></div>
         <div><label>Prioridade <span class="muted small">(para a Viktra)</span></label><select name="prio">${opts(PRIORIDADES, d.prio)}</select></div></div>
-      <div class="grid g2"><div><label>Valor (R$)</label><input name="valor" type="number" min="0" value="${d.valor || ""}" placeholder="estimado, até enviar o orçamento"></div><div><label>Próximo contato</label><input type="date" name="prox" value="${d.prox || ""}"></div></div>
+      <div class="grid g2"><div><label>Valor (R$)</label><input name="valor" type="number" min="0" step="0.01" value="${d.valor || ""}" placeholder="estimado, até enviar o orçamento"></div><div><label>Próximo contato</label><input type="date" name="prox" value="${d.prox || ""}"></div></div>
       <label>Link do orçamento no Drive <span class="muted small">(opcional)</span></label><input name="link" type="url" value="${esc(d.link || "")}" placeholder="https://drive.google.com/…">
       <div class="grid g2"><div><label>Responsável</label><select name="resp">${opts(TEAM, d.resp)}</select></div>${pick ? "" : localHtml}</div>
       ${pick ? "" : novoLocalHtml(c)}`, f => {
@@ -801,9 +824,10 @@
       /* 2. criar: prospect, local, orçamento */
       if (novoPsp) pc = criarProspect({ nome: f.p_nome.value.trim(), pessoa: f.p_pessoa.value, doc: "", tel: f.p_tel.value.trim(), email: "", cidade: f.p_cidade.value.trim(), end: "", origem: f.p_origem.value, resp: f.resp.value, nota: "" });
       const loc = f.local.value === "__novo" ? criarLocal(pc, f.l_end.value.trim(), f.l_cidade.value.trim(), f.l_tipo.value).id : f.local.value || null;
-      const data = { titulo: f.titulo.value.trim(), setor: f.setor.value, tipo: f.tipo.value, stage: f.stage.value, temp: f.temp.value, prio: f.prio.value, valor: +f.valor.value || 0, link, prox: f.prox.value || null, resp: f.resp.value, local: loc };
+      const data = { titulo: f.titulo.value.trim(), setor: f.setor.value, tipo: f.tipo.value, stage: f.stage.value, temp: f.temp.value, prio: f.prio.value, valor: cents(f.valor.value) / 100 || 0, link, prox: f.prox.value || null, resp: f.resp.value, local: loc };
       if (isNew) {
         const nd = Object.assign({ id: "ORC-" + (++DB.seq.orc), clientId: pc.id, status: "aberta", criado: off(0), origem: pc.origem, arq: null }, data);
+        if (STAGES.indexOf(nd.stage) >= STAGES.indexOf("Orçamento enviado")) nd.orcEnviado = off(0);
         DB.deals.push(nd); track(nd.id, "Orçamento", "—", "criado"); save(); toast(`${nd.id} criado na etapa “${nd.stage}”.`); after && after(nd);
       } else {
         if (data.stage === "Orçamento enviado" && d.stage !== data.stage && !d.orcEnviado) d.orcEnviado = off(0);
@@ -820,7 +844,8 @@
         nv.classList.toggle("hidden", !novo);
         av.innerHTML = pc && pc.cli ? `<div class="warn" style="margin:0 0 8px">${esc(pc.nome)} <b>já é cliente</b> (${esc(pc.cli)}). Não é o primeiro contato: veja o histórico antes de ligar.</div>` : "";
         f.local.innerHTML = localOptsPick(pc); f.local.dispatchEvent(new Event("change"));
-        if (pc) { f.resp.value = pc.resp; f.l_cidade.value = pc.cidade; f.l_tipo.value = pc.pessoa === "PJ" ? "Comercial" : "Residencial"; }
+        if (pc) { f.resp.value = respOk(pc.resp); f.l_cidade.value = pc.cidade; f.l_tipo.value = pc.pessoa === "PJ" ? "Comercial" : "Residencial"; }
+        else { f.resp.value = respOk(c.resp); f.l_cidade.value = c.cidade; f.l_tipo.selectedIndex = 0; } /* "+ Novo prospect" ou "— escolha —": volta ao padrão */
       };
       f.p_nome.oninput = f.p_tel.oninput = () => { dup.innerHTML = dupHtml(f.p_nome.value, f.p_tel.value, null, null); };
     }
@@ -832,13 +857,13 @@
   function driveForm(d, after) {
     modal(`Orçamento no Drive · ${d.id}`, `
       <label>Link do orçamento no Drive</label><input name="link" type="url" required value="${esc(d.link || "")}" placeholder="https://drive.google.com/…">
-      <div class="grid g2"><div><label>Valor (R$)</label><input name="valor" type="number" min="0" required value="${d.valor || ""}"></div>
+      <div class="grid g2"><div><label>Valor (R$)</label><input name="valor" type="number" min="0" step="0.01" required value="${d.valor || ""}"></div>
         <div><label>Enviado ao cliente em</label><input type="date" name="env" value="${d.orcEnviado || off(0)}"></div></div>
       <label class="inline"><input type="checkbox" name="foi" ${d.orcEnviado || STAGES.indexOf(d.stage) < STAGES.indexOf("Orçamento enviado") ? "checked" : ""}> Já foi enviado ao cliente</label>
       <p class="note">O arquivo fica no Drive da Viktra; o CRM guarda o link e o valor. Se o orçamento mudar, atualize o arquivo (ou troque o link) e o valor: a aba <b>Evolução</b> guarda os valores anteriores.</p>`, f => {
       const who = needActor(); if (!who) return false;
       const link = f.link.value.trim(); if (!linkOk(link) || !link) { toast("O link precisa começar com https://"); f.link.focus(); return false; }
-      const data = { link, valor: +f.valor.value || 0 };
+      const data = { link, valor: cents(f.valor.value) / 100 || 0 };
       if (f.foi.checked) data.orcEnviado = f.env.value || off(0);
       applyEdits(d, data, DEAL_LABELS, d.id);
       if (f.foi.checked && d.status === "aberta" && STAGES.indexOf(d.stage) < STAGES.indexOf("Orçamento enviado")) { track(d.id, "Etapa", d.stage, "Orçamento enviado"); d.stage = "Orçamento enviado"; }
@@ -863,7 +888,7 @@
     const c = client(d.clientId);
     const bg = modal(`Ganhar ${d.id} · ${c.nome}`, `
       <p class="small">O orçamento fica registrado como <b>ganho</b> e <b>gera um projeto</b> no pós-venda.${c.cli ? "" : ` <b>${esc(c.psp)}</b> recebe também o código de cliente (CLI).`}</p>
-      <label>Valor fechado (R$)</label><input name="valor" type="number" min="0" required value="${d.valor || ""}">
+      <label>Valor fechado (R$)</label><input name="valor" type="number" min="0" step="0.01" required value="${d.valor || ""}">
       <p class="note">Confira com o orçamento aprovado pelo cliente${d.link ? ` (${driveLink(d)})` : ""}. Este valor conta para a meta e vira o valor do projeto.</p>
       <label>Local do serviço</label><select name="local">${localOpts(c, d.local || "", "— escolha —")}</select>
       ${novoLocalHtml(c)}
@@ -873,7 +898,7 @@
       if (!f.local.value) { f.local.focus(); toast("Escolha o local do serviço."); return false; }
       const lid = lerLocal(f, c); if (lid === undefined) return false;
       const o = local(lid); const msgs = [];
-      const valor = +f.valor.value || 0;
+      const valor = cents(f.valor.value) / 100 || 0;
       if (!o.obr) { o.obr = "OBR-" + (++DB.seq.obr); o.virouObra = off(0); track(o.id, "Código de obra", "—", o.obr); msgs.push(`${o.id} virou a obra ${o.obr}`); }
       const pc = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`;
       o.projetos.push({ code: pc, setor: d.setor, tipo: d.tipo, sit: "Aguardando agendamento", resp: f.resp.value, valor, orc: d.id, criado: off(0), contrato: null, concluido: null, agendado: null, arq: null,
