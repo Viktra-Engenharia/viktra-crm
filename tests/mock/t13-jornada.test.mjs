@@ -20,6 +20,7 @@ test("jornada: gerar orçamento, combinar, enviar, ganhar, receber, ver a meta s
     await p.fill("input[name=l_end]", "Rua Exemplo, 10");
     await p.fill("input[name=titulo]", "Solar padaria nova");
     await p.fill("input[name=valor]", "10000");
+    await p.selectOption("select[name=temp]", "Quente"); await p.fill("input[name=acao]", "Enviar a proposta");
     await ok();
     await p.waitForURL(/orcamento\.html\?id=ORC-225/);
 

@@ -179,6 +179,7 @@ test("5. orçamento criado já em Orçamento enviado ou Negociação grava a dat
       await t.page.locator("select[name=cli]").selectOption("4");
       await t.page.locator("input[name=titulo]").fill("Solar Exemplo " + i);
       await t.page.locator("select[name=stage]").selectOption(st);
+      await t.page.locator("select[name=temp]").selectOption("Morno"); await t.page.locator("input[name=acao]").fill("Ligar para o cliente");
       await t.page.locator(".modal .foot .btn:not(.ghost)").click();
       await t.page.waitForURL(/orcamento\.html\?id=ORC-/);
       const r = await t.page.evaluate(() => { const d = V.deal(new URLSearchParams(location.search).get("id")); return [d.stage, d.orcEnviado]; });

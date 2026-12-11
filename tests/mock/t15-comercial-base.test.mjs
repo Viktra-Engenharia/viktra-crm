@@ -102,6 +102,9 @@ test("01.01.6 congelar ORC-202 põe o prospect em Leads > Congelados; reabrir ti
     assert.equal(await p.locator('tr[data-href="cliente.html?id=4"]').count(), 1);
 
     await p.click('[data-reo="ORC-202"]');
+    await p.fill(".modal input[name=acao]", "Retomar a conversa");
+    await p.fill(".modal input[name=prox]", await p.evaluate(() => V.off(1)));
+    await confirmar(p);
     await toast(p, "ORC-202 reaberto.");
     assert.equal(await p.evaluate(() => V.deal("ORC-202").status), "aberta");
     assert.equal(await p.evaluate(() => V.pausa(V.client(4))), null);

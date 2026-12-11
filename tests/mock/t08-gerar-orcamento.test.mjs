@@ -26,6 +26,7 @@ test("tudo existente: Carlos + EMP-038", async () => {
     await t.page.locator("select[name=cli]").selectOption("4");
     await t.page.locator("select[name=local]").selectOption("EMP-038");
     await t.page.locator("input[name=titulo]").fill("Solar Exemplo");
+    await t.page.locator("select[name=temp]").selectOption("Morno"); await t.page.locator("input[name=acao]").fill("Ligar para o cliente");
     await t.page.locator(".modal .foot .btn:not(.ghost)").click();
     await t.page.waitForURL(/orcamento\.html\?id=ORC-225/);
     const depois = await contagens(t.page);
@@ -43,6 +44,7 @@ test("tudo novo: prospect, local e orçamento ligados", async () => {
     await t.page.locator("input[name=l_end]").fill("Rua Exemplo, 1");
     await t.page.locator("input[name=titulo]").fill("Solar novo");
     await t.page.locator("select[name=resp]").selectOption("Andrey");
+    await t.page.locator("select[name=temp]").selectOption("Morno"); await t.page.locator("input[name=acao]").fill("Ligar para o cliente");
     await t.page.locator(".modal .foot .btn:not(.ghost)").click();
     await t.page.waitForURL(/orcamento\.html\?id=ORC-225/);
     const r = await t.page.evaluate(() => { const d = V.deal("ORC-225"), c = V.client(d.clientId); return { psp: c.psp, nome: c.nome, resp: c.resp, dresp: d.resp, local: d.local, locCli: V.local(d.local).clientId, cid: c.id }; });

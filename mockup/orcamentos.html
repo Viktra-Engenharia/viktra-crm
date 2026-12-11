@@ -29,7 +29,8 @@ function card(d) {
     <div class="nm">${esc(c.nome)}</div><div class="small"><span class="code">${d.id}</span>${d.link ? ` <span title="Orçamento no Drive">📎</span>` : ""} · <span class="code">${esc(c.psp)}</span> ${V.clientTag(c)}</div>
     <div>${esc(d.titulo)}</div><div class="small muted">${o ? `📍 ${esc(V.lcode(o))} · ${esc(o.end)}` : "📍 local a definir"}</div>
     <div class="small" style="display:flex;justify-content:space-between;gap:6px;margin-top:4px;flex-wrap:wrap"><b>${d.valor ? money(d.valor) : "sem valor"}</b><span>${V.prioTag(d.prio)} ${V.tempTag(d.temp)}</span></div>
-    <div class="small ${late ? "" : "muted"}" style="${late ? "color:var(--danger);font-weight:700" : ""}">Próximo contato: ${d.prox ? (late ? "atrasado · " : "") + rel(d.prox) : "—"}</div>
+    <div class="small">${String(d.acao || "").trim() ? `Ação: ${esc(d.acao)}` : `<span class="tag alta">sem próxima ação</span>`}</div>
+    <div class="small ${late ? "" : "muted"}" style="${late ? "color:var(--danger);font-weight:700" : ""}">Prazo: ${d.prox ? (late ? "atrasado · " : "") + rel(d.prox) : "—"}</div>
     <div class="small muted">${esc(d.resp)}</div></a>`;
 }
 V.live(render);
@@ -84,14 +85,14 @@ function render() {
   });
 }
 render();
-V.tutorial("orcamentos-v5", [
+V.tutorial("orcamentos-v6", [
   { title: "Orçamentos", text: "Cada cartão é um orçamento: nasce no primeiro contato e guarda o valor e o link do arquivo no Drive (📎). As colunas são as etapas da venda." },
   { sel: "#gerar", title: "Gerar Orçamento", text: "Escolha o prospect ou cadastre um novo aqui mesmo, depois o empreendimento (ou cadastre um novo) e preencha o orçamento. Tudo é criado de uma vez só: se algo estiver errado, nada é salvo." },
   { sel: "#ver", title: "Em andamento e ganhos", text: "O quadro mostra só o que está <b>em andamento</b>. Os <b>ganhos</b> ficam na outra lista, cada um com o projeto que gerou, quanto já foi pago e a situação do pagamento. A faixa de cima soma o fechado, o recebido, o que falta receber e o vencido. O filtro <b>Pagamento</b> mostra, por exemplo, só as parcelas vencidas." },
   { sel: "#lk-leads", title: "Congelados e perdidos", text: "Quem tem orçamento congelado ou perdeu todos os orçamentos aparece na tela <b>Leads</b>, nas abas <b>Congelados</b> e <b>Perdidos</b>, com a data para retomar." },
   { sel: ".filters", title: "Filtros", text: "Os filtros <b>se somam</b>: por exemplo, responsável João <b>e</b> prioridade alta <b>e</b> só quem já é cliente. “Limpar filtros” volta a mostrar tudo." },
   { sel: "#w-funil", title: "Funil por etapa", text: "Quantos orçamentos há em cada etapa e quanto vale cada uma. O funil <b>segue os filtros</b>: com um responsável escolhido, mostra só o dele. Não aparece em Ganhos." },
-  { sel: ".dcard", title: "Cartão", text: "<b>Prioridade</b> = quanto o negócio importa para a Viktra. <b>Temperatura</b> = interesse do cliente. A marca <b>JÁ É CLIENTE</b> avisa que não é o primeiro contato. Borda vermelha = contato atrasado. <b>Arraste</b> para mudar de etapa; <b>clique</b> para abrir." },
+  { sel: ".dcard", title: "Cartão", text: "<b>Prioridade</b> = quanto o negócio importa para a Viktra. <b>Temperatura</b> = interesse do cliente. A marca <b>JÁ É CLIENTE</b> avisa que não é o primeiro contato. Cada cartão mostra a <b>próxima ação</b> e o prazo; borda vermelha = prazo vencido; <b>sem próxima ação</b> = orçamento antigo a completar. <b>Arraste</b> para mudar de etapa; <b>clique</b> para abrir." },
 ]);
 </script>
 </body>

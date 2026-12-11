@@ -63,7 +63,15 @@ function render() {
   const o = d.local && V.local(d.local);
   const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
   const idx = V.STAGES.indexOf(d.stage);
-  const late = d.status === "aberta" && d.prox && daysFromToday(d.prox) < 0;
+  const atraso = d.status === "aberta" && d.prox ? -daysFromToday(d.prox) : 0;
+  /* quadro curto: o que fazer em seguida, a temperatura e a estratégia, sem abrir formulário */
+  const quadro = `<div class="card" id="o-acao" style="margin-bottom:16px"><h2><span>Próxima ação e estratégia</span><button class="btn ghost sm" id="est">Editar estratégia</button></h2>
+    <div class="kv">
+      ${d.status === "aberta" && !d.arq ? f("Próxima ação", V.incompleto(d) && !String(d.acao || "").trim() ? `<span class="tag alta">sem próxima ação</span> <span class="small muted">complete ao editar o orçamento</span>` : esc(d.acao))
+        + f("Prazo da próxima ação", d.prox ? `<span style="${atraso > 0 ? "color:var(--danger);font-weight:700" : ""}">${fmtDate(d.prox)} · ${rel(d.prox)}${atraso > 0 ? ` · atrasado há ${atraso} ${atraso === 1 ? "dia" : "dias"}` : ""}</span>` : "") : ""}
+      ${f("Temperatura", esc(d.temp))}
+    </div>
+    <div class="k" style="margin-top:12px">Estratégia de fechamento</div><div class="v" style="white-space:pre-wrap;overflow-wrap:anywhere">${d.estrategia ? esc(d.estrategia) : `<span class="muted">Ainda não definida</span>`}</div></div>`;
   const contatos = V.db.interactions.filter(i => i.dealId === d.id).sort((a, b) => b.at.localeCompare(a.at));
   const projsCli = V.allProjects().filter(p => p.obra.clientId === c.id);
   page.innerHTML = `${V.arqBanner(d)}
@@ -75,6 +83,7 @@ function render() {
       ${d.status === "perdida" ? `${V.pausa(c) && V.pausa(c).kind === "perdido" ? ` Todos os orçamentos do prospect foram perdidos: ele está em <a href="leads.html?aba=perdidos">Leads → Perdidos</a>.` : ""} Perda: <b>${esc(d.motivo || "—")}</b>${d.motivoTxt ? ` · ${esc(d.motivoTxt)}` : ""}${d.retomar ? ` · tentar de novo em <b>${fmtDate(d.retomar)}</b>` : ""}` : ""}</div>
   </div>
   ${c.cli ? `<div class="warn" style="margin:0 0 16px"><b>${esc(c.nome)} já é cliente (${esc(c.cli)}).</b> Não é o primeiro contato: ${projsCli.length} projeto(s) feitos ou em curso. <a href="cliente.html?id=${c.id}&tab=locais">Ver histórico</a></div>` : ""}
+  ${quadro}
   <div class="card" id="o-info">
     <div class="kv">
       ${f("Prospect / cliente", `${V.L.cliente(c)} <span class="code">${esc(V.code(c))}</span> ${V.clientTag(c)}`)}
@@ -83,14 +92,14 @@ function render() {
       ${f("Forma de pagamento", d.parcelas && d.parcelas.length ? esc(V.resumoForma(d)) : "")}
       ${f("Orçamento (arquivo)", d.link ? V.driveLink(d) : `<span class="muted">sem link${d.status === "aberta" ? " · use <b>+ Link do Drive</b>" : ""}</span>`)}
       ${f("Local", o ? `${V.L.local(o)} ${V.obraTag(o)}<div class="small">${esc(o.end)} · ${esc(o.cidade)}</div>` : `<span class="muted">a definir</span>`)}
-      ${f("Prioridade", d.prio)}${f("Temperatura", d.temp)}${f("Responsável", esc(d.resp))}${f("Origem", esc(d.origem))}
-      ${f("Próximo contato", d.prox ? `<span style="${late ? "color:var(--danger);font-weight:700" : ""}">${fmtDate(d.prox)} · ${rel(d.prox)}</span>` : "")}
+      ${f("Prioridade", d.prio)}${f("Responsável", esc(d.resp))}${f("Origem", esc(d.origem))}
       ${f("Enviado ao cliente em", d.orcEnviado ? fmtDate(d.orcEnviado) : "")}${f("Criado em", fmtDate(d.criado))}${d.fechado ? f("Fechado em", fmtDate(d.fechado)) : ""}
     </div>
   </div>
   <div class="tabs">${[["contatos", `Contatos (${contatos.length})`], ["check", d.checklist.length ? `Checklist (${d.checklist.filter(i => i.ok).length}/${d.checklist.length})` : "Checklist"], ["pag", "Pagamento"], ["hist", "Evolução"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
   ${tab === "contatos" ? `<div class="card"><div class="tl">${contatos.map(i => `<div class="it"><div class="when">${fmtDate(i.at)} · ${rel(i.at)}</div><b>${esc(i.kind)}</b> · ${esc(i.by)}<div>${esc(i.text)}</div></div>`).join("") || `<p class="empty">Nenhum contato registrado.</p>`}</div></div>`
     : tab === "check" ? checklistHtml() : tab === "pag" ? V.pgtoHtml(d) : V.histHtml([d.id])}`;
+  page.querySelector("#est").onclick = () => V.estrategiaForm(d, render);
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
   V.bindPgto(page, d, render);
   page.querySelectorAll("[data-ck]").forEach(cb => cb.onchange = () => {
@@ -107,11 +116,12 @@ function render() {
 }
 render();
 V.live(render, true);
-V.tutorial("orcamento-v6", [
+V.tutorial("orcamento-v7", [
   { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato e, quando é ganho, <b>gera um projeto</b> no pós-venda. O arquivo do orçamento (planilha, PDF) fica no <b>Drive</b>; aqui ficam o valor e o link." },
   { sel: "#o-etapas", title: "Etapa e status", text: "Em que etapa a venda está. Ganho: mostra o projeto gerado. Congelado: o prospect aparece em <b>Leads → Congelados</b>. Perdido: se todos os orçamentos dele forem perdidos, aparece em <b>Leads → Perdidos</b>." },
-  { sel: "#o-info", title: "Informações", text: "Prospect ou cliente (com a marca <b>JÁ É CLIENTE</b>), valor, <b>link do orçamento no Drive</b>, o <b>local</b> do serviço (empreendimento ou obra), prioridade, temperatura e próximo contato." },
-  { sel: "#acts", title: "Ações", text: "<b>Dia a dia:</b> <b>Registrar contato</b>; <b>+ Link do Drive</b> (depois vira <b>Atualizar orçamento</b>) guarda o link, o valor e a data de envio; <b>Drive ↗</b> abre o arquivo. <b>Desfecho:</b> <b>Ganhar</b> pede o valor fechado e o local e gera o projeto; <b>Perder</b> pede o motivo. Em <b>Mais ▾</b>: editar dados, <b>Congelar</b> (pede a data para retomar) e <b>Arquivar</b>. Se o orçamento estiver perdido ou congelado, aparece <b>Reabrir</b>." },
+  { sel: "#o-acao", title: "Próxima ação e estratégia", text: "O que fazer em seguida, até quando (com o atraso escrito), a <b>temperatura</b> (interesse do cliente) e a <b>estratégia de fechamento</b>. <b>Editar estratégia</b> muda a temperatura e a estratégia sem abrir o formulário completo. Orçamento antigo sem ação aparece como <b>sem próxima ação</b> até ser completado." },
+  { sel: "#o-info", title: "Informações", text: "Prospect ou cliente (com a marca <b>JÁ É CLIENTE</b>), valor, <b>link do orçamento no Drive</b>, o <b>local</b> do serviço (empreendimento ou obra) e prioridade." },
+  { sel: "#acts", title: "Ações", text: "<b>Dia a dia:</b> <b>Registrar contato</b> (pede a nova ação e o prazo); <b>+ Link do Drive</b> (depois vira <b>Atualizar orçamento</b>) guarda o link, o valor e a data de envio; <b>Drive ↗</b> abre o arquivo. <b>Desfecho:</b> <b>Ganhar</b> pede o valor fechado e o local e gera o projeto; <b>Perder</b> pede o motivo. Em <b>Mais ▾</b>: editar dados, <b>Congelar</b> (pede a data para retomar) e <b>Arquivar</b>. Se o orçamento estiver perdido ou congelado, aparece <b>Reabrir</b>, que pede responsável, temperatura, ação e prazo." },
   { sel: ".tabs", title: "Contatos, checklist e evolução", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores. A aba <b>Checklist</b> mostra o que falta reunir para este tipo de orçamento (ex.: conta de luz, fotos): marque cada item e anote o que mais precisar. Perdido, congelado ou arquivado, ela fica só para consulta." },
   { sel: '[data-tab="pag"]', before: () => { if (tab !== "pag") { tab = "pag"; render(); } }, title: "Pagamento", text: "A <b>forma de pagamento</b> é uma lista de parcelas (Pix numa, boleto noutra, em vezes). Dá para combinar com o orçamento em andamento ou ganho. Depois que o orçamento é <b>ganho</b>, use <b>Registrar pagamento</b> em cada parcela (aceita pagamento parcial). Pagamento errado não se apaga: use <b>Estornar</b>." },
 ]);
