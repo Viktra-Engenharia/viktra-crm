@@ -280,6 +280,9 @@ a.dcard{display:block;color:inherit;text-decoration:none}
   .tabs{overflow-x:auto}
   .tabs button{flex:none;white-space:nowrap}
   .card:has(> table):not(:has(details)){overflow-x:auto}
+  /* tabela com menu "Mais": rola dentro do cartão e o menu abre na própria linha, sem ser cortado */
+  .card:has(> table.mais){overflow-x:auto}
+  table.mais .more .menu{position:static;margin-top:4px;min-width:0;box-shadow:none}
 }
 
 /* tarefas: número ao lado de Hoje e linhas das listas */
@@ -307,3 +310,4 @@ a.dcard{display:block;color:inherit;text-decoration:none}
 .iv .btn{flex:none;white-space:nowrap}
 .iv-m{margin:6px 0 0;padding-left:1.2em;font-size:.88rem}
 .iv-m li{margin:2px 0}
+.pr-b{margin-top:6px}

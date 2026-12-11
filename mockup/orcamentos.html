@@ -31,7 +31,7 @@ function card(d) {
     <div>${esc(d.titulo)}</div><div class="small muted">${o ? `📍 ${esc(V.lcode(o))} · ${esc(o.end)}` : "📍 local a definir"}</div>
     <div class="small" style="display:flex;justify-content:space-between;gap:6px;margin-top:4px;flex-wrap:wrap"><b>${d.valor ? money(d.valor) : "sem valor"}</b><span>${V.prioTag(d.prio)} ${V.tempTag(d.temp)}</span></div>
     <div class="small">${String(d.acao || "").trim() ? `Ação: ${esc(d.acao)}` : `<span class="tag alta">sem próxima ação</span>`}</div>
-    <div class="small ${late ? "" : "muted"}" style="${late ? "color:var(--danger);font-weight:700" : ""}">Prazo: ${d.prox ? (late ? "atrasado · " : "") + rel(d.prox) : "—"}</div>
+    <div class="small ${late ? "" : "muted"}" style="${late ? "color:var(--danger);font-weight:700" : ""}">Prazo: ${d.prox ? (late ? "atrasado · " : "") + rel(d.prox) : String(d.acao || "").trim() ? `<span class="tag alta">sem prazo</span>` : "—"}</div>
     <div class="small muted">${esc(d.resp)}</div></a>`;
 }
 V.live(render);

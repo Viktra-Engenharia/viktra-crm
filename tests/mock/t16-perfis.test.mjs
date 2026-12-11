@@ -395,7 +395,7 @@ test("02.05.1 entrar.html lista os cinco usuários sem revelar perfis; a tela Eq
     await t.page.waitForSelector(".hint");
     const hint = await t.page.locator(".hint").innerText();
     for (const u of ["joao", "jessica", "andrey", "ricardo", "vitor"]) assert.match(hint, new RegExp(`\\b${u}\\b`));
-    assert.match(hint, /cada um com um perfil diferente/);
+    assert.match(hint, /com perfis diferentes/); assert.doesNotMatch(hint, /cada um com um perfil/);
     assert.doesNotMatch(hint, /Admin|Diretoria|Cobrança|Equipe\)/);
   } finally { await t.fechar(); }
   assert.deepEqual(t.erros, []);

@@ -81,7 +81,8 @@ function render() {
       ${quentes.map(d => { const c = V.client(d.clientId); return `<div class="pr" data-orc="${d.id}" data-href="orcamento.html?id=${d.id}"><div class="pr-h"><span>${V.L.orc(d)} <span class="pr-t">${esc(d.titulo)}</span></span><span class="pr-v">${money(d.valor)}</span></div>
         <div class="small">${esc(c.nome)} ${V.clientTag(c)} ${V.prioTag(d.prio)} ${V.tempTag(d.temp)} · ${esc(d.stage)}${d.orcEnviado ? ` · enviado ${rel(d.orcEnviado)}` : ""}</div>
         <div class="small">${String(d.acao || "").trim() ? `<b>Próxima ação:</b> ${esc(d.acao)} · ${prazoTxt(d)}` : `<span class="muted">Próxima ação ainda não definida</span>${d.prox ? ` · prazo ${prazoTxt(d)}` : ""}`}</div>
-        <div class="small">${String(d.estrategia || "").trim() ? `<b>Estratégia:</b> ${esc(d.estrategia)}` : `<span class="muted">Estratégia ainda não definida</span>`}</div></div>`; }).join("") || `<p class="empty">Nenhuma.</p>`}
+        <div class="small">${String(d.estrategia || "").trim() ? `<b>Estratégia:</b> ${esc(d.estrategia)}` : `<span class="muted">Estratégia ainda não definida</span>`}</div>
+        <div class="pr-b"><button type="button" class="btn ghost sm" data-pedir="${d.id}">Pedir a alguém</button></div></div>`; }).join("") || `<p class="empty">Nenhuma.</p>`}
     </div>
     <div><div class="card" id="w-atencao"><h2>Atenção máxima <span class="tag alta">${al.length}</span></h2>
       ${al.slice(0, 7).map(a => `<div class="row"><div class="t">${V.sevTag(a.sev)} <a href="${a.href}">${esc(a.c.nome)}</a><div class="small muted">${esc(a.reason)}${a.count > 1 ? ` · +${a.count - 1} alerta(s)` : ""} · ${esc(a.c.resp)}</div></div></div>`).join("") || `<p class="empty">Nenhum alerta comercial.</p>`}
@@ -108,7 +109,7 @@ function render() {
       ${semNotas.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=reunioes">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)} de ${fmtDate(m.at)}</div></div><button class="btn sm" data-m="${m.id}">Anotar</button></div>`).join("") || `<p class="empty">Todas têm anotações.</p>`}
     </div>
   </div>`;
-  page.querySelectorAll(".pr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
+  page.querySelectorAll(".pr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a,button")) location.href = tr.dataset.href; });
   page.querySelectorAll("[data-pedir]").forEach(b => b.onclick = () => V.tarefaForm({ ref: { tipo: "orcamento", id: b.dataset.pedir } }, render));
   const tg = document.getElementById("iv-todos"); if (tg) tg.onclick = () => { ivTodos = !ivTodos; render(); };
   /* filtros ligados: aviso curto com Limpar */

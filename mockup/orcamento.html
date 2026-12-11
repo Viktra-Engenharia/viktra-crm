@@ -69,7 +69,7 @@ function render() {
   const quadro = `<div class="card" id="o-acao" style="margin-bottom:16px"><h2><span>Próxima ação e estratégia</span><button class="btn ghost sm" id="est">Editar estratégia</button></h2>
     <div class="kv">
       ${d.status === "aberta" && !d.arq ? f("Próxima ação", V.incompleto(d) && !String(d.acao || "").trim() ? `<span class="tag alta">sem próxima ação</span> <span class="small muted">complete ao editar o orçamento</span>` : esc(d.acao))
-        + f("Prazo da próxima ação", d.prox ? `<span style="${atraso > 0 ? "color:var(--danger);font-weight:700" : ""}">${fmtDate(d.prox)}${atraso > 0 ? ` · atrasado há ${atraso} ${atraso === 1 ? "dia" : "dias"}` : ` · ${rel(d.prox)}`}</span>` : "") : ""}
+        + f("Prazo da próxima ação", d.prox ? `<span style="${atraso > 0 ? "color:var(--danger);font-weight:700" : ""}">${fmtDate(d.prox)}${atraso > 0 ? ` · atrasado há ${atraso} ${atraso === 1 ? "dia" : "dias"}` : ` · ${rel(d.prox)}`}</span>` : V.incompleto(d) && String(d.acao || "").trim() ? `<span class="tag alta">sem prazo</span> <span class="small muted">complete ao editar o orçamento</span>` : "") : ""}
       ${f("Temperatura", esc(d.temp))}
     </div>
     <div class="kv" style="grid-template-columns:1fr;margin-top:12px"><div><div class="k">Estratégia de fechamento</div><div class="v" style="white-space:pre-wrap;overflow-wrap:anywhere">${d.estrategia ? esc(d.estrategia) : `<span class="muted">Ainda não definida</span>`}</div></div></div></div>`;
@@ -94,7 +94,7 @@ function render() {
       ${f("Forma de pagamento", d.parcelas && d.parcelas.length ? esc(V.resumoForma(d)) : "")}
       ${f("Orçamento (arquivo)", d.link ? V.driveLink(d) : `<span class="muted">sem link${d.status === "aberta" ? " · use <b>+ Link do Drive</b>" : ""}</span>`)}
       ${f("Local", o ? `${V.L.local(o)} ${V.obraTag(o)}<div class="small">${esc(o.end)} · ${esc(o.cidade)}</div>` : `<span class="muted">a definir</span>`)}
-      ${f("Prioridade", d.prio)}${f("Responsável", esc(d.resp))}${f("Origem", esc(d.origem))}
+      ${f("Prioridade", esc(d.prio))}${f("Responsável", esc(d.resp))}${f("Origem", esc(d.origem))}
       ${f("Enviado ao cliente em", d.orcEnviado ? fmtDate(d.orcEnviado) : "")}${f("Criado em", fmtDate(d.criado))}${d.fechado ? f("Fechado em", fmtDate(d.fechado)) : ""}
     </div>
   </div>

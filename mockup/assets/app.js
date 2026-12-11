@@ -80,6 +80,15 @@
   function fold(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
   function qs(name) { return new URLSearchParams(location.search).get(name); }
   function opts(list, sel, blank) { return (blank != null ? `<option value="">${esc(blank)}</option>` : "") + list.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}" ${String(v) === String(sel == null ? "" : sel) ? "selected" : ""}>${esc(l)}</option>`; }).join(""); }
+  /* select de pessoa: só as ativas; se a atual está desativada, ela aparece escolhida como "Nome (desativada)".
+     extra = opções fixas antes das pessoas (ex.: [["empresa", "Empresa"]]) */
+  function optsPessoa(atual, blank, extra) {
+    const fixas = extra || [], lista = fixas.concat(TEAM.map(n => [n, n]));
+    if (atual && !TEAM.includes(atual) && !fixas.some(x => x[0] === atual)) lista.push([atual, atual + " (desativada)"]);
+    return opts(lista, atual, blank);
+  }
+  const MSG_PESSOA = "O responsável precisa ser uma pessoa ativa da equipe. Escolha outra pessoa em Responsável.";
+  const MSG_OUTRA_ABA = "Este registro foi alterado em outra aba. Abra de novo.";
 
   /* ---------- dados de exemplo (todos inventados) ---------- */
   function seed() {
@@ -445,6 +454,10 @@
     d = d || {};
     const nome = String(d.nome == null ? (t ? t.nome : "") : d.nome).trim(), user = t ? t.usuario : String(d.usuario || "").trim().toLowerCase();
     if (!nome) return { ok: false, erro: "Informe o nome." };
+    if (novo || nome !== t.nome) {
+      if (/[<>"&]/.test(nome)) return { ok: false, erro: "O nome não pode ter os sinais < > \" ou &. Use só letras, números e espaços." };
+      if (nome.length > 60) return { ok: false, erro: `O nome pode ter no máximo 60 caracteres (agora tem ${nome.length}). Escreva um nome mais curto.` };
+    }
     if (fold(nome) === "empresa") return { ok: false, erro: "Esse nome é reservado para as metas da empresa. Escolha outro." };
     if (DB.team.some(x => x !== t && fold(x.nome) === fold(nome))) return { ok: false, erro: "Já existe alguém com esse nome." };
     if (novo) {
@@ -541,6 +554,11 @@
     novo.clients = manter(antigo.clients, novo.clients, "id");
     novo.deals = manter(antigo.deals, novo.deals, "id");
     novo.locais = manter(antigo.locais, novo.locais, "id", ["projetos", "code"]);
+    novo.leads = manter(antigo.leads, novo.leads, "id");
+    novo.tasks = manter(antigo.tasks, novo.tasks, "id");
+    novo.meetings = manter(antigo.meetings, novo.meetings, "id");
+    novo.metas = manter(antigo.metas, novo.metas, "id");
+    novo.team = manter(antigo.team, novo.team, "usuario");
   }
   window.addEventListener("storage", e => {
     if (e.key === SESS && !member() && pageName() !== "entrar.html") { location.href = "entrar.html"; return; }
@@ -603,9 +621,9 @@
   function statusTag(s) { return `<span class="tag ${{ aberta: "navy", ganha: "ok", perdida: "alta", congelada: "cold" }[s]}">${{ aberta: "em andamento", ganha: "ganho", perdida: "perdido", congelada: "congelado" }[s]}</span>`; }
   /* projeto sem contrato assinado (e ainda não concluído): não pode agendar */
   function semContrato(p) { return !p.contrato && p.sit !== "Concluída"; }
-  function sitTag(s) { return `<span class="tag ${{ "Aguardando agendamento": "media", "Agendada": "navy", "Em andamento": "navy", "Concluída": "ok" }[s]}">${s}</span>`; }
-  function tempTag(t) { return `<span class="tag ${t === "Quente" ? "media" : "cold"}" title="Temperatura: interesse do cliente">${t}</span>`; }
-  function prioTag(p) { return p ? `<span class="tag ${{ Alta: "alta", "Média": "navy", Baixa: "cold" }[p]}" title="Prioridade: quanto importa para a Viktra">Prior. ${p.toLowerCase()}</span>` : ""; }
+  function sitTag(s) { return `<span class="tag ${{ "Aguardando agendamento": "media", "Agendada": "navy", "Em andamento": "navy", "Concluída": "ok" }[s]}">${esc(s)}</span>`; }
+  function tempTag(t) { return `<span class="tag ${t === "Quente" ? "media" : "cold"}" title="Temperatura: interesse do cliente">${esc(t)}</span>`; }
+  function prioTag(p) { return p ? `<span class="tag ${{ Alta: "alta", "Média": "navy", Baixa: "cold" }[p]}" title="Prioridade: quanto importa para a Viktra">Prior. ${esc(p.toLowerCase())}</span>` : ""; }
   /* marca para o vendedor não achar que é o primeiro contato */
   function clientTag(c) { return c && c.cli ? `<span class="tag ok" title="Já fechou com a Viktra (${esc(c.cli)}): não é o primeiro contato">Já é cliente</span>` : ""; }
   function obraTag(o) { return o && o.obr ? `<span class="tag ok" title="Este local já teve serviço fechado (${esc(o.obr)})">Já é obra</span>` : ""; }
@@ -644,7 +662,27 @@
       obj.arq = { em: off(0), por: who, mot }; track(ref, campo, "não", mot ? `sim · ${mot}` : "sim"); save(); toast(`${nome} arquivado.`); after && after();
     }, "Arquivar");
   }
-  function desarquivar(obj, ref, after, campo = "Arquivado") { if (!needActor()) return; track(ref, campo, "sim", "não"); obj.arq = null; save(); toast("Desarquivado."); after && after(); }
+  /* registro com responsável que ainda está em aberto: orçamento em andamento, lead, cliente, projeto não concluído, tarefa não concluída */
+  function emAbertoComResp(o) {
+    if (!o || !o.resp) return false;
+    if ("sit" in o) return o.sit !== "Concluída";
+    if ("status" in o) return o.status === "aberta" || o.status === "a_fazer" || o.status === "andamento";
+    return true;
+  }
+  function desarquivar(obj, ref, after, campo = "Arquivado") {
+    if (!needActor()) return;
+    const volta = () => { track(ref, campo, "sim", "não"); obj.arq = null; save(); toast("Desarquivado."); after && after(); };
+    if (!emAbertoComResp(obj) || TEAM.includes(obj.resp)) return volta();
+    /* a pessoa responsável foi desativada enquanto o registro estava arquivado: sem pessoa ativa, não volta */
+    modal("Quem assume?", `<p><b>${esc(obj.resp)}</b> está desativada. Para voltar a trabalhar neste registro, escolha quem fica como responsável.</p>
+      <label>Responsável</label><select name="resp">${opts(TEAM, "", "— escolha —")}</select>`, f => {
+      if (!needActor()) return false;
+      if (!TEAM.includes(f.resp.value)) { f.resp.focus(); toast("Escolha uma pessoa ativa para assumir."); return false; }
+      track(ref, "Responsável", obj.resp, f.resp.value); obj.resp = f.resp.value;
+      if ("vistaResp" in obj) obj.vistaResp = false; /* tarefa: a pessoa que assumiu ainda não viu */
+      volta(); if (V.atualizarAvisos) V.atualizarAvisos();
+    }, "Desarquivar");
+  }
   function arqBanner(obj) { return obj.arq ? `<div class="warn" style="margin:0 0 12px">Arquivado em ${fmtDate(obj.arq.em)} por ${esc(obj.arq.por)}${obj.arq.mot ? ` · ${esc(obj.arq.mot)}` : ""}. Não aparece nas listas nem nos painéis.</div>` : ""; }
 
   /* ---------- pagamentos ----------
@@ -877,10 +915,11 @@
       <div class="grid g2"><div><label>Pessoa</label><select name="pessoa">${opts(["PF", "PJ"], c.pessoa)}</select></div><div><label>CPF / CNPJ</label><input name="doc" value="${esc(c.doc)}"></div></div>
       <div class="grid g2"><div><label>Telefone</label><input name="tel" value="${esc(c.tel)}" placeholder="(16) 9…"></div><div><label>E-mail</label><input name="email" type="email" value="${esc(c.email)}"></div></div>
       <div class="grid g2"><div><label>Cidade</label><input name="cidade" value="${esc(c.cidade)}"></div><div><label>Endereço para contato</label><input name="end" value="${esc(c.end)}"></div></div>
-      <div class="grid g2"><div><label>Origem</label><select name="origem">${opts(ORIGENS, c.origem)}</select></div><div><label>Responsável</label><select name="resp">${opts(TEAM, c.resp)}</select></div></div>
+      <div class="grid g2"><div><label>Origem</label><select name="origem">${opts(ORIGENS, c.origem)}</select></div><div><label>Responsável</label><select name="resp">${optsPessoa(c.resp)}</select></div></div>
       <label>Observações</label><textarea name="nota" style="min-height:70px">${esc(c.nota)}</textarea>
       <div id="dup"></div>`, f => {
       const who = needActor(); if (!who) return false;
+      if (!c.arq && !TEAM.includes(f.resp.value)) { f.resp.focus(); toast(MSG_PESSOA); return false; } /* arquivado mantém a pessoa de antes */
       const data = {}; Object.keys(CLIENT_LABELS).forEach(k => { data[k] = f[k].value.trim(); });
       if (isNew) {
         const nc = criarProspect(data); save(); toast(`${nc.nome} cadastrado como ${nc.psp}.`); after && after(nc);
@@ -910,11 +949,13 @@
       <label>Nome</label><input name="nome" required value="${esc(l.nome)}">
       <div class="grid g2"><div><label>Pessoa</label><select name="pessoa">${opts(["PF", "PJ"], l.pessoa)}</select></div><div><label>Telefone</label><input name="tel" value="${esc(l.tel)}" placeholder="(16) 9…"></div></div>
       <div class="grid g2"><div><label>E-mail</label><input name="email" type="email" value="${esc(l.email)}"></div><div><label>Cidade</label><input name="cidade" value="${esc(l.cidade)}"></div></div>
-      <div class="grid g3"><div><label>Origem</label><select name="origem">${opts(ORIGENS, l.origem)}</select></div><div><label>Interesse</label><select name="interesse">${opts(Object.keys(SETORES), l.interesse, "Ainda não sabe")}</select></div><div><label>Responsável</label><select name="resp">${opts(TEAM, l.resp)}</select></div></div>
+      <div class="grid g3"><div><label>Origem</label><select name="origem">${opts(ORIGENS, l.origem)}</select></div><div><label>Interesse</label><select name="interesse">${opts(Object.keys(SETORES), l.interesse, "Ainda não sabe")}</select></div><div><label>Responsável</label><select name="resp">${optsPessoa(l.resp)}</select></div></div>
       <label>Próximo contato</label><input type="date" name="prox" value="${l.prox || ""}">
       <label>Observações</label><textarea name="nota" style="min-height:70px">${esc(l.nota)}</textarea>
       <div id="dup"></div>`, f => {
       const who = needActor(); if (!who) return false;
+      if (!isNew && !DB.leads.includes(l)) { toast(MSG_OUTRA_ABA); return; } /* outra aba já converteu este lead */
+      if (!l.arq && !TEAM.includes(f.resp.value)) { f.resp.focus(); toast(MSG_PESSOA); return false; }
       const data = {}; Object.keys(LEAD_LABELS).forEach(k => { data[k] = f[k].value.trim(); }); data.prox = data.prox || null;
       if (isNew) {
         const nl = Object.assign({ id: "LEAD-" + String(++DB.seq.lead).padStart(3, "0"), criado: off(0), contatos: [], arq: null }, data);
@@ -931,6 +972,7 @@
       <label>Próximo contato</label><input type="date" name="prox" value="${off(3)}">
       <p class="note">Se o contato mostrou que existe um serviço para orçar, use <b>Virar prospect</b>.</p>`, f => {
       const who = needActor(); if (!who) return false;
+      if (!DB.leads.includes(l)) { toast(MSG_OUTRA_ABA); return; } /* outra aba já converteu este lead */
       l.contatos.push({ at: off(0), kind: f.kind.value, text: f.text.value.trim(), by: who });
       if ((l.prox || "") !== f.prox.value) { track(l.id, "Próximo contato", fmtVal("prox", l.prox), fmtVal("prox", f.prox.value)); l.prox = f.prox.value || null; }
       save(); toast("Contato registrado."); after && after();
@@ -943,6 +985,9 @@
       <label class="inline"><input type="checkbox" name="orc" ${comOrc ? "checked" : ""}> Abrir o primeiro orçamento agora</label>
       <p class="note">Orçamento só existe para prospect. Por isso, criar um orçamento a partir de um lead faz a conversão.</p>`, f => {
       const who = needActor(); if (!who) return false;
+      /* antes de criar qualquer coisa: o lead ainda precisa estar na lista (outra aba pode ter convertido) */
+      const pos = DB.leads.indexOf(l);
+      if (pos === -1 || DB.clients.some(x => x.lead === l.id)) { toast(MSG_OUTRA_ABA); return; }
       const nc = { id: Math.max(...DB.clients.map(x => x.id)) + 1, nome: l.nome, pessoa: l.pessoa, tel: l.tel, email: l.email, doc: "", end: "", cidade: l.cidade, psp: "PSP-" + (++DB.seq.psp), cli: null,
         resp: l.resp, origem: l.origem, desde: off(0), nota: l.nota, lead: l.id, leadDesde: l.criado, arq: null };
       DB.clients.push(nc);
@@ -952,7 +997,7 @@
       });
       l.contatos.forEach(x => DB.interactions.push({ id: ++DB.seq.it, clientId: nc.id, dealId: null, at: x.at, kind: x.kind, text: x.text, by: x.by }));
       track(l.id, "Virou prospect", "—", nc.psp); track(nc.psp, "Cadastro", "—", `criado a partir do ${l.id}`);
-      DB.leads.splice(DB.leads.indexOf(l), 1); save();
+      DB.leads.splice(pos, 1); save();
       toast(`${l.id} virou o prospect ${nc.psp} e saiu da lista de Leads.`);
       const orc = f.orc.checked;
       after && after(nc, orc);
@@ -1032,7 +1077,7 @@
       ${exige ? `<label>Próxima ação</label><input name="acao" value="${esc(d.acao || "")}" placeholder="Ex.: ligar para saber se aprovou o orçamento">` : ""}
       <div class="grid g2"><div><label>Valor (R$)</label><input name="valor" type="number" min="0" step="0.01" value="${d.valor || ""}" placeholder="estimado, até enviar o orçamento"></div>${exige ? `<div><label>Prazo da próxima ação</label><input type="date" name="prox" value="${d.prox || ""}"></div>` : ""}</div>
       <label>Link do orçamento no Drive <span class="muted small">(opcional)</span></label><input name="link" type="url" value="${esc(d.link || "")}" placeholder="https://drive.google.com/…">
-      <div class="grid g2"><div><label>Responsável</label><select name="resp">${opts(TEAM, d.resp)}</select></div>${pick ? "" : localHtml}</div>
+      <div class="grid g2"><div><label>Responsável</label><select name="resp">${optsPessoa(d.resp)}</select></div>${pick ? "" : localHtml}</div>
       ${pick ? "" : novoLocalHtml(c)}`, f => {
       const who = needActor(); if (!who) return false;
       /* 1. validar tudo, sem criar nada (assim nenhum contador de código é gasto à toa) */
@@ -1045,7 +1090,7 @@
       }
       if (f.local.value === "__novo" && !f.l_end.value.trim()) { f.l_end.focus(); toast("Informe o endereço do novo local."); return false; }
       const link = f.link.value.trim(); if (!linkOk(link)) { toast("O link precisa começar com https://"); f.link.focus(); return false; }
-      const v = validarAtivo({ resp: f.resp.value, temp: f.temp.value, acao: exige ? f.acao.value : "", prox: exige ? f.prox.value : "" }, { campos: exige ? null : ["resp", "temp"] });
+      const v = validarAtivo({ resp: f.resp.value, temp: f.temp.value, acao: exige ? f.acao.value : "", prox: exige ? f.prox.value : "" }, { campos: exige ? null : ["temp"] }); /* fechado ou arquivado: mantém a pessoa de antes */
       if (!v.ok) { f[v.campo].focus(); toast(v.erro); return false; }
       /* 2. criar: prospect, local, orçamento */
       if (novoPsp) pc = criarProspect({ nome: f.p_nome.value.trim(), pessoa: f.p_pessoa.value, doc: "", tel: f.p_tel.value.trim(), email: "", cidade: f.p_cidade.value.trim(), end: "", origem: f.p_origem.value, resp: f.resp.value, nota: "" });
@@ -1124,8 +1169,9 @@
       <label>Local do serviço</label><select name="local">${localOpts(c, d.local || "", "— escolha —")}</select>
       ${novoLocalHtml(c)}
       <p class="small muted" id="vira"></p>
-      <label>Responsável técnico do projeto</label><select name="resp">${opts(TEAM, d.resp)}</select>`, f => {
+      <label>Responsável técnico do projeto</label><select name="resp">${optsPessoa(d.resp)}</select>`, f => {
       const who = needActor(); if (!who) return false;
+      if (!TEAM.includes(f.resp.value)) { f.resp.focus(); toast(MSG_PESSOA); return false; }
       if (!f.local.value) { f.local.focus(); toast("Escolha o local do serviço."); return false; }
       const lid = lerLocal(f, c); if (lid === undefined) return false;
       const o = local(lid); const msgs = [];
@@ -1139,7 +1185,8 @@
       track(d.id, "Status", "em andamento", "ganho");
       if (d.local !== o.id) { track(d.id, "Local", d.local || "—", o.id); d.local = o.id; }
       if (d.valor !== valor) { track(d.id, "Valor", money(d.valor), money(valor)); d.valor = valor; }
-      d.status = "ganha"; d.fechado = off(0); d.prox = null; d.acao = null; d.projeto = pc;
+      applyEdits(d, { acao: null, prox: null }, DEAL_LABELS, d.id); /* sai do andamento: o histórico guarda a ação e o prazo que havia */
+      d.status = "ganha"; d.fechado = off(0); d.projeto = pc;
       save();
       toast(`Ganho! O ${d.id} gerou o projeto ${pc}.${msgs.length ? " " + msgs.join("; ") + "." : ""}`);
       after && after(pc);
@@ -1157,14 +1204,14 @@
       <p class="note">Se <b>todos</b> os orçamentos deste prospect forem perdidos, ele aparece em <b>Leads → Perdidos</b>. Com data, aparece no painel quando chegar a hora.</p>`, f => {
       if (!needActor()) return false;
       if (!f.mot.value) { f.mot.focus(); toast("Escolha a classificação da perda."); return false; }
-      track(d.id, "Status", "em andamento", `perdido · ${f.mot.value}`); d.status = "perdida"; d.motivo = f.mot.value; d.motivoTxt = f.txt.value.trim(); d.retomar = f.ret.value || null; d.fechado = off(0); d.prox = null; d.acao = null; save(); const pp = pausa(client(d.clientId)); toast(`${d.id} perdido.${pp && pp.kind === "perdido" ? " Todos os orçamentos do prospect foram perdidos: ele foi para Leads → Perdidos." : ""}`); after && after();
+      track(d.id, "Status", "em andamento", `perdido · ${f.mot.value}`); applyEdits(d, { acao: null, prox: null }, DEAL_LABELS, d.id); d.status = "perdida"; d.motivo = f.mot.value; d.motivoTxt = f.txt.value.trim(); d.retomar = f.ret.value || null; d.fechado = off(0); save(); const pp = pausa(client(d.clientId)); toast(`${d.id} perdido.${pp && pp.kind === "perdido" ? " Todos os orçamentos do prospect foram perdidos: ele foi para Leads → Perdidos." : ""}`); after && after();
     }, "Confirmar perda");
   }
   function freezeDeal(d, after) {
     modal(`Congelar ${d.id}`, `<div class="grid g2"><div><label>Retomar em</label><input type="date" name="ret" required value="${off(30)}"></div><div><label>Motivo</label><input name="mot" placeholder="Ex.: retomar em janeiro"></div></div>
       <p class="note">O prospect passa a aparecer em <b>Leads → Congelados</b> e volta ao painel na data marcada.</p>`, f => {
       if (!needActor()) return false;
-      track(d.id, "Status", "em andamento", "congelado"); d.status = "congelada"; d.retomar = f.ret.value; d.motivo = f.mot.value; d.motivoTxt = ""; d.prox = null; d.acao = null; save(); toast(`${d.id} congelado até ${fmtDate(d.retomar)}. O prospect foi para Leads → Congelados.`); after && after();
+      track(d.id, "Status", "em andamento", "congelado"); applyEdits(d, { acao: null, prox: null }, DEAL_LABELS, d.id); d.status = "congelada"; d.retomar = f.ret.value; d.motivo = f.mot.value; d.motivoTxt = ""; save(); toast(`${d.id} congelado até ${fmtDate(d.retomar)}. O prospect foi para Leads → Congelados.`); after && after();
     }, "Congelar");
   }
   /* reabrir: o orçamento volta a andamento, então precisa de responsável, temperatura, próxima ação e prazo */
@@ -1195,7 +1242,7 @@
       <div class="grid g3"><div><label>Data e hora</label><input type="datetime-local" name="at" required value="${m.at}"></div>
       <div><label>Tipo</label><select name="kind">${opts(MEETING_KINDS, m.kind)}</select></div>
       <div><label>Área</label><select name="area">${opts([["comercial", "Comercial"], ["posvenda", "Pós-venda"]], m.area || AREA)}</select></div></div>
-      <label>Participantes da Viktra</label><div>${TEAM.map(t => `<label class="inline"><input type="checkbox" name="team" value="${t}" ${m.team.includes(t) ? "checked" : ""}>${t}</label>`).join("")}</div>
+      <label>Participantes da Viktra</label><div>${TEAM.map(t => `<label class="inline"><input type="checkbox" name="team" value="${esc(t)}" ${m.team.includes(t) ? "checked" : ""}>${esc(t)}</label>`).join("")}</div>
       <label>Participantes do cliente</label><input name="cliPart" value="${esc(m.cliPart)}" placeholder="Nomes de quem estava do lado do cliente">
       <label>Anotações</label><textarea name="notes" style="min-height:180px" placeholder="O que foi decidido, dúvidas do cliente, próximos passos…">${esc(m.notes)}</textarea>
       <label>Itens de ação</label><div id="acts-ja">${jaRows()}</div><div id="acts">${actRows()}</div>
@@ -1288,7 +1335,7 @@
     FORMAS, TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, ETAPAS, CONTRATO, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
     load, save, get db() { return DB; }, actor, member, perfil, ehDiretoria, podeCobrar, salvarConta, redefinirSenha, mudarAcesso, emAberto, resumoAberto, transferir, senhaProvisoria, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
-    layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, criarLocal,
+    layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, optsPessoa, criarLocal,
     clientForm, dealForm, validarAtivo, incompleto, estrategiaForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, histRefTarefa,
     cents, money2, dividir, addMeses, pagoParcela, pgto, pgtoTag, resumoForma, salvarParcelas, registrarBaixa, estornarBaixa, recebimentos, aReceber,
     off, now, iso, parse, today, addDays, daysFromToday, periodRange, inRange, startOfWeek, fmtDate, fmtDateTime, rel, money, esc, digits, fold, qs,

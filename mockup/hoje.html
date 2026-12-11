@@ -11,7 +11,7 @@ const page = V.layout("hoje.html", "Hoje", "Leads, contatos de venda e as tarefa
 const mine = V.bindScope(render);
 document.getElementById("nt").onclick = () => V.tarefaForm({}, render);
 const novas = new Set(); /* tarefas novas vistas nesta visita: ficam marcadas "nova" até sair da tela */
-const dueTag = s => { if (!s) return `<span class="tag alta">sem próxima ação</span>`; const n = daysFromToday(s); return n < 0 ? `<span class="tag alta">Atrasado há ${-n} ${n === -1 ? "dia" : "dias"}</span>` : n === 0 ? `<span class="tag media">Hoje</span>` : `<span class="tag cold">${rel(s)}</span>`; };
+const dueTag = d => { const s = d.prox; if (!s) return `<span class="tag alta">${String(d.acao || "").trim() ? "sem prazo" : "sem próxima ação"}</span>`; const n = daysFromToday(s); return n < 0 ? `<span class="tag alta">Atrasado há ${-n} ${n === -1 ? "dia" : "dias"}</span>` : n === 0 ? `<span class="tag media">Hoje</span>` : `<span class="tag cold">${rel(s)}</span>`; };
 V.live(render);
 function render() {
   const db = V.db;
@@ -29,9 +29,9 @@ function render() {
         <span style="white-space:normal;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end"><button class="btn ghost sm" data-lc="${l.id}">Registrar contato</button> <button class="btn sm" data-lv="${l.id}">Virar prospect</button></span></div>`).join("") || `<p class="empty">Nenhum lead esperando contato.</p>`}
     </div>
     <div class="card" id="h-contatos" style="margin-top:16px"><h2>Contatos de orçamentos <span class="tag navy">${contatos.length}</span></h2>
-      ${contatos.map(d => { const c = V.client(d.clientId); return `<div class="row"><div class="t">${dueTag(d.prox)} <a href="orcamento.html?id=${d.id}">${esc(c.nome)}</a> <span class="code">${d.id}</span> ${V.clientTag(c)}
+      ${contatos.map(d => { const c = V.client(d.clientId); return `<div class="row"><div class="t">${dueTag(d)} <a href="orcamento.html?id=${d.id}">${esc(c.nome)}</a> <span class="code">${d.id}</span> ${V.clientTag(c)}
         <div class="small">${String(d.acao || "").trim() ? `<span class="muted">Ação:</span> ${esc(d.acao)}` : `<span class="tag alta">sem próxima ação</span>`} · ${esc(d.resp)}</div>
-        <div class="small muted">${esc(d.titulo)} · ${esc(d.stage)} · ${d.temp} · prior. ${esc((d.prio || "").toLowerCase())}</div><div class="small">📞 ${esc(c.tel)}</div></div>
+        <div class="small muted">${esc(d.titulo)} · ${esc(d.stage)} · ${esc(d.temp)} · prior. ${esc((d.prio || "").toLowerCase())}</div><div class="small">📞 ${esc(c.tel)}</div></div>
         <button class="btn sm" data-d="${d.id}">Registrar contato</button></div>`; }).join("") || `<p class="empty">Nenhum contato pendente. Bom trabalho!</p>`}
     </div>
     </div>

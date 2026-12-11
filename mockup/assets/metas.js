@@ -124,12 +124,10 @@
     for (let i = -1; i <= 3; i++) pers.add(perOf("mes", new Date(t.getFullYear(), t.getMonth() + i, 1)));
     for (let i = 0; i <= 1; i++) { pers.add(perShift(perOf("tri"), i)); pers.add(perShift(perOf("ano"), i)); }
     const perOpts = [...pers].sort((a, b) => perKind(a).localeCompare(perKind(b)) || a.localeCompare(b)).map(p => [p, perLabel(p)[0].toUpperCase() + perLabel(p).slice(1)]);
-    const quemOpts = [["empresa", "Empresa (todos juntos)"]].concat(V.TEAM.map(n => [n, n]));
-    if (m.quem !== "empresa" && !V.TEAM.includes(m.quem)) quemOpts.push([m.quem, m.quem + " (desativado)"]);
     const bg = modal(isNew ? "Nova meta" : "Editar meta", `
       <label>Indicador</label><select name="ind">${GRUPOS.map(g => `<optgroup label="${g}">${opts(Object.entries(IND).filter(([, i]) => i.grupo === g).map(([k, i]) => [k, i.nome]), m.ind)}</optgroup>`).join("")}</select>
       <p class="note" id="como"></p>
-      <div class="grid g2"><div><label>De quem</label><select name="quem">${opts(quemOpts, m.quem)}</select></div>
+      <div class="grid g2"><div><label>De quem</label><select name="quem">${V.optsPessoa(m.quem, null, [["empresa", "Empresa (todos juntos)"]])}</select></div>
       <div><label>Período</label><select name="per">${opts(perOpts, m.per)}</select></div></div>
       <div class="grid g3"><div><label id="alvo-l">Alvo</label><input name="alvo" type="number" min="1" step="1" required value="${esc(m.alvo)}"></div>
       <div id="f-setor"><label>Só do setor (opcional)</label><select name="setor">${opts(Object.keys(V.SETORES), m.setor, "Todos os setores")}</select></div>

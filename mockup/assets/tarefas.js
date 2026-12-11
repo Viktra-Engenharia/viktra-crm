@@ -80,7 +80,7 @@
   });
   V.concluirTarefa = id => operar(id, (t, who) => {
     if (t.status === "concluida") return er("Essa tarefa já está concluída.");
-    t.status = "concluida"; t.feita = { em: now(), por: who }; t.vistaResp = true;
+    t.status = "concluida"; t.feita = { em: now(), por: who }; t.vistaResp = who === t.resp; /* quem faz só fica sem aviso se foi ele quem concluiu */
     t.vistaPediu = t.pediu === t.resp || t.pediu === who; /* quem pediu e concluiu (ou pediu para si mesmo) não precisa do aviso */
     return fim(t, `concluída: ${t.t}`);
   });
@@ -115,12 +115,13 @@
     if (!novas.length) return [];
     novas.forEach(t => { t.vistaResp = true; });
     V.save(); V.atualizarAvisos();
-    return novas.filter(aberta).map(t => t.id);
+    return novas.map(t => t.id); /* abertas ("nova") e concluídas por outra pessoa (aparecem concluídas só nesta visita) */
   };
 
   /* ---------- listas ---------- */
   const ativas = () => db().tasks.filter(V.ativo);
-  V.tarefasPara = nome => ativas().filter(t => t.resp === nome && aberta(t)).sort(porPrazo);
+  /* vistas: ids das concluídas por outra pessoa que o responsável acabou de ver; ficam na lista só nesta visita */
+  V.tarefasPara = (nome, vistas) => ativas().filter(t => t.resp === nome && (aberta(t) || (vistas && vistas.has(t.id) && t.feita && t.feita.por !== nome))).sort((a, b) => aberta(b) - aberta(a) || porPrazo(a, b));
   /* o que pedi para outros: abertas e concluídas que ainda não vi (as concluídas primeiro) */
   V.tarefasPedidas = nome => ativas().filter(t => t.pediu === nome && t.resp !== nome && (aberta(t) || !t.vistaPediu)).sort((a, b) => aberta(a) - aberta(b) || porPrazo(a, b));
   V.tarefasDe = (tipo, id) => ativas().filter(t => t.ref && t.ref.tipo === tipo && String(t.ref.id) === String(id));
@@ -138,7 +139,7 @@
   V.avisosTarefas = nome => {
     const ids = new Set();
     ativas().forEach(t => {
-      if (aberta(t) && t.resp === nome && !t.vistaResp) ids.add(t.id);
+      if (t.resp === nome && !t.vistaResp) ids.add(t.id); /* nova para mim, ou concluída por outra pessoa */
       if (atraso(t) && (t.resp === nome || t.pediu === nome)) ids.add(t.id);
       if (!aberta(t) && t.pediu === nome && !t.vistaPediu) ids.add(t.id);
     });
@@ -177,7 +178,7 @@
     const minha = t.resp === eu; /* em tarefa de outra pessoa, "Concluir" fica no menu, para não ser clicado sem querer */
     const menu = [abre && !minha ? ["concluir", "Concluir"] : null, abre && t.status === "a_fazer" ? ["iniciar", "Iniciar"] : null, abre ? ["passar", "Passar para outra pessoa"] : ["reabrir", "Reabrir"], ["arquivar", "Arquivar"]].filter(Boolean);
     return `<div class="tk${ver ? " tk-ver" : ""}" data-tk="${t.id}">
-      <div class="tk-txt"><div>${V.tarefaSituacao(t)}${o.novas && o.novas.has(t.id) ? ` <span class="tag media">nova</span>` : ""} <b class="tk-t">${esc(t.t)}</b></div>
+      <div class="tk-txt"><div>${V.tarefaSituacao(t)}${abre && o.novas && o.novas.has(t.id) ? ` <span class="tag media">nova</span>` : ""} <b class="tk-t">${esc(t.t)}</b></div>
         <div class="small muted">${reg ? `${reg.rot}: <a href="${esc(reg.href)}">${esc(reg.txt)}</a>${reg.arq ? " (arquivado)" : ""}` : `<span class="tag alta">registro não encontrado</span>`} · ${quem} · prazo ${fmtDate(t.due)}${abre ? ` (${rel(t.due)})` : ""}</div>
         ${abre ? "" : `<div class="small">${ver ? "<b>Concluída</b>" : "Concluída"} por ${esc(t.feita ? t.feita.por : "—")} em ${fmtDateTime(t.feita ? t.feita.em : null)}${ver ? ". Confirme que viu." : ""}</div>`}</div>
       <div class="tk-btns">${abre && minha ? `<button type="button" class="btn sm" data-ta="concluir" data-id="${t.id}">Concluir</button>` : ver ? `<button type="button" class="btn sm" data-ta="ver" data-id="${t.id}">Ok, vi</button>` : ""}
@@ -202,9 +203,9 @@
   /* Hoje: Para mim, Pedi para outros e (só com "Todos") Da equipe */
   V.tarefasHoje = (ar, o) => {
     const me = V.actor(), op = { novas: o && o.novas };
-    const para = V.tarefasPara(me), pedi = V.tarefasPedidas(me), eq = o && o.todos ? V.tarefasEquipe(ar, me) : null;
-    const card = (id, titulo, lista, vazio, nota) => `<div class="card" id="${id}" style="margin-bottom:16px"><h2>${titulo} <span class="tag navy">${lista.length}</span></h2>${V.tarefasHtml(lista, op) || `<p class="empty">${vazio}</p>`}${nota ? `<p class="small muted">${nota}</p>` : ""}</div>`;
-    return card("h-para-mim", "Para mim", para, "Nenhuma tarefa para você. Bom trabalho!", "Todas as suas tarefas abertas, das duas áreas. As atrasadas vêm primeiro.")
+    const para = V.tarefasPara(me, op.novas), pedi = V.tarefasPedidas(me), eq = o && o.todos ? V.tarefasEquipe(ar, me) : null;
+    const card = (id, titulo, lista, vazio, nota, n) => `<div class="card" id="${id}" style="margin-bottom:16px"><h2>${titulo} <span class="tag navy">${n == null ? lista.length : n}</span></h2>${V.tarefasHtml(lista, op) || `<p class="empty">${vazio}</p>`}${nota ? `<p class="small muted">${nota}</p>` : ""}</div>`;
+    return card("h-para-mim", "Para mim", para, "Nenhuma tarefa para você. Bom trabalho!", "Todas as suas tarefas abertas, das duas áreas. As atrasadas vêm primeiro. Se alguém concluir uma delas, ela aparece concluída nesta visita e depois sai.", para.filter(aberta).length)
       + card("h-pedi", "Pedi para outros", pedi, "Você não está esperando nada de ninguém.", "O que você pediu e ainda está aberto, e o que foi concluído e espera o seu <b>Ok, vi</b>.")
       + (eq ? card("h-equipe", "Da equipe", eq, "Nenhuma outra tarefa em aberto nesta área.", "Tarefas de outras pessoas ligadas a esta área.") : "");
   };

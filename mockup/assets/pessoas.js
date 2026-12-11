@@ -44,7 +44,7 @@ function listaPessoas(tipo) {
         if (isP) { const ds = V.openDeals().filter(d => d.clientId === c.id); mid = `<td>${ds.length ? `${ds.length} · ${money(ds.reduce((t, d) => t + d.valor, 0))}<div>${ds.map(d => V.tempTag(d.temp)).join(" ")}</div>` : `<span class="muted">—</span>`}</td>`; }
         else { const os = db.locais.filter(o => o.clientId === c.id && o.obr && V.ativo(o)); const ps = os.flatMap(o => o.projetos.filter(V.ativo)); const at = ps.filter(p => p.sit !== "Concluída").length; mid = `<td>${os.length}</td><td>${ps.length}${at ? `<div class="small muted">${at} em curso</div>` : ""}</td>`; }
         return `<tr class="click" data-id="${c.id}"><td><span class="code">${esc(isP ? c.psp : c.cli)}</span>${isP && c.cli ? `<div class="small muted">${esc(c.cli)}</div>` : !isP ? `<div class="small muted">${esc(c.psp)}</div>` : ""}</td>
-        <td><a href="cliente.html?id=${c.id}">${esc(c.nome)}</a> ${isP ? V.clientTag(c) + " " + V.pausaTag(c) : ""} ${V.arqTag(c)}<div class="small muted">${c.pessoa} · ${esc(c.origem)}</div></td>
+        <td><a href="cliente.html?id=${c.id}">${esc(c.nome)}</a> ${isP ? V.clientTag(c) + " " + V.pausaTag(c) : ""} ${V.arqTag(c)}<div class="small muted">${esc(c.pessoa)} · ${esc(c.origem)}</div></td>
         <td>${esc(c.tel)}</td><td>${esc(c.cidade)}</td>${mid}<td>${esc(c.resp)}</td><td class="small">${last ? rel(last) : "—"}</td>
         <td class="right"><button class="btn ghost sm" data-edit="${c.id}">Editar</button></td></tr>`;
       }).join("") || `<tr><td colspan="9" class="empty">Nada encontrado com esses filtros.</td></tr>`}

@@ -5,7 +5,7 @@
 
   /* rows: [rótulo, valor, texto à direita, href?]; cls define a cor (ex.: "or" para origem) */
   function bars(rows, max, cls) {
-    return rows.map(([l, v, txt, href]) => `<div class="bar"><span class="l">${href ? `<a href="${href}">${esc(l)}</a>` : esc(l)}</span><span class="b"><i class="${cls || ""}" style="width:${max ? Math.max(2, 100 * v / max) : 0}%"></i></span><span class="v">${txt}</span></div>`).join("");
+    return rows.map(([l, v, txt, href]) => `<div class="bar"><span class="l">${href ? `<a href="${esc(href)}">${esc(l)}</a>` : esc(l)}</span><span class="b"><i class="${cls || ""}" style="width:${max ? Math.max(2, 100 * v / max) : 0}%"></i></span><span class="v">${esc(txt)}</span></div>`).join("");
   }
 
   /* uma linha por etapa: quantos orçamentos e quanto vale; href opcional torna o nome um link */

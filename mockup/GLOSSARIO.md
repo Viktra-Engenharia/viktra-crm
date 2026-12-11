@@ -143,7 +143,8 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - **checklist**: o que falta reunir para este tipo de orçamento;
 - **prioridade**;
 - **temperatura**;
-- responsável e próximo contato;
+- responsável, próxima ação e prazo;
+- estratégia de fechamento;
 - **local**: um empreendimento ou uma obra. Pode ficar "a definir" no começo, mas é obrigatório para ganhar.
 
 **Como termina:**
@@ -157,6 +158,60 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - na página do orçamento.
 
 **Nome no código:** `Quote` (campos `value`, `drive_link`, `sent_on`).
+
+## Próxima ação
+
+**O que é:** o que a Viktra vai fazer em seguida naquele orçamento, com prazo. Todo orçamento em andamento precisa ter uma. Ao registrar um contato, informa-se a nova ação e o novo prazo.
+
+**Prazo:** passou do prazo, aparece como **atrasada**. Orçamento antigo sem ação aparece como **sem próxima ação**.
+
+**Quando não há:** ganho, perdido e congelado não têm próxima ação. Orçamento arquivado sai das listas.
+
+**O que não é:** não é uma tarefa. A próxima ação é do responsável pela venda; a tarefa é um pedido entre pessoas. Uma não cria a outra.
+
+**Nome no código:** `acao` (o que fazer) e `prox` (o prazo).
+
+## Estratégia de fechamento
+
+**O que é:** um texto livre que diz o que falta para o cliente fechar. Por exemplo: "cliente aprovou a solução e espera a condição de pagamento". É opcional.
+
+**Onde fica:** junto da temperatura. As mudanças ficam na aba **Evolução**.
+
+**O que não é:** não é a próxima ação, que tem prazo.
+
+**Nome no código:** `estrategia`.
+
+## Contato e follow-up
+
+**Contato:** todo registro de conversa (ligações, mensagens, e-mails e visitas) feito em lead, prospect ou orçamento.
+
+**Follow-up:** o contato num orçamento que já tinha um contato anterior. O primeiro contato de cada orçamento não é follow-up.
+
+Follow-up faz parte dos contatos. Os dois números nunca são somados.
+
+## Tarefa
+
+**O que é:** um pedido de uma pessoa a outra (ou a si mesma), com prazo e um registro ligado: lead, prospect ou cliente, orçamento ou projeto.
+
+**Situação:** A fazer, Em andamento ou Concluída. Passou do prazo, aparece como **Atrasada**.
+
+**Na Hoje:** **Para mim**, **Pedi para outros** e **Da equipe** (esta última com o filtro Todos).
+
+**O número ao lado de Hoje no menu** conta tarefas novas, atrasadas ou concluídas que a pessoa pediu e ainda não viu.
+
+**Ok, vi:** quem pediu confirma que viu a conclusão. **Reabrir** pede um motivo.
+
+**Reunião:** os itens de ação de uma reunião são tarefas. Tudo fica no histórico do registro ligado.
+
+**O que não é:** não é a próxima ação de um orçamento. Uma não cria a outra.
+
+## Precisa de intervenção
+
+**O que é:** o cartão do Painel com as negociações em andamento que têm problema. Cada uma mostra o motivo escrito. Os quatro motivos:
+- quente e atrasado;
+- enviado sem retorno;
+- sem estratégia depois de enviado;
+- tarefa atrasada.
 
 ## Projeto
 
@@ -239,10 +294,10 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 
   As duas últimas guardam prospects, e não orçamentos. Reabrir um orçamento o devolve ao quadro, e o prospect sai da aba.
 - **Prioridade:** Alta, Média ou Baixa. Diz o quanto o negócio importa **para a Viktra**: valor, cliente estratégico, prazo.
-- **Temperatura:** Quente, Morno ou Frio. Diz o quanto **o cliente** está interessado. É diferente da prioridade.
+- **Temperatura:** Quente, Morno ou Frio. Diz o quanto **o cliente** está interessado. É diferente da prioridade. É escolhida à mão e não muda sozinha.
 - **Meta:** o que a empresa ou uma pessoa se propõe a fazer num **período** (mês, trimestre ou ano). Junta um **indicador**, **de quem** é (a empresa ou uma pessoa), o **alvo** e, se quiser, um **filtro** (setor ou origem). O CRM conta o realizado sozinho; ninguém digita. Código: `Goal` (`indicador`, `periodo`, `alvo`, `setor`, `origem`; pessoa vazia = empresa).
-- **Indicadores de meta:** *Prospecção*: novos leads, leads que viraram prospect, contatos registrados, visitas técnicas feitas. *Funil*: orçamentos enviados, valor orçado enviado. *Fechamento*: valor fechado (soma dos orçamentos **ganhos**, pelo **valor fechado**), vendas fechadas. *Financeiro*: **valor recebido** (soma das baixas do período, pela data em que o dinheiro entrou; estorno não conta). *Pós-venda*: reuniões de pós-venda, projetos concluídos. Não são metas: taxa de conversão e ticket médio.
-  - **Fechado, recebido e previsto:** *fechado* é o que se vendeu. *Recebido* é o que já entrou. *Previsto* é o que ainda deve entrar até o fim do período (parcelas que vencem nele; no período atual, também as já vencidas). O alvo da meta é fixo e só o Admin muda; o realizado sobe a cada baixa e desce no estorno.
+- **Indicadores de meta:** *Prospecção*: novos leads, leads que viraram prospect, contatos registrados, follow-ups realizados (parte dos contatos), visitas técnicas feitas. *Funil*: orçamentos enviados, valor orçado enviado. *Fechamento*: valor fechado (soma dos orçamentos **ganhos**, pelo **valor fechado**), vendas fechadas. *Financeiro*: **valor recebido** (soma das baixas do período, pela data em que o dinheiro entrou; estorno não conta). *Pós-venda*: reuniões de pós-venda, projetos concluídos. Não são metas: taxa de conversão e ticket médio.
+  - **Fechado, recebido e previsto:** *fechado* é o que se vendeu. *Recebido* é o que já entrou. *Previsto* é o que ainda deve entrar até o fim do período (parcelas que vencem nele; no período atual, também as já vencidas). O alvo da meta é fixo e só a Diretoria muda; o realizado sobe a cada baixa e desce no estorno.
 - **Crédito da meta:** quem leva o número. Venda e orçamento enviado: o responsável pelo orçamento. Lead: o responsável pelo lead. Contato: quem registrou. Visita e reunião: quem participou. Projeto concluído: o responsável técnico.
 - **Ritmo:** onde a barra da meta deveria estar hoje para bater no fim do período, contando dias úteis. *No ritmo*, *Abaixo do ritmo*, *Meta batida*, *Não batida* (período encerrado).
 - **Etapa:** a palavra vale para duas coisas.
@@ -252,10 +307,16 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - **Responsável:** a pessoa da Viktra que cuida daquele cadastro ou daquela venda. Não é o contato do cliente.
 - **Arquivar:** nada é apagado de verdade. Arquivar tira o registro das listas e dos painéis, guarda quem arquivou e por quê, e pode ser desfeito. Vale para prospects/clientes, orçamentos, empreendimentos/obras, projetos, reuniões e tarefas.
 - **Filtros:** os filtros das listas **se somam** (responsável **e** setor **e** prioridade…).
-- **Usuário:** a conta com que cada pessoa da equipe **entra** no CRM. Tudo o que ela registra sai com o nome dela. Só um **Admin** cria contas; não existe cadastro aberto.
+- **Usuário:** a conta com que cada pessoa da equipe **entra** no CRM. Tudo o que ela registra sai com o nome dela. Só **Admin** ou **Diretoria** cria contas; não existe cadastro aberto.
 - **Área (Comercial / Pós-venda):** os dois lados do CRM, trocados pelos botões no topo do menu. **Todos usam as duas áreas** e veem e editam os mesmos cadastros; a conta não fica presa a uma área. Ao entrar, abre a última área que a pessoa usou.
-- **Admin:** quem, além do trabalho normal, cuida da **equipe e acessos** (criar conta, redefinir senha, desativar quem saiu), das metas, das listas e dos avisos.
-- **Desativar (uma conta):** a pessoa não entra mais, mas o histórico continua com o nome dela. Como em todo o CRM, nada é apagado.
+- **Perfis:** o que a conta pode fazer além do trabalho normal. Todos usam as duas áreas.
+  - **Equipe:** uso normal.
+  - **Cobrança:** para quem vai cuidar de cobranças e recebimentos.
+  - **Admin:** cuida das contas e senhas da equipe, menos as de diretores. Não mexe nas metas.
+  - **Diretoria:** define as metas, cuida das contas de todos e é a única que concede os perfis Diretoria e Cobrança.
+
+  Sempre há ao menos um diretor ativo. Uma pessoa pode ter Admin junto com outro perfil.
+- **Desativar (uma conta):** a pessoa não entra mais, mas o histórico continua com o nome dela. Como em todo o CRM, nada é apagado. Se ela tem algo em aberto (orçamentos, leads, tarefas, projetos ou clientes), é preciso escolher quem assume tudo.
 
 ## A cadeia completa
 

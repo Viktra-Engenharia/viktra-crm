@@ -26,9 +26,10 @@
     p = p || { setor: "Energia Solar", tipo: "", resp: V.actor() || "João", valor: 0, agendado: "" };
     const bg = modal(isNew ? `Novo projeto em ${o.obr}` : `Editar ${p.code}`, `
       <div class="grid g2"><div><label>Setor</label><select name="setor" ${isNew ? "" : "disabled"}>${opts(Object.keys(V.SETORES), p.setor)}</select></div><div><label>Tipo</label><select name="tipo"></select></div></div>
-      <div class="grid g2"><div><label>Responsável técnico</label><select name="resp">${opts(V.TEAM, p.resp)}</select></div><div><label>Valor (R$)</label><input name="valor" type="number" min="0" step="0.01" value="${p.valor}"></div></div>
+      <div class="grid g2"><div><label>Responsável técnico</label><select name="resp">${V.optsPessoa(p.resp)}</select></div><div><label>Valor (R$)</label><input name="valor" type="number" min="0" step="0.01" value="${p.valor}"></div></div>
       ${isNew ? `<p class="note">Normalmente o projeto é gerado por um orçamento ganho. Use isto para um serviço combinado direto com o cliente. Ele começa “Aguardando agendamento”, sem contrato assinado, com as etapas padrão do setor.</p>` : `<label>Agendado para</label><input type="date" name="agendado" value="${p.agendado || ""}">`}`, f => {
       if (!needActor()) return false;
+      if (isNew || (p.sit !== "Concluída" && !p.arq)) { if (!V.TEAM.includes(f.resp.value)) { f.resp.focus(); toast("O responsável precisa ser uma pessoa ativa da equipe. Escolha outra pessoa em Responsável."); return false; } } /* concluído ou arquivado mantém a pessoa de antes */
       if (isNew) {
         const setor = f.setor.value;
         const code = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`;
