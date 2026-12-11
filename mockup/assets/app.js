@@ -272,7 +272,15 @@
       { at: off(0) + "T08:40", who: "João", ref: "ORC-201", label: "Tarefa", from: "—", to: "pedida a Ricardo: Validar a solução técnica antes de fechar a condição de pagamento" },
     ];
     const metas = seedMetas();
-    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: tasks.length, emp: 45, obr: 112, meta: metas.length }, alertas: { cobranca: 7, contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
+    /* custos de materiais de exemplo (só a Diretoria vê): fora do orçamento, por código. CU(estimado, [[descrição, previsto, prevista para (dias), [real, em (dias), quem] ou null]], concluídas) */
+    const CU = (est, compras, concluidas) => ({ est, compras: compras.map(([desc, valor, prev, real], i) => ({ id: i + 1, desc, valor, prev: off(prev), real: real ? { valor: real[0], em: off(real[1]), por: real[2] } : null, arq: null })), concluidas: !!concluidas, decisoes: [] });
+    const custos = {
+      "ORC-215": CU(62000, [["Exemplo: módulos e inversores", 41000, -35, [40500, -34, "Andrey"]], ["Exemplo: estruturas e cabos", 9000, -30, [9300, -28, "Ricardo"]], ["Exemplo: proteções e quadro", 6000, 5, null]]),
+      "ORC-217": CU(14000, [["Exemplo: kit fotovoltaico 5 kWp", 13500, -65, [13500, -64, "Ricardo"]]], true),
+      "ORC-214": CU(26000, [["Exemplo: módulos 10 kWp", 20000, -10, [21500, -9, "Andrey"]], ["Exemplo: inversor e estrutura", 4500, -5, [5200, -4, "Andrey"]]]),
+      "ORC-201": CU(16000, []),
+    };
+    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, custos, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: tasks.length, emp: 45, obr: 112, meta: metas.length }, alertas: { cobranca: 7, contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
   }
 
   /* equipe: contas de acesso (no sistema real, criadas por Admin ou Diretoria; sem cadastro aberto).
@@ -338,6 +346,7 @@
     if (!DB || !DB.leads) { DB = seed(); save(); }
     if (!DB.team) { DB.team = seedTeam(); save(); }
     if (!Array.isArray(DB.metas)) { DB.metas = seedMetas(); DB.seq.meta = DB.metas.length; save(); } /* formato antigo: só R$ por pessoa */
+    if (!DB.custos || typeof DB.custos !== "object" || Array.isArray(DB.custos)) { DB.custos = {}; save(); } /* banco gravado antes dos custos: começa sem nenhum */
     migrarTarefas();
     TEAM.splice(0, TEAM.length, ...DB.team.filter(t => t.ativo).map(t => t.nome));
     return DB;

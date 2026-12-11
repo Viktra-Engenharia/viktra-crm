@@ -7,13 +7,15 @@
 <script src="assets/tarefas.js"></script>
 <script src="assets/checklist.js"></script>
 <script src="assets/pagamentos.js"></script>
+<script src="assets/custos.js"></script>
 <script>
 const { esc, money, fmtDate, fmtDateTime, rel, daysFromToday } = V;
 V.load();
 const d = V.deal(V.qs("id")) || V.db.deals[0];
 const c = V.client(d.clientId);
 const cobra = V.podeCobrar();
-const TABS_VALIDAS = cobra ? ["contatos", "check", "pag", "hist"] : ["contatos", "check", "hist"]; /* a aba Pagamento é de quem cobra */
+const dir = V.ehDiretoria();
+const TABS_VALIDAS = ["contatos", "check", ...(cobra ? ["pag"] : []), ...(dir ? ["custos"] : []), "hist"]; /* a aba Pagamento é de quem cobra; Custos é só da Diretoria */
 let tab = TABS_VALIDAS.includes(V.qs("tab")) ? V.qs("tab") : "contatos";
 const page = V.layout(d.status === "perdida" || d.status === "congelada" ? "leads.html" : "orcamentos.html", `${d.id} · ${d.titulo}`, "", `<span id="acts"></span>`);
 document.addEventListener("click", e => document.querySelectorAll("details.more[open]").forEach(m => { if (!m.contains(e.target)) m.open = false; }));
@@ -103,14 +105,15 @@ function render() {
       ${f("Enviado ao cliente em", d.orcEnviado ? fmtDate(d.orcEnviado) : "")}${f("Criado em", fmtDate(d.criado))}${d.fechado ? f("Fechado em", fmtDate(d.fechado)) : ""}
     </div>
   </div>
-  <div class="tabs">${[["contatos", `Contatos (${contatos.length})`], ["check", d.checklist.length ? `Checklist (${d.checklist.filter(i => i.ok).length}/${d.checklist.length})` : "Checklist"], ...(cobra ? [["pag", "Pagamento"]] : []), ["hist", "Evolução"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
+  <div class="tabs">${[["contatos", `Contatos (${contatos.length})`], ["check", d.checklist.length ? `Checklist (${d.checklist.filter(i => i.ok).length}/${d.checklist.length})` : "Checklist"], ...(cobra ? [["pag", "Pagamento"]] : []), ...(dir ? [["custos", "Custos"]] : []), ["hist", "Evolução"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
   ${tab === "contatos" ? `<div class="card"><div class="tl">${contatos.map(i => `<div class="it"><div class="when">${fmtDate(i.at)} · ${rel(i.at)}</div><b>${esc(i.kind)}</b> · ${esc(i.by)}<div>${esc(i.text)}</div></div>`).join("") || `<p class="empty">Nenhum contato registrado.</p>`}</div></div>`
-    : tab === "check" ? checklistHtml() : tab === "pag" ? V.pgtoHtml(d) : V.histHtml([d.id])}`;
+    : tab === "check" ? checklistHtml() : tab === "pag" ? V.pgtoHtml(d) : tab === "custos" ? V.custosHtml(d) : V.histHtml([d.id])}`;
   page.querySelector("#est").onclick = () => V.estrategiaForm(d, render);
   page.querySelector("#nt").onclick = () => V.tarefaForm({ ref: { tipo: "orcamento", id: d.id } }, render);
   V.bindTarefas(page, render);
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
   V.bindPgto(page, d, render);
+  V.bindCustos(page, d, render);
   const ef = page.querySelector("#ed-forma"); if (ef) ef.onclick = () => V.parcelasForm(d, render);
   page.querySelectorAll("[data-ck]").forEach(cb => cb.onchange = () => {
     const por = V.needActor(); if (!por) { cb.checked = !cb.checked; return; }
@@ -126,7 +129,7 @@ function render() {
 }
 render();
 V.live(render, true);
-V.tutorial("orcamento-v9", [
+V.tutorial("orcamento-v10", [
   { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato e, quando é ganho, <b>gera um projeto</b> no pós-venda. O arquivo do orçamento (planilha, PDF) fica no <b>Drive</b>; aqui ficam o valor e o link." },
   { sel: "#o-etapas", title: "Etapa e status", text: "Em que etapa a venda está. Ganho: mostra o projeto gerado. Congelado: o prospect aparece em <b>Leads → Congelados</b>. Perdido: se todos os orçamentos dele forem perdidos, aparece em <b>Leads → Perdidos</b>." },
   { sel: "#o-acao", title: "Próxima ação e estratégia", text: "O que fazer em seguida, até quando (com o atraso escrito), a <b>temperatura</b> (interesse do cliente) e a <b>estratégia de fechamento</b>. <b>Editar estratégia</b> muda a temperatura e a estratégia sem abrir o formulário completo. Orçamento antigo sem ação aparece como <b>sem próxima ação</b> até ser completado." },
@@ -136,7 +139,8 @@ V.tutorial("orcamento-v9", [
   { sel: ".tabs", title: "Contatos, checklist e evolução", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores. A aba <b>Checklist</b> mostra o que falta reunir para este tipo de orçamento (ex.: conta de luz, fotos): marque cada item e anote o que mais precisar. Perdido, congelado ou arquivado, ela fica só para consulta." },
   cobra ? { sel: '[data-tab="pag"]', before: () => { if (tab !== "pag") { tab = "pag"; render(); } }, title: "Pagamento", text: "A <b>forma de pagamento</b> é uma lista de parcelas (Pix numa, boleto noutra, em vezes). Dá para combinar com o orçamento em andamento ou ganho. Depois que o orçamento é <b>ganho</b>, use <b>Registrar cobrança</b> (data e link) e <b>Registrar pagamento</b> em cada parcela em aberto (aceita pagamento parcial). Pagamento errado não se apaga: use <b>Estornar</b>." }
     : { sel: "#o-info", title: "Forma de pagamento", text: "A condição combinada com o cliente (Pix numa, boleto noutra, em vezes) é informada em <b>Forma de pagamento</b>, com o botão <b>Informar</b> ou <b>Editar</b>. Ao ganhar o orçamento, o sistema abre essa janela; dá para fechar e preencher depois. Depois que o orçamento é ganho e tem parcelas, só Cobrança e Diretoria mudam a condição." },
-]);
+  dir ? { sel: '[data-tab="custos"]', before: () => { if (tab !== "custos") { tab = "custos"; render(); } }, title: "Custos", text: "Só a Diretoria vê esta aba. <b>Informar estimado</b> guarda um valor de materiais para o orçamento todo (vazio é <b>não informado</b>; zero vale zero). <b>+ Compra prevista</b> lista o que vai ser comprado; depois que o orçamento é ganho, <b>Registrar compra</b> guarda o valor e a data reais. Quando tudo estiver comprado, <b>Marcar compras concluídas</b> mostra a diferença. Compra errada não se apaga: use <b>Desfazer</b> ou <b>Arquivar</b>." } : null,
+].filter(Boolean));
 </script>
 </body>
 </html>
