@@ -6,11 +6,11 @@
 <script src="assets/app.js"></script>
 <script src="assets/metas.js"></script>
 <script>
-/* Metas da empresa e de cada pessoa. Todos veem; só Admin cria, edita, copia e arquiva.
+/* Metas da empresa e de cada pessoa. Todos veem; só a Diretoria cria, edita, copia e arquiva.
    O CRM conta sozinho a partir do que a equipe já registra: ninguém digita o "realizado". */
 const { esc } = V;
 V.load();
-const me = V.member() || {};
+const me = V.member() || {}, dir = V.ehDiretoria();
 let mes = /^\d{4}-\d\d$/.test(V.qs("mes") || "") ? V.qs("mes") : V.perOf("mes");
 const page = V.layout("metas.html", "Metas", "Quanto a empresa e cada pessoa se propôs a fazer, e quanto já fez. O CRM conta sozinho.", `<span id="acts"></span>`);
 
@@ -20,7 +20,7 @@ function acoes() {
   document.getElementById("acts").innerHTML = `<span class="grp" style="display:flex;gap:6px;align-items:center">
       <button class="btn ghost" id="prev" title="Mês anterior">‹</button><b style="min-width:150px;text-align:center;font-family:Oswald;text-transform:uppercase;letter-spacing:.04em">${lbl}</b><button class="btn ghost" id="next" title="Próximo mês">›</button>
       ${mes !== atual ? `<button class="btn ghost" id="hoje">Mês atual</button>` : ""}</span>
-    ${me.admin ? `<span class="sep"></span><span class="grp" style="display:flex;gap:6px"><button class="btn ghost" id="copiar" title="Copia as metas mensais de ${V.perLabel(ant)} para ${lbl}">Copiar de ${V.perLabel(ant, true)}</button><button class="btn sm" id="nova">+ Nova meta</button></span>` : ""}`;
+    ${dir ? `<span class="sep"></span><span class="grp" style="display:flex;gap:6px"><button class="btn ghost" id="copiar" title="Copia as metas mensais de ${V.perLabel(ant)} para ${lbl}">Copiar de ${V.perLabel(ant, true)}</button><button class="btn sm" id="nova">+ Nova meta</button></span>` : ""}`;
   const go = m => { mes = m; history.replaceState(null, "", "metas.html?mes=" + mes); render(); };
   document.getElementById("prev").onclick = () => go(V.perShift(mes, -1));
   document.getElementById("next").onclick = () => go(V.perShift(mes, 1));
@@ -57,9 +57,9 @@ function render() {
   const grupos = ordem.map(q => [q, metas.filter(m => m.quem === q)]).filter(([, l]) => l.length);
   const gi = m => V.GRUPOS.indexOf(V.IND[m.ind].grupo);
   page.innerHTML = (grupos.length ? `<div class="grid g2" id="m-quadro">${grupos.map(([q, l]) => `<div class="card"><h2>${q === "empresa" ? "Empresa" : esc(q)}${q === me.nome ? ` <span class="tag">você</span>` : ""}${q !== "empresa" && !V.TEAM.includes(q) ? ` <span class="tag cold">desativado</span>` : ""}</h2>
-      ${l.sort((a, b) => gi(a) - gi(b) || a.per.length - b.per.length).map(m => V.metaLinha(m, { admin: me.admin, detalhe: true })).join("")}</div>`).join("")}</div>
+      ${l.sort((a, b) => gi(a) - gi(b) || a.per.length - b.per.length).map(m => V.metaLinha(m, { edita: dir, detalhe: true })).join("")}</div>`).join("")}</div>
     <p class="small muted" style="margin-top:8px">A marca na barra mostra onde ela deveria estar hoje para bater a meta no fim do período (conta só dias úteis). Metas de trimestre e de ano aparecem em todos os meses que fazem parte delas.</p>`
-    : `<div class="card empty">Nenhuma meta para ${V.perLabel(mes)}.${me.admin ? ` Use <b>+ Nova meta</b> ou <b>Copiar de ${V.perLabel(V.perShift(mes, -1), true)}</b>.` : " Quem é Admin define as metas."}</div>`)
+    : `<div class="card empty">Nenhuma meta para ${V.perLabel(mes)}.${dir ? ` Use <b>+ Nova meta</b> ou <b>Copiar de ${V.perLabel(V.perShift(mes, -1), true)}</b>.` : " A Diretoria define as metas."}</div>`)
     + historico() + catalogo();
   V.bindMetas(page, render);
 }
@@ -68,7 +68,7 @@ V.live(render);
 render();
 V.tutorial("metas-v3", [
   { title: "Metas", text: "Cada meta junta um <b>indicador</b>, <b>de quem</b> é (a empresa ou uma pessoa), o <b>período</b> (mês, trimestre ou ano) e o <b>alvo</b>. O CRM conta o realizado sozinho, a partir do que a equipe já registra." },
-  { sel: "#acts", title: "Mês e ações", text: "As setas trocam o mês. Só o Admin cria metas: <b>+ Nova meta</b> cria uma; <b>Copiar de (mês anterior)</b> traz as metas do mês passado de uma vez, e depois é só ajustar os alvos." },
+  { sel: "#acts", title: "Mês e ações", text: "As setas trocam o mês. Só a Diretoria cria metas: <b>+ Nova meta</b> cria uma; <b>Copiar de (mês anterior)</b> traz as metas do mês passado de uma vez, e depois é só ajustar os alvos." },
   { sel: "#m-quadro", title: "Progresso", text: "A barra é o realizado; a marca fina é onde ela deveria estar hoje. <b>No ritmo</b> ou <b>Abaixo do ritmo</b> compara os dois. <b>O que contou</b> lista cada lead, orçamento, pagamento ou reunião que entrou na conta, com link. Em <b>Valor recebido</b>, a barra cheia é o <b>realizado</b> (dinheiro que já entrou) e o trecho claro depois dela é o <b>previsto</b>: parcelas que vencem até o fim do período, mais as já vencidas e ainda abertas. O alvo não muda sozinho; só o realizado e o previsto." },
   { sel: "#m-hist", title: "Histórico", text: "Cada mês guarda as próprias metas: dá para ver quem bateu (✓) nos últimos seis meses." },
   { sel: "#m-cat", title: "Indicadores", text: "O que pode virar meta, como cada um é contado e quem leva o crédito." },

@@ -11,8 +11,8 @@
   function applyTheme(t) { document.documentElement.dataset.theme = t; }
   applyTheme(theme());
 
-  const KEY = "viktra-crm-prototipo-v7";
-  const TEAM = ["João", "Andrey", "Jessica"];
+  const KEY = "viktra-crm-prototipo-v8";
+  const TEAM = ["João", "Andrey", "Ricardo", "Jessica", "Vitor"];
   const STAGES = ["Novo", "Contato feito", "Visita técnica", "Orçamento enviado", "Negociação"];
   const SITUACOES = ["Aguardando agendamento", "Agendada", "Em andamento", "Concluída"];
   const PRIORIDADES = ["Alta", "Média", "Baixa"];
@@ -244,13 +244,17 @@
     return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: 4, emp: 45, obr: 112, meta: metas.length }, alertas: { contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
   }
 
-  /* equipe: contas de acesso (no sistema real, criadas por um Admin; sem cadastro aberto).
+  /* equipe: contas de acesso (no sistema real, criadas por Admin ou Diretoria; sem cadastro aberto).
+     Perfis: Equipe (sem marca), Cobrança, Admin e Diretoria (campos booleanos; Diretoria inclui Cobrança).
      Todos usam as duas áreas (Comercial e Pós-venda); ao entrar, abre a última área que a pessoa usou. */
   function seedTeam() {
+    const P = (usuario, nome, perfil, ex) => Object.assign({ usuario, nome, admin: false, diretoria: false, cobranca: false }, perfil, { ativo: true, trocar: false }, ex);
     return [
-      { usuario: "joao", nome: "João", admin: true, ativo: true, trocar: false, ultimo: off(0) + "T08:12" },
-      { usuario: "andrey", nome: "Andrey", admin: false, ativo: true, trocar: false, ultimo: off(-1) + "T17:40" },
-      { usuario: "jessica", nome: "Jessica", admin: false, ultimaArea: "posvenda", ativo: true, trocar: false, ultimo: off(0) + "T09:05" },
+      P("joao", "João", {}, { ultimo: off(0) + "T08:12" }),
+      P("andrey", "Andrey", { diretoria: true }, { ultimo: off(-1) + "T17:40" }),
+      P("ricardo", "Ricardo", { diretoria: true }, { ultimo: off(-2) + "T11:20" }),
+      P("jessica", "Jessica", { cobranca: true }, { ultimaArea: "posvenda", ultimo: off(0) + "T09:05" }),
+      P("vitor", "Vitor", { admin: true }, { ultimo: off(-1) + "T14:30" }),
     ];
   }
 
@@ -301,7 +305,10 @@
   }
   function member() { const s = session(); if (!s) return null; load(); return DB.team.find(t => t.usuario === s.usuario && t.ativo) || null; }
   function actor() { const m = member(); return m ? m.nome : ""; }
-  function perfil(m) { return m.admin ? "Admin" : "Equipe"; }
+  /* "Diretoria", "Cobrança", "Admin" nessa ordem, ligados por " · "; diretor não repete "Cobrança"; sem nada: "Equipe" */
+  function perfil(m) { const p = []; if (m.diretoria) p.push("Diretoria"); else if (m.cobranca) p.push("Cobrança"); if (m.admin) p.push("Admin"); return p.join(" · ") || "Equipe"; }
+  function ehDiretoria() { const m = member(); return !!(m && m.diretoria); }
+  function podeCobrar() { const m = member(); return !!(m && (m.diretoria || m.cobranca)); }
   function login(usuario, manter) {
     const s = { usuario, em: Date.now(), ate: manter ? Date.now() + 30 * 864e5 : null };
     sessionStorage.setItem(SESS, JSON.stringify(s));
@@ -316,6 +323,138 @@
     if (pageName() === "entrar.html") return;
     const m = member();
     if (!m || m.trocar) { document.documentElement.style.visibility = "hidden"; location.replace("entrar.html?next=" + encodeURIComponent(pageName() + location.search)); }
+  }
+
+  /* ---------- contas da equipe ----------
+     Quem mexe: Admin ou Diretoria. Só a Diretoria concede Diretoria e Cobrança e mexe em conta de diretor.
+     Ninguém muda o próprio Admin nem o próprio Diretoria, nem se desativa. Sempre sobra um diretor ativo.
+     As regras ficam aqui; a tela só chama. */
+  function senhaProvisoria() {
+    const abc = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = new Uint32Array(12); crypto.getRandomValues(r);
+    return Array.from(r, x => abc[x % abc.length]).join("");
+  }
+  const pessoa = x => DB.team.find(t => t.nome === x) || DB.team.find(t => t.usuario === x) || null;
+  const syncTeam = () => TEAM.splice(0, TEAM.length, ...DB.team.filter(t => t.ativo).map(t => t.nome));
+  const outroDiretor = t => DB.team.some(x => x !== t && x.ativo && x.diretoria);
+  function quemMexe() {
+    if (!needActor()) return { erro: "Entre de novo para continuar." };
+    const me = member();
+    return me.admin || me.diretoria ? { me } : { erro: "Só Admin ou Diretoria cuidam das contas da equipe." };
+  }
+  /* o que está em aberto no nome da pessoa: [{ o: registro, ref: código no histórico }] por tipo */
+  function abertos(nome) {
+    const lista = (arr, ref) => arr.map(o => ({ o, ref: ref(o) }));
+    return {
+      orcamentos: lista(DB.deals.filter(d => d.status === "aberta" && ativo(d) && d.resp === nome), d => d.id),
+      leads: lista(DB.leads.filter(l => ativo(l) && l.resp === nome), l => l.id),
+      tarefas: [...lista(DB.tasks.filter(t => !t.done && ativo(t) && t.resp === nome), t => "Tarefa " + t.id),
+        ...DB.meetings.filter(ativo).flatMap(m => lista(m.actions.filter(a => !a.done && a.resp === nome), () => m.code))],
+      projetos: lista(DB.locais.flatMap(o => o.projetos.filter(p => ativo(p) && p.sit !== "Concluída" && p.resp === nome)), p => p.code),
+      clientes: lista(DB.clients.filter(c => ativo(c) && c.resp === nome), c => code(c)),
+    };
+  }
+  function emAberto(nome) { load(); const a = abertos(nome); return Object.fromEntries(Object.entries(a).map(([k, l]) => [k, l.map(x => x.o)])); }
+  const totalAberto = a => Object.values(a).reduce((n, l) => n + l.length, 0);
+  /* a pessoa é a mesma com outro nome: troca em todos os registros, abertos e fechados (senão as metas dela perderiam o que já contou).
+     O histórico de alterações fica como foi escrito. */
+  const CAMPOS_PESSOA = new Set(["resp", "by", "por", "quem", "editedBy", "pediu"]);
+  function renomear(de, para) {
+    const troca = x => {
+      if (!x || typeof x !== "object") return;
+      for (const k of Object.keys(x)) {
+        if (CAMPOS_PESSOA.has(k) && x[k] === de) x[k] = para;
+        else if (k === "team" && Array.isArray(x[k])) x[k] = x[k].map(n => n === de ? para : n);
+        else troca(x[k]);
+      }
+    };
+    Object.keys(DB).filter(k => k !== "team" && k !== "hist").forEach(k => troca(DB[k]));
+  }
+  /* muda o responsável em tudo o que está em aberto e grava "Responsável" no histórico de cada registro */
+  function moverResp(de, para) {
+    const a = abertos(de);
+    Object.values(a).forEach(l => l.forEach(x => { x.o.resp = para; track(x.ref, "Responsável", de, para); }));
+    return totalAberto(a);
+  }
+  function resumoAberto(a) {
+    const q = [["orcamentos", "orçamento", "orçamentos"], ["leads", "lead", "leads"], ["tarefas", "tarefa", "tarefas"], ["projetos", "projeto", "projetos"], ["clientes", "cliente ou prospect", "clientes ou prospects"]];
+    return q.filter(([k]) => a[k].length).map(([k, s, p]) => `${a[k].length} ${a[k].length === 1 ? s : p}`).join(", ");
+  }
+  function transferir(de, para) {
+    load(); const q = quemMexe(); if (q.erro) return { ok: false, erro: q.erro };
+    const a = pessoa(de), b = pessoa(para);
+    if (!a) return { ok: false, erro: "Escolha de quem são os itens a passar." };
+    if (!b) return { ok: false, erro: "Escolha quem vai assumir os itens." };
+    if (a === b) return { ok: false, erro: "Quem assume precisa ser outra pessoa, diferente de " + a.nome + "." };
+    if (!b.ativo) return { ok: false, erro: `${b.nome} está desativada e não pode assumir itens. Escolha uma pessoa ativa.` };
+    if (a.diretoria && !q.me.diretoria) return { ok: false, erro: "Só a Diretoria passa para outra pessoa os itens de um diretor." };
+    const n = moverResp(a.nome, b.nome); save();
+    return { ok: true, n };
+  }
+  function salvarConta(usuario, d) {
+    load(); const q = quemMexe(); if (q.erro) return { ok: false, erro: q.erro };
+    const me = q.me, novo = usuario == null, t = novo ? null : DB.team.find(x => x.usuario === usuario);
+    if (!novo && !t) return { ok: false, erro: "Essa pessoa não está na equipe." };
+    d = d || {};
+    const nome = String(d.nome == null ? (t ? t.nome : "") : d.nome).trim(), user = t ? t.usuario : String(d.usuario || "").trim().toLowerCase();
+    if (!nome) return { ok: false, erro: "Informe o nome." };
+    if (fold(nome) === "empresa") return { ok: false, erro: "Esse nome é reservado para as metas da empresa. Escolha outro." };
+    if (DB.team.some(x => x !== t && fold(x.nome) === fold(nome))) return { ok: false, erro: "Já existe alguém com esse nome." };
+    if (novo) {
+      if (!/^[a-z0-9.]{3,30}$/.test(user)) return { ok: false, erro: "Usuário: 3 a 30 letras minúsculas, números ou ponto." };
+      if (DB.team.some(x => x.usuario === user)) return { ok: false, erro: "Esse usuário já existe." };
+    }
+    const fl = k => d[k] === undefined ? !!(t && t[k]) : !!d[k];
+    const ant = { admin: !!(t && t.admin), diretoria: !!(t && t.diretoria), cobranca: !!(t && t.cobranca) }, nv = { admin: fl("admin"), diretoria: fl("diretoria"), cobranca: fl("cobranca") };
+    if (t && t.diretoria && !me.diretoria) return { ok: false, erro: "Só a Diretoria edita a conta de um diretor." };
+    if ((nv.diretoria !== ant.diretoria || nv.cobranca !== ant.cobranca) && !me.diretoria) return { ok: false, erro: "Só a Diretoria concede ou retira os perfis Diretoria e Cobrança." };
+    if (t && ant.diretoria && !nv.diretoria && t.ativo && !outroDiretor(t)) return { ok: false, erro: `Precisa haver ao menos um diretor ativo. ${t.nome} é o único e não pode perder o perfil Diretoria.` };
+    if (t === me && nv.admin !== ant.admin) return { ok: false, erro: "Você não pode mudar o seu próprio perfil Admin. Peça a outra pessoa." };
+    if (t === me && nv.diretoria !== ant.diretoria) return { ok: false, erro: "Você não pode mudar o seu próprio perfil Diretoria. Peça a outro diretor." };
+    if (novo) {
+      const n = Object.assign({ usuario: user, nome, ativo: true, trocar: true, temp: senhaProvisoria(), ultimo: null }, nv); DB.team.push(n);
+      track(user, "Conta", "—", "criada");
+      if (nv.diretoria) track(user, "Diretoria", "não", "sim", { restrito: true });
+      if (nv.cobranca) track(user, "Cobrança", "não", "sim", { restrito: true });
+      syncTeam(); save(); return { ok: true, conta: n };
+    }
+    if (t.nome !== nome) { track(t.usuario, "Nome", t.nome, nome); renomear(t.nome, nome); }
+    [["admin", "Admin", false], ["diretoria", "Diretoria", true], ["cobranca", "Cobrança", true]].forEach(([k, l, r]) => { if (ant[k] !== nv[k]) track(t.usuario, l, ant[k] ? "sim" : "não", nv[k] ? "sim" : "não", r ? { restrito: true } : null); });
+    Object.assign(t, { nome }, nv); syncTeam(); save();
+    return { ok: true, conta: t };
+  }
+  function redefinirSenha(usuario, senha) {
+    load(); const q = quemMexe(); if (q.erro) return { ok: false, erro: q.erro };
+    const t = DB.team.find(x => x.usuario === usuario);
+    if (!t) return { ok: false, erro: "Essa pessoa não está na equipe." };
+    if (t.diretoria && !q.me.diretoria) return { ok: false, erro: "Só a Diretoria redefine a senha de um diretor." };
+    if (!t.ativo) return { ok: false, erro: `${t.nome} está desativada. Reative a conta antes de redefinir a senha.` };
+    if (typeof senha !== "string" || senha.trim().length < 8) return { ok: false, erro: "A senha provisória precisa ter ao menos 8 caracteres." };
+    Object.assign(t, { temp: senha, trocar: true, falhas: 0, bloqueadoAte: null });
+    track(t.usuario, "Senha", "—", "redefinida (provisória)"); save();
+    return { ok: true };
+  }
+  /* ativo = false desativa; com itens em aberto, "assume" (nome ou usuário de pessoa ativa) fica com todos eles */
+  function mudarAcesso(usuario, ativoNovo, assume) {
+    load(); const q = quemMexe(); if (q.erro) return { ok: false, erro: q.erro };
+    const t = DB.team.find(x => x.usuario === usuario), lig = !!ativoNovo;
+    if (!t) return { ok: false, erro: "Essa pessoa não está na equipe." };
+    if (t.ativo === lig) return { ok: false, erro: `${t.nome} já está ${lig ? "ativa" : "desativada"}.` };
+    if (t.diretoria && !q.me.diretoria) return { ok: false, erro: "Só a Diretoria desativa ou reativa um diretor." };
+    let quem = null, n = 0;
+    if (!lig) {
+      if (t.diretoria && !outroDiretor(t)) return { ok: false, erro: `Precisa haver ao menos um diretor ativo. ${t.nome} é o último e não pode ser desativado.` };
+      if (t === q.me) return { ok: false, erro: "Você não pode desativar a própria conta." };
+      const ab = abertos(t.nome);
+      if (totalAberto(ab)) {
+        quem = pessoa(assume);
+        const falta = resumoAberto(ab);
+        if (!quem) return { ok: false, erro: `${t.nome} tem ${falta} em aberto. Escolha quem assume antes de desativar.` };
+        if (quem === t || !quem.ativo) return { ok: false, erro: `Quem assume os itens de ${t.nome} precisa ser outra pessoa e estar ativa.` };
+      }
+    }
+    if (quem) n = moverResp(t.nome, quem.nome);
+    t.ativo = lig; track(t.usuario, "Acesso", lig ? "desativado" : "ativo", lig ? "ativo" : "desativado"); syncTeam(); save();
+    return { ok: true, n, assumiu: quem ? quem.nome : null };
   }
 
   /* ---------- listas ao vivo ----------
@@ -428,7 +567,8 @@
 
   /* ---------- histórico de alterações ---------- */
   function fmtVal(k, v) { if (v == null || v === "") return "—"; if (k === "valor") return money(+v); if (/^\d{4}-\d\d-\d\d$/.test(String(v))) return fmtDate(v); return String(v); }
-  function track(ref, label, from, to) { DB.hist.push({ at: now(), who: actor() || "—", ref, label, from: from == null || from === "" ? "—" : String(from), to: to == null || to === "" ? "—" : String(to) }); }
+  /* o = { restrito: true }: a linha só aparece no histórico para a Diretoria */
+  function track(ref, label, from, to, o) { const h = { at: now(), who: actor() || "—", ref, label, from: from == null || from === "" ? "—" : String(from), to: to == null || to === "" ? "—" : String(to) }; if (o && o.restrito) h.restrito = true; DB.hist.push(h); }
   /* aplica os campos de data em obj, registra o que mudou; devolve quantos mudaram */
   function applyEdits(obj, data, labels, ref) {
     let n = 0;
@@ -439,7 +579,7 @@
     return n;
   }
   function histHtml(refs) {
-    const rows = DB.hist.filter(h => refs.includes(h.ref)).sort((a, b) => b.at.localeCompare(a.at));
+    const dir = ehDiretoria(), rows = DB.hist.filter(h => refs.includes(h.ref) && (!h.restrito || dir)).sort((a, b) => b.at.localeCompare(a.at));
     return `<div class="card"><table><tr><th>Quando</th><th>Quem</th><th>Registro</th><th>Campo</th><th>De</th><th>Para</th></tr>
       ${rows.map(h => `<tr><td class="small">${fmtDateTime(h.at)}</td><td>${esc(h.who)}</td><td class="code">${esc(h.ref)}</td><td>${esc(h.label)}</td><td class="muted">${esc(h.from)}</td><td>${esc(h.to)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">Nenhuma alteração registrada ainda.</td></tr>`}</table>
       <p class="small muted">Cada mudança fica guardada com o nome de quem fez. Nada se perde.</p></div>`;
@@ -604,7 +744,7 @@
     localStorage.setItem(KEY + "-area", AREA);
     { const m = member(); if (m && m.ultimaArea !== AREA) { m.ultimaArea = AREA; save(); } }
     document.title = title + " · Viktra CRM (protótipo)";
-    const me = member() || { nome: "", admin: false };
+    const me = member() || { nome: "", admin: false, diretoria: false };
     document.body.innerHTML = `
       <div class="shell">
         <aside class="side">
@@ -613,7 +753,7 @@
           <nav>${AREAS[AREA].nav.map(([h, l]) => `<a href="${h}" class="${h === AREAS[AREA].home ? "home" : ""} ${h === active ? "on" : ""}">${l}</a>`).join("")}</nav>
           <div class="who" id="me">
             <div class="me-name">${esc(me.nome)}</div><div class="me-role">${esc(me.nome ? perfil(me) : "")}</div>
-            ${me.admin ? `<a class="theme-btn" href="equipe.html">⚙ Equipe e acessos</a>` : ""}
+            ${me.admin || me.diretoria ? `<a class="theme-btn" href="equipe.html">⚙ Equipe e acessos</a>` : ""}
             <button type="button" class="theme-btn" id="sair">Sair</button>
             <button type="button" class="theme-btn" id="theme"></button>
             <button type="button" class="theme-btn" id="help">? Como usar esta tela</button>
@@ -1058,7 +1198,7 @@
 
   window.V = {
     FORMAS, TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, ETAPAS, CONTRATO, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
-    load, save, get db() { return DB; }, actor, member, perfil, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
+    load, save, get db() { return DB; }, actor, member, perfil, ehDiretoria, podeCobrar, salvarConta, redefinirSenha, mudarAcesso, emAberto, resumoAberto, transferir, senhaProvisoria, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, criarLocal,
     clientForm, dealForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, areaTasks, taskForm, taskRows, bindTaskRows,

@@ -47,7 +47,7 @@ function render() {
   const grupos = [minhas.length && `<div><h3 style="margin:4px 0 0">Suas metas</h3>${minhas.map(m => V.metaLinha(m)).join("")}</div>`, daEmpresa.length && `<div><h3 style="margin:4px 0 0">Empresa</h3>${daEmpresa.map(m => V.metaLinha(m)).join("")}</div>`].filter(Boolean);
 
   page.innerHTML = `
-  <div class="card" id="w-metas" style="border-top:4px solid var(--orange);margin-bottom:16px"><h2><span>Metas</span><a class="btn ghost sm" href="metas.html">${me.admin ? "Editar metas" : "Ver todas"}</a></h2>
+  <div class="card" id="w-metas" style="border-top:4px solid var(--orange);margin-bottom:16px"><h2><span>Metas</span><a class="btn ghost sm" href="metas.html">${V.ehDiretoria() ? "Editar metas" : "Ver todas"}</a></h2>
     ${grupos.length ? `<div class="${grupos.length === 2 ? "grid g2" : ""}">${grupos.join("")}</div>` : `<p class="empty">Nenhuma meta para este mês.</p>`}
     <p class="small"><a href="metas.html">Metas de toda a equipe e histórico →</a></p>
   </div>
@@ -94,8 +94,8 @@ V.tutorial("painel-comercial-v11", [
   { title: "Bem-vindo ao CRM da Viktra", text: "O sistema tem duas áreas: <b>Comercial</b> (vender) e <b>Pós-venda</b> (executar e acompanhar). Este é o painel do Comercial. Cada tela tem um guia como este: para rever, clique em <b>“Como usar esta tela”</b>." },
   { sel: ".areas", title: "Trocar de área", text: "Clique em <b>Comercial</b> ou <b>Pós-venda</b>. Cada área tem o seu painel, a sua tela Hoje e as suas listas. Os dados são os mesmos: um cliente é um cadastro só." },
   { sel: ".side nav", title: "Menu do Comercial", text: "<b>Painel</b> (esta tela), <b>Hoje</b> (lista do dia), <b>Leads</b> (contatos novos e prospects congelados ou perdidos), <b>Orçamentos</b> (funil de vendas), <b>Prospects</b> (pessoas qualificadas), <b>Empreendimentos</b> (endereços) e <b>Metas</b>." },
-  { sel: "#w-metas", title: "Metas", text: "No topo: as suas metas e as da empresa, com o realizado contado pelo CRM. A marca fina na barra é onde ela deveria estar hoje. Na meta de <b>Valor recebido</b>, o trecho claro depois da barra é o <b>previsto</b> (parcelas a vencer até o fim do mês); o alvo só muda quando o Admin muda. A tela <b>Metas</b> mostra a equipe toda e o histórico." },
-  { sel: "#me", title: "Você entrou com seu usuário", text: "Tudo o que você registra fica com o seu nome. Para trocar de pessoa, clique em Sair. O Admin vê também Equipe e acessos." },
+  { sel: "#w-metas", title: "Metas", text: "No topo: as suas metas e as da empresa, com o realizado contado pelo CRM. A marca fina na barra é onde ela deveria estar hoje. Na meta de <b>Valor recebido</b>, o trecho claro depois da barra é o <b>previsto</b> (parcelas a vencer até o fim do mês); o alvo só muda quando a Diretoria muda. A tela <b>Metas</b> mostra a equipe toda e o histórico." },
+  { sel: "#me", title: "Você entrou com seu usuário", text: "Tudo o que você registra fica com o seu nome. Para trocar de pessoa, clique em Sair. Admin e Diretoria veem também Equipe e acessos." },
   { sel: "#live", title: "Listas ao vivo", text: "As listas se atualizam sozinhas: o que um colega registra aparece na sua tela em poucos segundos, enquanto a aba estiver aberta. Nada é redesenhado enquanto você digita." },
   { sel: ".pagehead .seg", title: "Todos ou Meus", text: "<b>Meus</b> mostra só o que está sob sua responsabilidade." },
   { sel: ".g5", title: "Números do comercial", text: "Leads (e prospects ativos), orçamentos abertos, prontos para fechar, ganhos no mês e conversão. Clique para ver a lista por trás." },

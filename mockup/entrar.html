@@ -5,7 +5,7 @@
 <body>
 <script src="assets/app.js"></script>
 <script>
-/* Tela de login (simulada). No sistema real: contas criadas por um Admin, senha guardada com segurança,
+/* Tela de login (simulada). No sistema real: contas criadas por Admin ou Diretoria, senha guardada com segurança,
    bloqueio de 15 minutos depois de 5 senhas erradas, e tudo por HTTPS. */
 const { esc } = V;
 V.load();
@@ -20,7 +20,7 @@ function shell(inner) {
 }
 
 function telaEntrar(msg) {
-  shell(`<h1>Entrar</h1><p class="muted">Viktra CRM · use o usuário que o Admin criou para você.</p>
+  shell(`<h1>Entrar</h1><p class="muted">Viktra CRM · use o usuário que a empresa criou para você.</p>
     <form id="f" autocomplete="off">
       <label for="u">Usuário</label><input type="text" id="u" name="u" autocapitalize="none" spellcheck="false" required>
       <label for="p">Senha</label><input type="password" id="p" name="p" required>
@@ -28,8 +28,8 @@ function telaEntrar(msg) {
       ${msg ? `<p class="err" role="alert">${esc(msg)}</p>` : ""}
       <button class="btn">Entrar</button>
     </form>
-    <p class="small muted">Esqueceu a senha? Peça a um Admin para redefinir. Depois de ${LIMITE} senhas erradas, a conta fica bloqueada por ${BLOQUEIO_MIN} minutos.</p>
-    <div class="hint small"><b>Protótipo:</b> entre como <code>joao</code> (Admin), <code>andrey</code> ou <code>jessica</code>, com qualquer senha. Contas criadas em <i>Equipe e acessos</i> usam a senha provisória mostrada lá. <b>Não digite uma senha real.</b></div>`);
+    <p class="small muted">Esqueceu a senha? Peça a um Admin ou à Diretoria para redefinir. Depois de ${LIMITE} senhas erradas, a conta fica bloqueada por ${BLOQUEIO_MIN} minutos.</p>
+    <div class="hint small"><b>Protótipo:</b> entre como <code>joao</code>, <code>jessica</code>, <code>andrey</code>, <code>ricardo</code> ou <code>vitor</code>, com qualquer senha: cada um com um perfil diferente. Contas criadas em <i>Equipe e acessos</i> usam a senha provisória mostrada lá. <b>Não digite uma senha real.</b></div>`);
   document.getElementById("u").focus();
   document.getElementById("f").onsubmit = e => {
     e.preventDefault();

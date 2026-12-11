@@ -1,4 +1,4 @@
-/* Metas: o catálogo de indicadores que o CRM conta sozinho, o cálculo do progresso e o formulário (só Admin).
+/* Metas: o catálogo de indicadores que o CRM conta sozinho, o cálculo do progresso e o formulário (só Diretoria).
    Uma meta = indicador + quem (empresa ou uma pessoa) + período (mês, trimestre ou ano) + alvo + filtro opcional (setor, origem).
    Cada período guarda as próprias metas: mudar dezembro não reescreve novembro. */
 (function () {
@@ -91,21 +91,29 @@
       <div class="meta-top"><span>${titulo(m, o.quem)}</span><span class="tag ${cls}">${txt}</span><span class="pct">${p.pct}%</span></div>
       <div class="mb" title="A marca mostra onde a barra deveria estar hoje para bater a meta no fim do período"><i class="${p.st === "batida" || p.st === "ritmo" ? "ok" : ""}" style="width:${Math.min(100, p.pct)}%"></i>${prevPct > 0 ? `<b style="left:${Math.min(100, p.pct)}%;width:${prevPct}%"></b>` : ""}${p.frac > 0 && p.frac < 1 ? `<s style="left:${100 * p.frac}%"></s>` : ""}</div>
       <div class="meta-foot small"><span class="muted">${fmt(m, p.feito)} de ${fmt(m, m.alvo)}${falta}${rec}${pv}</span>
-        ${o.detalhe || o.admin ? `<span class="meta-acts">${o.detalhe ? `<button type="button" class="lnk" data-det="${m.id}">O que contou (${p.its.length})</button>` : ""}${o.admin ? ` · <button type="button" class="lnk" data-ed="${m.id}">Editar</button> · <button type="button" class="lnk" data-arq="${m.id}">Arquivar</button>` : ""}</span>` : ""}</div>
+        ${o.detalhe || o.edita ? `<span class="meta-acts">${o.detalhe ? `<button type="button" class="lnk" data-det="${m.id}">O que contou (${p.its.length})</button>` : ""}${o.edita ? ` · <button type="button" class="lnk" data-ed="${m.id}">Editar</button> · <button type="button" class="lnk" data-arq="${m.id}">Arquivar</button>` : ""}</span>` : ""}</div>
       ${o.detalhe ? `<div class="meta-det hidden" id="det-${m.id}">${p.its.map(x => `<div><span class="muted small">${V.fmtDate(x.at)}</span> <a href="${x.href}">${esc(x.txt)}</a>${x.v != null && IND[m.ind].rs ? ` <span class="small">${money(x.v)}</span>` : ""}</div>`).join("") || `<p class="empty small">Nada ainda.</p>`}</div>` : ""}
     </div>`;
   }
   function bindLinhas(root, after) {
     root.querySelectorAll("[data-det]").forEach(b => b.onclick = () => root.querySelector("#det-" + b.dataset.det).classList.toggle("hidden"));
     root.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => metaForm(V.db.metas.find(m => m.id === +b.dataset.ed), null, after));
-    root.querySelectorAll("[data-arq]").forEach(b => b.onclick = () => { const m = V.db.metas.find(x => x.id === +b.dataset.arq); V.arquivar(m, "Metas", `a meta “${nomeMeta(m)}”`, after); });
+    root.querySelectorAll("[data-arq]").forEach(b => b.onclick = () => arquivarMeta(+b.dataset.arq, after));
   }
   function nomeMeta(m) { return `${m.quem === "empresa" ? "Empresa" : m.quem} · ${IND[m.ind].nome}${m.setor ? " · " + m.setor : ""}${m.origem ? " · origem " + m.origem : ""} · ${perLabel(m.per)}`; }
   const chave = m => [m.ind, m.quem, m.per, m.setor || "", m.origem || ""].join("|");
 
-  /* ---------- formulário (só Admin) ---------- */
+  /* só a Diretoria mexe nas metas: a regra vale nas funções, não só nos botões */
+  function soDiretoria(acao) { if (V.ehDiretoria()) return true; toast(`Só a Diretoria ${acao} metas.`); return false; }
+  function arquivarMeta(id, after) {
+    if (!soDiretoria("arquiva")) return;
+    const m = V.db.metas.find(x => x.id === id && V.ativo(x)); if (!m) { toast("Essa meta não existe mais."); return; }
+    V.arquivar(m, "Metas", `a meta “${nomeMeta(m)}”`, after);
+  }
+
+  /* ---------- formulário (só Diretoria) ---------- */
   function metaForm(m, perPadrao, after) {
-    if (!(V.member() || {}).admin) { toast("Só quem é Admin cria e edita metas."); return; }
+    if (!soDiretoria("cria e edita")) return;
     const isNew = !m; m = m || { ind: "valorFechado", quem: "empresa", per: perPadrao || perOf("mes"), alvo: "", setor: "", origem: "" };
     const t = today(), pers = new Set([m.per]);
     for (let i = -1; i <= 3; i++) pers.add(perOf("mes", new Date(t.getFullYear(), t.getMonth() + i, 1)));
@@ -146,6 +154,7 @@
 
   /* copia as metas mensais de um mês para o seguinte (pula as que já existem) */
   function copiarMes(de, para, after) {
+    if (!soDiretoria("copia")) return;
     const who = needActor(); if (!who) return;
     const ja = new Set(V.db.metas.filter(V.ativo).map(chave));
     const novas = V.db.metas.filter(m => V.ativo(m) && m.per === de).map(m => Object.assign({}, m, { id: 0, per: para, arq: null })).filter(m => !ja.has(chave(m)));
@@ -155,5 +164,5 @@
     toast(`${novas.length} meta(s) copiada(s) de ${perLabel(de)}. Ajuste os alvos se precisar.`); after && after();
   }
 
-  Object.assign(V, { IND, GRUPOS, perOf, perKind, perRange, perShift, perLabel, perStart, metasDoMes: doMes, metaItens: itens, metaProgresso: progresso, metaLinha: linha, bindMetas: bindLinhas, metaForm, copiarMetas: copiarMes, metaTitulo: titulo, metaNome: nomeMeta });
+  Object.assign(V, { IND, GRUPOS, perOf, perKind, perRange, perShift, perLabel, perStart, metasDoMes: doMes, metaItens: itens, metaProgresso: progresso, metaLinha: linha, bindMetas: bindLinhas, metaForm, arquivarMeta, copiarMetas: copiarMes, metaTitulo: titulo, metaNome: nomeMeta });
 })();
