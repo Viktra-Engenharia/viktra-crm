@@ -9,6 +9,7 @@
     leads: { nome: "Novos leads", grupo: "Prospecção", credito: "Responsável pelo lead", filtros: ["origem"], como: "Leads cadastrados no período, inclusive os que já viraram prospect." },
     conversoes: { nome: "Leads que viraram prospect", grupo: "Prospecção", credito: "Responsável pelo prospect", filtros: ["origem"], como: "Leads convertidos em prospect no período." },
     contatos: { nome: "Contatos registrados", grupo: "Prospecção", credito: "Quem registrou", filtros: [], como: "Ligações, mensagens, e-mails e visitas registrados em leads, prospects e orçamentos." },
+    followups: { nome: "Follow-ups realizados (parte dos contatos)", grupo: "Prospecção", credito: "Quem registrou", filtros: [], como: "Contatos de orçamentos que já tinham um contato anterior registrado no mesmo orçamento. O primeiro contato de cada orçamento e os contatos de leads ou sem orçamento não entram. Já estão contados em Contatos registrados." },
     visitas: { nome: "Visitas técnicas feitas", grupo: "Prospecção", credito: "Quem participou", filtros: [], como: "Reuniões do tipo Visita técnica já realizadas no período." },
     enviados: { nome: "Orçamentos enviados", grupo: "Funil", credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Orçamentos com data de envio ao cliente dentro do período." },
     valorEnviado: { nome: "Valor orçado enviado", grupo: "Funil", rs: true, credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Soma do valor dos orçamentos enviados ao cliente no período." },
@@ -45,6 +46,10 @@
       case "conversoes": return db.clients.filter(c => c.lead && inRange(c.desde, r) && ok(c.resp, null, c.origem)).map(c => ({ at: c.desde, txt: `${c.lead} → ${c.psp} · ${c.nome}`, href: `cliente.html?id=${c.id}` }));
       case "contatos": return db.interactions.filter(i => inRange(i.at, r) && (!quem || i.by === quem)).map(i => ({ at: i.at, txt: `${i.kind} · ${cli(i.clientId).nome}${i.dealId ? ` (${i.dealId})` : ""}`, href: i.dealId ? `orcamento.html?id=${i.dealId}` : `cliente.html?id=${i.clientId}` }))
         .concat(db.leads.filter(V.ativo).flatMap(l => (l.contatos || []).filter(x => inRange(x.at, r) && (!quem || x.by === quem)).map(x => ({ at: x.at, txt: `${x.kind} · ${l.nome} (${l.id})`, href: "leads.html" }))));
+      case "followups": { /* contato com orçamento que tem outro anterior (dia menor, ou mesmo dia e id menor), mesmo fora do período */
+        const antes = (x, y) => x.at.slice(0, 10) < y.at.slice(0, 10) || (x.at.slice(0, 10) === y.at.slice(0, 10) && x.id < y.id);
+        return db.interactions.filter(i => i.dealId && inRange(i.at, r) && (!quem || i.by === quem) && db.interactions.some(o => o !== i && o.dealId === i.dealId && antes(o, i)))
+          .map(i => ({ at: i.at, txt: `${i.kind} · ${cli(i.clientId).nome} (${i.dealId})`, href: `orcamento.html?id=${i.dealId}` })); }
       case "visitas": case "pvReunioes": return db.meetings.filter(x => V.ativo(x) && (m.ind === "visitas" ? x.kind === "Visita técnica" : x.area === "posvenda") && inRange(x.at, r) && feita(x.at) && (!quem || x.team.includes(quem)))
         .map(x => ({ at: x.at.slice(0, 10), txt: `${x.kind} · ${cli(x.clientId).nome}`, href: `cliente.html?id=${x.clientId}&tab=reunioes` }));
       case "enviados": case "valorEnviado": return db.deals.filter(d => V.ativo(d) && inRange(d.orcEnviado, r) && ok(d.resp, d.setor, d.origem)).map(d => ({ at: d.orcEnviado, v: d.valor, txt: `${d.id} · ${d.titulo}`, href: `orcamento.html?id=${d.id}` }));
