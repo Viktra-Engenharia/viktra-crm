@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="assets/style.css"></head>
 <body>
 <script src="assets/app.js"></script>
+<script src="assets/tarefas.js"></script>
 <script src="assets/metas.js"></script>
 <script src="assets/graficos.js"></script>
 <script>
@@ -22,7 +23,7 @@ function render() {
   const semContrato = projs.filter(p => V.semContrato(p));
   const paraAgendar = aguard.filter(p => p.contrato);
   const agenda = projs.filter(p => p.sit === "Agendada" && p.agendado && daysFromToday(p.agendado) >= 0 && daysFromToday(p.agendado) <= 14).sort((a, b) => a.agendado.localeCompare(b.agendado));
-  const tarefas = V.areaTasks("posvenda").filter(t => mine(t.resp) && daysFromToday(t.due) <= 0).length;
+  const tarefas = V.tarefasArea("posvenda").filter(t => mine(t.resp) && daysFromToday(t.due) <= 0).length;
   const done = projs.filter(p => p.sit === "Concluída");
   const cur = done.filter(p => inRange(p.concluido, periodRange(periodo, 0)));
   const prev = done.filter(p => inRange(p.concluido, periodRange(periodo, -1)));

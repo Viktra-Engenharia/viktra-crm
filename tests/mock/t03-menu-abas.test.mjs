@@ -7,7 +7,7 @@ const semNumero = txt => txt.map(t => t.replace(/\s*\(\d+\)$/, ""));
 test("menu do comercial na ordem nova e Painel com destaque", async () => {
   const t = await abrir("index.html");
   try {
-    assert.deepEqual(await t.page.locator(".side nav a").allTextContents(), ["Painel", "Hoje", "Leads", "Orçamentos", "Prospects", "Empreendimentos", "Metas"]);
+    assert.deepEqual(await t.page.locator(".side nav a").evaluateAll(l => l.map(a => [...a.childNodes].filter(n => !(n.classList && n.classList.contains("badge"))).map(n => n.textContent).join(""))), ["Painel", "Hoje", "Leads", "Orçamentos", "Prospects", "Empreendimentos", "Metas"]);
     assert.equal(await t.page.locator(".side nav a.home").count(), 1);
     await t.ir("orcamentos.html");
     assert.equal(await t.page.locator(".side nav a.home").getAttribute("href"), "index.html");

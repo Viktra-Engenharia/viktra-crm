@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="assets/style.css"></head>
 <body>
 <script src="assets/app.js"></script>
+<script src="assets/tarefas.js"></script>
 <script src="assets/forms.js"></script>
 <script src="assets/metas.js"></script>
 <script src="assets/graficos.js"></script>
@@ -18,7 +19,7 @@ function render() {
   const prospAtivos = new Set(deals.map(d => d.clientId).filter(id => !V.isClient(V.client(id)))).size;
   const late = deals.filter(d => d.prox && daysFromToday(d.prox) < 0).length;
   const hoje = deals.filter(d => d.prox && daysFromToday(d.prox) === 0).length;
-  const tarefas = V.areaTasks("comercial").filter(t => mine(t.resp) && daysFromToday(t.due) <= 0).length;
+  const tarefas = V.tarefasArea("comercial").filter(t => mine(t.resp) && daysFromToday(t.due) <= 0).length;
   const prontos = deals.filter(d => d.stage === "Orçamento enviado" || d.stage === "Negociação")
     .sort((a, b) => (b.temp === "Quente") - (a.temp === "Quente") || (a.orcEnviado || "").localeCompare(b.orcEnviado || ""));
   const ganhosMes = db.deals.filter(d => d.status === "ganha" && inRange(d.fechado, periodRange("mes", 0)) && mine(d.resp));

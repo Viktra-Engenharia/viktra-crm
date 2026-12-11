@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="assets/style.css"></head>
 <body>
 <script src="assets/app.js"></script>
+<script src="assets/tarefas.js"></script>
 <script>
 const { esc, money, fmtDate, rel, daysFromToday, fold, digits } = V;
 const ABAS = [["leads", "Leads"], ["congelados", "Congelados"], ["perdidos", "Perdidos"]];
@@ -37,11 +38,11 @@ function abaLeads() {
     <table><tr><th>Lead</th><th>Nome</th><th>Interesse</th><th>Origem</th><th>Próximo contato</th><th>Último contato</th><th>Resp.</th><th style="width:250px"></th></tr>
     ${list.map(l => { const u = l.contatos[l.contatos.length - 1];
       return `<tr><td><span class="code">${esc(l.id)}</span> ${V.arqTag(l)}<div class="small muted">entrou ${rel(l.criado)}</div></td>
-      <td><a href="#" data-ed="${l.id}">${esc(l.nome)}</a><div class="small muted">${esc(l.tel)} · ${esc(l.cidade)}</div>${l.nota ? `<div class="small muted">${esc(l.nota)}</div>` : ""}</td>
+      <td><a href="#" data-ed="${l.id}">${esc(l.nome)}</a><div class="small muted">${esc(l.tel)} · ${esc(l.cidade)}</div>${l.nota ? `<div class="small muted">${esc(l.nota)}</div>` : ""}${(ts => ts.length ? `<div class="tk-lead" style="margin-top:6px"><div class="small"><b>Tarefas</b></div>${V.tarefasHtml(ts)}</div>` : "")(V.tarefasDe("lead", l.id))}</td>
       <td>${esc(l.interesse || "—")}</td><td>${esc(l.origem)}</td><td>${dueTag(l.prox)}${l.prox ? `<div class="small muted">${fmtDate(l.prox)}</div>` : ""}</td>
       <td class="small">${u ? `${esc(u.kind)} · ${rel(u.at)}<div class="muted">${esc(u.text)}</div>` : `<span class="muted">nenhum</span>`}</td><td>${esc(l.resp)}</td>
       <td style="min-width:230px">${l.arq ? `<button class="btn ghost sm" data-desarq="${l.id}">Desarquivar</button>` : `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-cv="${l.id}">Virar prospect</button><button class="btn sec sm" data-orc="${l.id}">+ Orçamento</button></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn ghost sm" data-ct="${l.id}">Registrar contato</button><button class="btn ghost sm" data-arq="${l.id}">Arquivar</button></div>`}</td></tr>`; }).join("") || `<tr><td colspan="8" class="empty">Nenhum lead com esses filtros.</td></tr>`}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn ghost sm" data-ct="${l.id}">Registrar contato</button><button class="btn ghost sm" data-tn="${l.id}">+ Tarefa</button><button class="btn ghost sm" data-arq="${l.id}">Arquivar</button></div>`}</td></tr>`; }).join("") || `<tr><td colspan="8" class="empty">Nenhum lead com esses filtros.</td></tr>`}
     </table>
     <p class="note">Quando o lead vira prospect, ele <b>sai desta lista</b>: os dados e os contatos passam para o cadastro do prospect (PSP), que mostra "veio do LEAD-…". Criar um orçamento também faz a conversão, porque orçamento só existe para prospect.</p>` };
 }
@@ -92,6 +93,8 @@ function render() {
   const L = id => V.lead(id);
   page.querySelectorAll("[data-ed]").forEach(a => a.onclick = e => { e.preventDefault(); V.leadForm(L(a.dataset.ed), render); });
   page.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => V.leadContact(L(b.dataset.ct), render));
+  page.querySelectorAll("[data-tn]").forEach(b => b.onclick = () => V.tarefaForm({ ref: { tipo: "lead", id: b.dataset.tn } }, render));
+  V.bindTarefas(page, render);
   page.querySelectorAll("[data-cv]").forEach(b => b.onclick = () => V.converterLead(L(b.dataset.cv), (c, orc) => orc ? render() : (location.href = "cliente.html?id=" + c.id), false));
   page.querySelectorAll("[data-orc]").forEach(b => b.onclick = () => V.converterLead(L(b.dataset.orc), (c, orc) => orc ? render() : (location.href = "cliente.html?id=" + c.id), true));
   page.querySelectorAll("[data-arq]").forEach(b => b.onclick = () => { const l = L(b.dataset.arq); V.arquivar(l, l.id, `o lead ${l.nome}`, render); });
@@ -101,11 +104,12 @@ function render() {
 }
 render();
 const aba = k => () => { if (st.aba !== k) { st.aba = k; render(); } };
-V.tutorial("leads-v5", [
+V.tutorial("leads-v6", [
   { title: "Leads", text: "O caminho é <b>Lead → Prospect → Cliente</b>. O lead é um contato ainda não qualificado. Quando vira prospect, <b>sai desta lista</b> e fica só o prospect (diferente do prospect que vira cliente, que continua em Prospects)." },
   { sel: "#abas", before: aba("leads"), title: "Três abas", text: "<b>Leads</b>: contatos novos. <b>Congelados</b>: prospects com algum orçamento congelado. <b>Perdidos</b>: prospects que perderam todos os orçamentos. As duas últimas guardam <b>prospects</b>, não orçamentos." },
   { sel: "#novo", title: "Novo lead", text: "Basta o nome e um jeito de falar com a pessoa. O sistema avisa se o telefone ou o nome já existe como lead, prospect ou cliente." },
   { sel: "[data-cv]", before: aba("leads"), title: "Virar prospect", text: "Quando o contato tem um serviço para orçar, clique em <b>Virar prospect</b>. <b>+ Orçamento</b> faz a mesma conversão e já abre o primeiro orçamento." },
+  { sel: "[data-tn]", before: aba("leads"), title: "Tarefas do lead", text: "<b>+ Tarefa</b> pede algo a alguém sobre este lead. As tarefas aparecem abaixo do nome e vão junto quando o lead vira prospect." },
   { sel: "#abas", before: aba("perdidos"), title: "Congelados e perdidos", text: "Mostram quando retomar e, nos perdidos, a classificação de cada perda. <b>Reabrir</b> devolve o orçamento ao quadro." },
 ]);
 </script>

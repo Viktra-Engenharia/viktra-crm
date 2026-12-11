@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="assets/style.css"></head>
 <body>
 <script src="assets/app.js"></script>
+<script src="assets/tarefas.js"></script>
 <script src="assets/forms.js"></script>
 <script>
 const { esc, money, fmtDate, fmtDateTime, rel } = V;
@@ -78,10 +79,13 @@ function render() {
       ${f("Contrato assinado", p.contrato ? `${fmtDate(p.contrato)} · ${rel(p.contrato)}` : `<span class="tag media">pendente</span>`)}${f("Agendado para", p.agendado ? `${fmtDate(p.agendado)} · ${rel(p.agendado)}` : "")}${f("Concluído em", fmtDate(p.concluido))}
     </div>
   </div>
+  <div style="margin-top:16px">${V.tarefasCard(V.tarefasDe("projeto", p.code))}</div>
   <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
   ${tab === "etapas" ? etapas() : tab === "info" ? info() : tab === "obs" ? obs() : V.histHtml([p.code])}`;
 
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", `?id=${p.code}&tab=${tab}`); render(); });
+  page.querySelector("#nt").onclick = () => V.tarefaForm({ ref: { tipo: "projeto", id: p.code } }, render);
+  V.bindTarefas(page, render);
   page.querySelector("#sit").onchange = e => {
     if (!V.needActor()) { e.target.value = p.sit; return; }
     if (e.target.value === "Agendada") { e.target.value = p.sit; V.agendarForm(p, render); return; }
@@ -107,9 +111,10 @@ function render() {
 render();
 V.live(render, true);
 const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
-V.tutorial("projeto-v4", [
+V.tutorial("projeto-v5", [
   { title: "Página do projeto", text: "Um projeto é um serviço vendido (solar, boiler, piscina, elétrica) numa obra. Ele é <b>gerado</b> por um orçamento ganho. Aqui se acompanha a execução." },
   { sel: "#p-resumo", title: "Situação e dados", text: "Aguardando agendamento → Agendada → Em andamento → Concluída. Cancelar um projeto é <b>arquivá-lo</b>, com o motivo. O <b>contrato</b> é feito pelo pós-venda: <b>Contrato assinado</b> libera o <b>Agendar</b>, e só então a obra pode começar." },
+  { sel: "#tk-card", title: "Tarefas", text: "O que foi pedido a alguém sobre este projeto. <b>+ Tarefa</b> cria uma nova, com responsável e prazo; ela aparece na tela Hoje de quem vai fazer." },
   { sel: "#p-etapas", before: abaTour("etapas"), title: "Etapas", text: "Marque cada etapa quando for feita: o sistema guarda a data e quem marcou. A primeira é sempre a assinatura do contrato. Dá para adicionar etapas específicas deste projeto." },
   { sel: ".tabs", title: "Abas", text: "<b>Etapas</b>, o que falta fazer. <b>Informações</b>: unidade consumidora, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. <b>Observações</b>: anotações livres sobre o projeto, com nome e data. <b>Evolução</b>: tudo o que mudou, com nome e data." },
 ]);

@@ -213,14 +213,14 @@
       return { id, obr, clientId, end, cidade, tipo, desde: off(desde), virouObra: obr ? virou : null, arq: null, projetos };
     });
     const meetings = [
-      { id: 1, area: "comercial", clientId: 1, code: "CLI-058/M1", at: off(-60) + "T10:00", kind: "Visita técnica", team: ["João"], cliPart: "Maria", notes: "Telhado de cerâmica, face norte livre. Quadro elétrico antigo – avaliar troca do disjuntor geral.\nCliente quer boiler junto, mas só depois do solar.", actions: [{ t: "Enviar orçamento solar + opção com boiler", done: true, due: off(-55), resp: "João" }], by: "João" },
-      { id: 2, area: "posvenda", clientId: 1, code: "CLI-058/M2", at: off(-20) + "T15:30", kind: "Reunião de alinhamento", team: ["Andrey", "João"], cliPart: "Maria e o marido", notes: "Satisfeitos com a geração do primeiro mês. Pediram ampliação de 3 kWp para o carro elétrico que vão comprar em 2027.\nAndrey ofereceu condição especial se fecharem até o fim do ano.", actions: [{ t: "Orçamento da ampliação +3 kWp", done: true, due: off(-15), resp: "João" }, { t: "Confirmar prazo do boiler com fornecedor", done: false, due: off(-2), resp: "Andrey" }], by: "Andrey" },
-      { id: 3, area: "comercial", clientId: 5, code: "PSP-150/M1", at: off(-8) + "T09:00", kind: "Apresentação de orçamento", team: ["Andrey"], cliPart: "Dr. Exemplo (sócio)", notes: "Gostaram do orçamento. Dúvida principal: financiamento em 60x. Sócio decide com o contador até sexta.", actions: [{ t: "Simular financiamento 60x", done: false, due: off(0), resp: "Andrey" }], by: "Andrey" },
-      { id: 4, area: "comercial", clientId: 6, code: "PSP-131/M1", at: off(-2) + "T14:00", kind: "Visita técnica", team: ["Jessica"], cliPart: "Gerente da fazenda", notes: "", actions: [], by: "Jessica" },
-      { id: 5, area: "comercial", clientId: 10, code: "PSP-120/M1", at: off(-12) + "T11:00", kind: "Apresentação de orçamento", team: ["Andrey"], cliPart: "Diretora do hotel", notes: "Hotel quer começar pelo boiler (custo de gás alto). Solar fica para o segundo semestre.", actions: [{ t: "Refazer o orçamento em duas fases", done: false, due: off(-5), resp: "Andrey" }], by: "Andrey" },
-      { id: 6, area: "comercial", clientId: 12, code: "CLI-052/M1", at: off(2) + "T10:00", kind: "Visita técnica", team: ["João", "Andrey"], cliPart: "Engenheiro da planta", notes: "", actions: [], by: "João" },
-      { id: 7, area: "comercial", clientId: 4, code: "PSP-142/M1", at: off(4) + "T16:00", kind: "Apresentação de orçamento", team: ["Andrey", "João"], cliPart: "Carlos", notes: "", actions: [], by: "João" },
-      { id: 8, area: "posvenda", clientId: 3, code: "CLI-063/M1", at: off(-5) + "T08:30", kind: "Pós-venda", team: ["Jessica"], cliPart: "Dono da padaria", notes: "", actions: [], by: "Jessica" },
+      { id: 1, area: "comercial", clientId: 1, code: "CLI-058/M1", at: off(-60) + "T10:00", kind: "Visita técnica", team: ["João"], cliPart: "Maria", notes: "Telhado de cerâmica, face norte livre. Quadro elétrico antigo – avaliar troca do disjuntor geral.\nCliente quer boiler junto, mas só depois do solar.", by: "João" },
+      { id: 2, area: "posvenda", clientId: 1, code: "CLI-058/M2", at: off(-20) + "T15:30", kind: "Reunião de alinhamento", team: ["Andrey", "João"], cliPart: "Maria e o marido", notes: "Satisfeitos com a geração do primeiro mês. Pediram ampliação de 3 kWp para o carro elétrico que vão comprar em 2027.\nAndrey ofereceu condição especial se fecharem até o fim do ano.", by: "Andrey" },
+      { id: 3, area: "comercial", clientId: 5, code: "PSP-150/M1", at: off(-8) + "T09:00", kind: "Apresentação de orçamento", team: ["Andrey"], cliPart: "Dr. Exemplo (sócio)", notes: "Gostaram do orçamento. Dúvida principal: financiamento em 60x. Sócio decide com o contador até sexta.", by: "Andrey" },
+      { id: 4, area: "comercial", clientId: 6, code: "PSP-131/M1", at: off(-2) + "T14:00", kind: "Visita técnica", team: ["Jessica"], cliPart: "Gerente da fazenda", notes: "", by: "Jessica" },
+      { id: 5, area: "comercial", clientId: 10, code: "PSP-120/M1", at: off(-12) + "T11:00", kind: "Apresentação de orçamento", team: ["Andrey"], cliPart: "Diretora do hotel", notes: "Hotel quer começar pelo boiler (custo de gás alto). Solar fica para o segundo semestre.", by: "Andrey" },
+      { id: 6, area: "comercial", clientId: 12, code: "CLI-052/M1", at: off(2) + "T10:00", kind: "Visita técnica", team: ["João", "Andrey"], cliPart: "Engenheiro da planta", notes: "", by: "João" },
+      { id: 7, area: "comercial", clientId: 4, code: "PSP-142/M1", at: off(4) + "T16:00", kind: "Apresentação de orçamento", team: ["Andrey", "João"], cliPart: "Carlos", notes: "", by: "João" },
+      { id: 8, area: "posvenda", clientId: 3, code: "CLI-063/M1", at: off(-5) + "T08:30", kind: "Pós-venda", team: ["Jessica"], cliPart: "Dono da padaria", notes: "", by: "Jessica" },
     ].map(m => Object.assign({ arq: null }, m));
     const interactions = [
       { id: 1, clientId: 4, dealId: "ORC-201", at: off(-9), kind: "E-mail", text: "Orçamento v1 enviado por e-mail.", by: "João" },
@@ -234,18 +234,36 @@
       { id: 9, clientId: 13, dealId: "ORC-220", at: off(-7), kind: "Visita", text: "Apresentação para a diretoria da construtora. Querem visita técnica no terreno.", by: "João" },
       { id: 10, clientId: 2, dealId: "ORC-219", at: off(-4), kind: "E-mail", text: "Orçamento dos carregadores enviado ao síndico.", by: "Andrey" },
     ];
+    /* tarefas entre pessoas (inclusive os itens de ação das reuniões, ligados pelo código da reunião).
+       Quem pediu e quem faz; "vista" = a pessoa já viu a tarefa nova (quem faz) ou a conclusão (quem pediu). */
+    const TK = (t, pediu, resp, due, ref, ex) => Object.assign({ id: 0, t, pediu, resp, due: off(due), status: "a_fazer", ref: { tipo: ref[0], id: ref[1] }, reuniao: null, criada: off(due < 0 ? due - 5 : -1) + "T09:00", feita: null, vistaResp: true, vistaPediu: true, arq: null }, ex || {});
+    const FEITA = (por, dias) => ({ status: "concluida", feita: { em: off(dias) + "T16:20", por } });
     const tasks = [
-      { id: 1, area: "comercial", clientId: 6, t: "Enviar fotos da visita para o projetista", due: off(-1), resp: "Jessica", done: false },
-      { id: 2, area: "posvenda", clientId: 2, t: "Confirmar acesso da equipe ao telhado (Bloco A)", due: off(0), resp: "Andrey", done: false },
-      { id: 3, area: "posvenda", clientId: 3, t: "Ligar para agendar instalação do solar", due: off(-3), resp: "Jessica", done: false },
-      { id: 4, area: "posvenda", clientId: 9, t: "Pesquisa de satisfação após a instalação", due: off(1), resp: "Andrey", done: false },
-    ].map(t => Object.assign({ arq: null }, t));
+      TK("Enviar fotos da visita para o projetista", "Andrey", "Jessica", -1, ["cliente", 6]),
+      TK("Confirmar acesso da equipe ao telhado (Bloco A)", "João", "Andrey", 0, ["cliente", 2]),
+      TK("Ligar para agendar instalação do solar", "Andrey", "Jessica", -3, ["cliente", 3]),
+      TK("Pesquisa de satisfação após a instalação", "Andrey", "Andrey", 1, ["cliente", 9]),
+      /* itens de ação das reuniões */
+      TK("Enviar orçamento solar + opção com boiler", "João", "João", -55, ["cliente", 1], Object.assign({ reuniao: "CLI-058/M1" }, FEITA("João", -55))),
+      TK("Orçamento da ampliação +3 kWp", "Andrey", "João", -15, ["cliente", 1], Object.assign({ reuniao: "CLI-058/M2" }, FEITA("João", -15))),
+      TK("Confirmar prazo do boiler com fornecedor", "Andrey", "Andrey", -2, ["cliente", 1], { reuniao: "CLI-058/M2" }),
+      TK("Simular financiamento 60x", "Andrey", "Andrey", 0, ["cliente", 5], { reuniao: "PSP-150/M1" }),
+      TK("Refazer o orçamento em duas fases", "Andrey", "Andrey", -5, ["cliente", 10], { reuniao: "PSP-120/M1" }),
+      /* exemplos para ver o fluxo: um pedido novo, um atrasado e uma conclusão ainda não vista */
+      TK("Validar a solução técnica antes de fechar a condição de pagamento", "João", "Ricardo", 1, ["orcamento", "ORC-201"], { vistaResp: false, criada: off(0) + "T08:40" }),
+      TK("Conferir a economia da simulação em 60x com o sócio", "Andrey", "João", -2, ["orcamento", "ORC-203"], { vistaResp: false, criada: off(-4) + "T10:15" }),
+      TK("Mandar o relatório da visita da fazenda", "João", "Jessica", -1, ["orcamento", "ORC-204"], Object.assign({ vistaPediu: false, criada: off(-3) + "T09:30" }, FEITA("Jessica", -1))),
+    ].map((t, i) => Object.assign(t, { id: i + 1 }));
     const hist = [
       { at: off(-3) + "T10:12", who: "Andrey", ref: "CLI-063", label: "Responsável", from: "João", to: "Jessica" },
       { at: off(-2) + "T16:40", who: "João", ref: "ORC-201", label: "Etapa", from: "Visita técnica", to: "Orçamento enviado" },
+      { at: off(-3) + "T09:30", who: "João", ref: "ORC-204", label: "Tarefa", from: "—", to: "pedida a Jessica: Mandar o relatório da visita da fazenda" },
+      { at: off(-1) + "T16:20", who: "Jessica", ref: "ORC-204", label: "Tarefa", from: "—", to: "concluída: Mandar o relatório da visita da fazenda" },
+      { at: off(-4) + "T10:15", who: "Andrey", ref: "ORC-203", label: "Tarefa", from: "—", to: "pedida a João: Conferir a economia da simulação em 60x com o sócio" },
+      { at: off(0) + "T08:40", who: "João", ref: "ORC-201", label: "Tarefa", from: "—", to: "pedida a Ricardo: Validar a solução técnica antes de fechar a condição de pagamento" },
     ];
     const metas = seedMetas();
-    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: 4, emp: 45, obr: 112, meta: metas.length }, alertas: { contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
+    return { team: seedTeam(), clients, leads, locais, deals, meetings, interactions, tasks, hist, metas, seq: { lead: 31, psp: 159, cli: 70, orc: o, mt: 8, it: 10, tk: tasks.length, emp: 45, obr: 112, meta: metas.length }, alertas: { contratoPendente: 5, semAgendamento: 7, orcSemRetorno: 7, reuniaoSemNotas: 1, etapaParada: 10, posSemContato: 30 } };
   }
 
   /* equipe: contas de acesso (no sistema real, criadas por Admin ou Diretoria; sem cadastro aberto).
@@ -285,12 +303,33 @@
 
   /* ---------- armazenamento ---------- */
   let DB;
+  /* dados antigos: tarefa no formato { area, clientId, done } e itens de ação guardados dentro da reunião viram tarefas comuns (sem perder nada) */
+  function migrarTarefas() {
+    let mudou = false;
+    if (!DB.seq) DB.seq = {};
+    if (!Array.isArray(DB.tasks)) { DB.tasks = []; mudou = true; }
+    DB.seq.tk = Math.max(DB.seq.tk || 0, ...DB.tasks.map(t => t.id || 0));
+    DB.tasks = DB.tasks.map(t => {
+      if (!t || t.status) return t;
+      mudou = true; const due = t.due || off(0);
+      return { id: t.id, t: t.t, pediu: t.resp, resp: t.resp, due, status: t.done ? "concluida" : "a_fazer", ref: { tipo: "cliente", id: t.clientId }, reuniao: null, criada: now(), feita: t.done ? { em: due, por: t.resp } : null, vistaResp: true, vistaPediu: true, arq: t.arq || null };
+    });
+    (DB.meetings || []).forEach(m => {
+      if (!Array.isArray(m.actions)) return;
+      mudou = true;
+      m.actions.forEach(a => { const due = a.due || m.at.slice(0, 10), pediu = m.by || a.resp;
+        DB.tasks.push({ id: ++DB.seq.tk, t: a.t, pediu, resp: a.resp, due, status: a.done ? "concluida" : "a_fazer", ref: { tipo: "cliente", id: m.clientId }, reuniao: m.code, criada: m.at, feita: a.done ? { em: due, por: a.resp } : null, vistaResp: true, vistaPediu: true, arq: null }); });
+      delete m.actions;
+    });
+    if (mudou) save();
+  }
   function load() {
     if (DB) return DB;
     try { DB = JSON.parse(localStorage.getItem(KEY)); } catch (e) { DB = null; }
     if (!DB || !DB.leads) { DB = seed(); save(); }
     if (!DB.team) { DB.team = seedTeam(); save(); }
     if (!Array.isArray(DB.metas)) { DB.metas = seedMetas(); DB.seq.meta = DB.metas.length; save(); } /* formato antigo: só R$ por pessoa */
+    migrarTarefas();
     TEAM.splice(0, TEAM.length, ...DB.team.filter(t => t.ativo).map(t => t.nome));
     return DB;
   }
@@ -345,14 +384,15 @@
     const me = member();
     return me.admin || me.diretoria ? { me } : { erro: "Só Admin ou Diretoria cuidam das contas da equipe." };
   }
+  /* onde a tarefa aparece no histórico: o código do registro relacionado (lead, cliente ou prospect, orçamento, projeto) */
+  function histRefTarefa(t) { const r = t.ref || {}; const c = r.tipo === "cliente" ? client(r.id) : null; return c ? code(c) : String(r.id); }
   /* o que está em aberto no nome da pessoa: [{ o: registro, ref: código no histórico }] por tipo */
   function abertos(nome) {
     const lista = (arr, ref) => arr.map(o => ({ o, ref: ref(o) }));
     return {
       orcamentos: lista(DB.deals.filter(d => d.status === "aberta" && ativo(d) && d.resp === nome), d => d.id),
       leads: lista(DB.leads.filter(l => ativo(l) && l.resp === nome), l => l.id),
-      tarefas: [...lista(DB.tasks.filter(t => !t.done && ativo(t) && t.resp === nome), t => "Tarefa " + t.id),
-        ...DB.meetings.filter(ativo).flatMap(m => lista(m.actions.filter(a => !a.done && a.resp === nome), () => m.code))],
+      tarefas: lista(DB.tasks.filter(t => t.status !== "concluida" && ativo(t) && t.resp === nome), histRefTarefa),
       projetos: lista(DB.locais.flatMap(o => o.projetos.filter(p => ativo(p) && p.sit !== "Concluída" && p.resp === nome)), p => p.code),
       clientes: lista(DB.clients.filter(c => ativo(c) && c.resp === nome), c => code(c)),
     };
@@ -376,7 +416,11 @@
   /* muda o responsável em tudo o que está em aberto e grava "Responsável" no histórico de cada registro */
   function moverResp(de, para) {
     const a = abertos(de);
-    Object.values(a).forEach(l => l.forEach(x => { x.o.resp = para; track(x.ref, "Responsável", de, para); }));
+    Object.entries(a).forEach(([k, l]) => l.forEach(x => {
+      x.o.resp = para;
+      if (k === "tarefas") { x.o.vistaResp = false; track(x.ref, "Tarefa", "—", `passada de ${de} para ${para}: ${x.o.t}`); } /* a pessoa que recebeu ainda não viu */
+      else track(x.ref, "Responsável", de, para);
+    }));
     return totalAberto(a);
   }
   function resumoAberto(a) {
@@ -504,6 +548,7 @@
     const antigo = DB; DB = null; load();
     if (antigo) preservar(antigo, DB);
     if (pageName() !== "entrar.html" && (!member() || member().trocar)) { location.href = "entrar.html"; return; }
+    if (V.atualizarAvisos) V.atualizarAvisos();
     livePending = true; liveApply();
   });
   document.addEventListener("visibilitychange", liveApply);
@@ -777,6 +822,7 @@
     tb.onclick = () => { const t = theme() === "dark" ? "light" : "dark"; localStorage.setItem(THEME_KEY, t); applyTheme(t); label(); };
     label();
     document.getElementById("reset").onclick = () => { if (confirm("Apagar as alterações feitas neste navegador e voltar aos dados de exemplo?")) reset(); };
+    if (V.atualizarAvisos) V.atualizarAvisos(); /* número de tarefas ao lado de "Hoje" (tarefas.js) */
     return document.getElementById("page");
   }
   /* "Todos | Meus" no cabeçalho */
@@ -900,6 +946,10 @@
       const nc = { id: Math.max(...DB.clients.map(x => x.id)) + 1, nome: l.nome, pessoa: l.pessoa, tel: l.tel, email: l.email, doc: "", end: "", cidade: l.cidade, psp: "PSP-" + (++DB.seq.psp), cli: null,
         resp: l.resp, origem: l.origem, desde: off(0), nota: l.nota, lead: l.id, leadDesde: l.criado, arq: null };
       DB.clients.push(nc);
+      DB.tasks.filter(t => t.ref && t.ref.tipo === "lead" && t.ref.id === l.id).forEach(t => { /* as tarefas do lead vão junto */
+        t.ref = { tipo: "cliente", id: nc.id };
+        track(nc.psp, "Tarefa", "—", `veio do ${l.id}: ${t.t}`); track(l.id, "Tarefa", "—", `levada para o prospect ${nc.psp}: ${t.t}`);
+      });
       l.contatos.forEach(x => DB.interactions.push({ id: ++DB.seq.it, clientId: nc.id, dealId: null, at: x.at, kind: x.kind, text: x.text, by: x.by }));
       track(l.id, "Virou prospect", "—", nc.psp); track(nc.psp, "Cadastro", "—", `criado a partir do ${l.id}`);
       DB.leads.splice(DB.leads.indexOf(l), 1); save();
@@ -1133,11 +1183,14 @@
       save(); toast(`${d.id} reaberto. Próxima ação: ${d.acao} · ${fmtDate(d.prox)}`); after && after();
     }, "Reabrir");
   }
+  /* os itens de ação são tarefas comuns (campo "reuniao" = código da reunião): aqui só se listam as que já existem e se incluem novas */
   function meetingForm(clientId, m, after) {
     const c = client(clientId); const isNew = !m;
-    m = m || { area: AREA, at: off(0) + "T" + new Date().toTimeString().slice(0, 5), kind: "Reunião de alinhamento", team: [actor()].filter(Boolean), cliPart: "", notes: "", actions: [] };
-    const acts = m.actions.map(a => Object.assign({}, a));
-    const actRows = () => acts.map((a, i) => `<div class="checkrow"><span style="flex:1">${esc(a.t)} <span class="muted small">· ${esc(a.resp)} · até ${fmtDate(a.due)}</span></span><button type="button" class="btn ghost sm" data-rm="${i}">remover</button></div>`).join("") || `<p class="empty">Nenhum item de ação. Cada item vira uma tarefa na tela Hoje.</p>`;
+    m = m || { area: AREA, at: off(0) + "T" + new Date().toTimeString().slice(0, 5), kind: "Reunião de alinhamento", team: [actor()].filter(Boolean), cliPart: "", notes: "" };
+    const acts = [], ref = { tipo: "cliente", id: c.id };
+    const feitas = !isNew && V.tarefasDaReuniao ? V.tarefasDaReuniao(m.code) : [];
+    const jaRows = () => feitas.map(t => `<div class="checkrow"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(t.t)} <span class="muted small">· pedida por ${esc(t.pediu)} para ${esc(t.resp)} · até ${fmtDate(t.due)}</span> ${V.tarefaSituacao(t)}</span></div>`).join("");
+    const actRows = () => acts.map((a, i) => `<div class="checkrow"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(a.t)} <span class="muted small">· ${esc(a.resp)} · até ${fmtDate(a.due)} · nova</span></span><button type="button" class="btn ghost sm" data-rm="${i}">remover</button></div>`).join("");
     const bg = modal(isNew ? `Nova reunião · ${c.nome}` : `Reunião ${m.code} · ${c.nome}`, `
       <div class="grid g3"><div><label>Data e hora</label><input type="datetime-local" name="at" required value="${m.at}"></div>
       <div><label>Tipo</label><select name="kind">${opts(MEETING_KINDS, m.kind)}</select></div>
@@ -1145,48 +1198,30 @@
       <label>Participantes da Viktra</label><div>${TEAM.map(t => `<label class="inline"><input type="checkbox" name="team" value="${t}" ${m.team.includes(t) ? "checked" : ""}>${t}</label>`).join("")}</div>
       <label>Participantes do cliente</label><input name="cliPart" value="${esc(m.cliPart)}" placeholder="Nomes de quem estava do lado do cliente">
       <label>Anotações</label><textarea name="notes" style="min-height:180px" placeholder="O que foi decidido, dúvidas do cliente, próximos passos…">${esc(m.notes)}</textarea>
-      <label>Itens de ação</label><div id="acts">${actRows()}</div>
-      <div class="adds" style="margin-top:8px"><input id="at_t" placeholder="Ex.: enviar simulação de financiamento"><select id="at_r" style="width:120px">${opts(TEAM)}</select><input id="at_d" type="date" style="width:150px" value="${off(3)}"><button type="button" class="btn sec sm" id="at_add">Adicionar</button></div>`, f => {
+      <label>Itens de ação</label><div id="acts-ja">${jaRows()}</div><div id="acts">${actRows()}</div>
+      <p class="empty" id="acts-vazio">${feitas.length ? "" : "Nenhum item de ação. Cada item vira uma tarefa, que aparece na tela Hoje de quem vai fazer."}</p>
+      <div class="adds" style="margin-top:8px"><input id="at_t" placeholder="Ex.: enviar simulação de financiamento"><select id="at_r" style="width:120px">${opts(TEAM, actor())}</select><input id="at_d" type="date" style="width:150px" value="${off(3)}"><button type="button" class="btn sec sm" id="at_add">Adicionar</button></div>`, f => {
       const who = needActor(); if (!who) return false;
-      const data = { area: f.area.value, at: f.at.value, kind: f.kind.value, team: [...f.querySelectorAll("[name=team]:checked")].map(x => x.value), cliPart: f.cliPart.value, notes: f.notes.value, actions: acts };
+      for (const a of acts) { const v = V.validarTarefa({ t: a.t, resp: a.resp, due: a.due, ref }); if (!v.ok) { toast(v.erro); return false; } } /* valida tudo antes de gravar */
+      const data = { area: f.area.value, at: f.at.value, kind: f.kind.value, team: [...f.querySelectorAll("[name=team]:checked")].map(x => x.value), cliPart: f.cliPart.value, notes: f.notes.value };
+      let cod = m.code;
       if (isNew) {
-        const n = DB.meetings.filter(x => x.clientId === c.id).length + 1;
-        DB.meetings.push(Object.assign({ id: ++DB.seq.mt, clientId: c.id, code: `${code(c)}/M${n}`, by: who, arq: null }, data));
+        const n = DB.meetings.filter(x => x.clientId === c.id).length + 1; cod = `${code(c)}/M${n}`;
+        DB.meetings.push(Object.assign({ id: ++DB.seq.mt, clientId: c.id, code: cod, by: who, arq: null }, data));
       } else Object.assign(m, data, { editedBy: who });
-      save(); toast(isNew ? "Reunião salva." : "Anotações atualizadas."); after && after();
+      save();
+      acts.forEach(a => V.criarTarefa({ t: a.t, resp: a.resp, due: a.due, ref, reuniao: cod }));
+      toast((isNew ? "Reunião salva." : "Anotações atualizadas.") + (acts.length ? ` ${acts.length} ${acts.length === 1 ? "tarefa criada" : "tarefas criadas"}.` : "")); after && after();
     }, "Salvar reunião");
-    const box = bg.querySelector("#acts");
-    const bind = () => box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { acts.splice(+b.dataset.rm, 1); box.innerHTML = actRows(); bind(); });
-    bind();
-    bg.querySelector("#at_add").onclick = () => { const t = bg.querySelector("#at_t"); if (!t.value.trim()) return t.focus(); acts.push({ t: t.value.trim(), resp: bg.querySelector("#at_r").value, due: bg.querySelector("#at_d").value, done: false }); t.value = ""; box.innerHTML = actRows(); bind(); };
-  }
-  /* tarefas da área: avulsas + itens de ação das reuniões daquela área */
-  function areaTasks(ar) {
-    return [
-      ...DB.tasks.filter(t => !t.done && ativo(t) && t.area === ar).map(t => ({ ref: t, task: true, clientId: t.clientId, t: t.t, due: t.due, resp: t.resp, from: "Tarefa" })),
-      ...DB.meetings.filter(m => ativo(m) && (m.area || "comercial") === ar).flatMap(m => m.actions.filter(a => !a.done).map(a => ({ ref: a, clientId: m.clientId, t: a.t, due: a.due, resp: a.resp, from: `Reunião ${m.code}` }))),
-    ];
-  }
-  function taskForm(clientId, after) {
-    const c = clientId ? client(clientId) : null;
-    modal("Nova tarefa", `
-      <label>O que fazer</label><input name="t" required>
-      ${c ? `<p class="small muted">Cliente: ${esc(c.nome)}</p>` : `<label>Cliente</label><select name="cli">${opts(DB.clients.filter(ativo).map(x => [x.id, `${x.nome} (${code(x)})`]))}</select>`}
-      <div class="grid g3"><div><label>Responsável</label><select name="resp">${opts(TEAM, actor())}</select></div><div><label>Prazo</label><input type="date" name="due" value="${off(1)}"></div>
-      <div><label>Área</label><select name="area">${opts([["comercial", "Comercial"], ["posvenda", "Pós-venda"]], AREA)}</select></div></div>`, f => {
-      if (!needActor()) return false;
-      DB.tasks.push({ id: ++DB.seq.tk, area: f.area.value, clientId: c ? c.id : +f.cli.value, t: f.t.value.trim(), due: f.due.value, resp: f.resp.value, done: false, arq: null });
-      save(); toast("Tarefa criada."); after && after();
-    }, "Criar tarefa");
-  }
-  /* lista de tarefas (Hoje): marcar como feita ou arquivar */
-  function taskRows(list) {
-    const dueTag = s => { const n = daysFromToday(s); return n < 0 ? `<span class="tag alta">Atrasado ${-n}d</span>` : n === 0 ? `<span class="tag media">Hoje</span>` : `<span class="tag cold">${rel(s)}</span>`; };
-    return list.map((t, i) => { const c = client(t.clientId); return `<div class="checkrow"><input type="checkbox" data-ti="${i}" aria-label="Concluir"><span style="flex:1">${dueTag(t.due)} ${esc(t.t)}<div class="small muted"><a href="cliente.html?id=${c.id}">${esc(c.nome)}</a> · ${esc(t.from)} · ${esc(t.resp)}</div></span>${t.task ? `<button class="btn ghost sm" data-tarq="${i}" title="Arquivar tarefa">arquivar</button>` : ""}</div>`; }).join("");
-  }
-  function bindTaskRows(root, list, render) {
-    root.querySelectorAll("[data-ti]").forEach(cb => cb.onchange = () => { list[+cb.dataset.ti].ref.done = true; save(); toast("Tarefa concluída."); render(); });
-    root.querySelectorAll("[data-tarq]").forEach(b => b.onclick = () => { const t = list[+b.dataset.tarq].ref; arquivar(t, `Tarefa ${t.id}`, `a tarefa “${t.t}”`, render); });
+    const box = bg.querySelector("#acts"), vazio = bg.querySelector("#acts-vazio");
+    const redesenha = () => { box.innerHTML = actRows(); vazio.hidden = !!(feitas.length || acts.length); box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { acts.splice(+b.dataset.rm, 1); redesenha(); }); };
+    redesenha();
+    bg.querySelector("#at_add").onclick = () => {
+      const t = bg.querySelector("#at_t"), r = bg.querySelector("#at_r"), d = bg.querySelector("#at_d");
+      const v = V.validarTarefa({ t: t.value, resp: r.value, due: d.value, ref });
+      if (!v.ok) { toast(v.erro); (({ t, resp: r, due: d })[v.campo] || t).focus(); return; }
+      acts.push({ t: t.value.trim(), resp: r.value, due: d.value }); t.value = ""; redesenha();
+    };
   }
 
   /* ---------- tutorial guiado por tela ----------
@@ -1254,7 +1289,7 @@
     load, save, get db() { return DB; }, actor, member, perfil, ehDiretoria, podeCobrar, salvarConta, redefinirSenha, mudarAcesso, emAberto, resumoAberto, transferir, senhaProvisoria, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, criarLocal,
-    clientForm, dealForm, validarAtivo, incompleto, estrategiaForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, areaTasks, taskForm, taskRows, bindTaskRows,
+    clientForm, dealForm, validarAtivo, incompleto, estrategiaForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, histRefTarefa,
     cents, money2, dividir, addMeses, pagoParcela, pgto, pgtoTag, resumoForma, salvarParcelas, registrarBaixa, estornarBaixa, recebimentos, aReceber,
     off, now, iso, parse, today, addDays, daysFromToday, periodRange, inRange, startOfWeek, fmtDate, fmtDateTime, rel, money, esc, digits, fold, qs,
   };

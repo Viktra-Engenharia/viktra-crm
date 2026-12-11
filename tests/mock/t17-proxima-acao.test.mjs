@@ -24,7 +24,7 @@ async function recusa(p, msg, campo) {
 }
 const hist = (p, id) => p.evaluate(id => V.db.hist.filter(h => h.ref === id).map(h => ({ label: h.label, from: h.from, to: h.to, who: h.who, at: h.at })), id);
 const conta = p => p.evaluate(() => ({ c: V.db.clients.length, l: V.db.locais.length, d: V.db.deals.length, i: V.db.interactions.length, seq: JSON.stringify(V.db.seq) }));
-const menuEditar = async p => { await p.locator("details.more summary").click(); await p.locator("#ed").click(); };
+const menuEditar = async p => { await p.locator("#acts details.more summary").click(); await p.locator("#ed").click(); };
 
 test("01.03.1 V.validarAtivo: ordem resp, temp, acao, prox; só espaços é vazio; pessoa ativa; futuro", async () => {
   const t = await abrir("hoje.html");
@@ -340,7 +340,7 @@ test("01.03.5 congelar, perder e ganhar limpam ação e prazo; arquivado não ge
   const p = t.page;
   try {
     /* congelar ORC-203 */
-    await p.locator("details.more summary").click(); await p.locator("#frz").click(); await confirmar(p);
+    await p.locator("#acts details.more summary").click(); await p.locator("#frz").click(); await confirmar(p);
     await p.locator(".modal").waitFor({ state: "detached" });
     /* perder ORC-202 */
     await t.ir("orcamento.html?id=ORC-202");

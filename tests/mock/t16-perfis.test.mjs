@@ -191,8 +191,8 @@ test("02.05.3 o último diretor ativo não perde o perfil nem é desativado; nin
     for (const [k, v] of Object.entries(a)) assert.equal(v.ok, false, k);
     assert.match(a.desativar.erro, /própria conta/);
     assert.equal(await linha(p, "andrey").locator("[data-at]").count(), 0, "a tela não oferece desativar a si mesmo");
-    // desativa Ricardo (sem itens em aberto): sobra um só
-    const r = await p.evaluate(() => V.mudarAcesso("ricardo", false));
+    // desativa Ricardo (passando a tarefa dele para João): sobra um só
+    const r = await p.evaluate(() => V.mudarAcesso("ricardo", false, "joao"));
     assert.equal(r.ok, true);
     const b = await p.evaluate(() => ({
       desativar: V.mudarAcesso("andrey", false, "joao"),
@@ -268,9 +268,9 @@ test("01.03.7 desativar com itens em aberto exige escolher quem assume, transfer
     await p.waitForSelector("table");
     // prepara: uma tarefa e um item de reunião de João; um orçamento dele arquivado; um dele já ganho
     const prep = await p.evaluate(() => {
-      const hoje = V.off(2);
-      const tk = { id: ++V.db.seq.tk, area: "comercial", clientId: 1, t: "Tarefa de João (exemplo)", due: hoje, resp: "João", done: false, arq: null }; V.db.tasks.push(tk);
-      const reun = V.db.meetings.find(m => !m.arq); reun.actions.push({ t: "Item de reunião de João (exemplo)", done: false, due: hoje, resp: "João" });
+      const hoje = V.off(2), mk = t => ({ id: ++V.db.seq.tk, t, pediu: "Andrey", resp: "João", due: hoje, status: "a_fazer", ref: { tipo: "cliente", id: 1 }, reuniao: null, criada: V.now(), feita: null, vistaResp: true, vistaPediu: true, arq: null });
+      const tk = mk("Tarefa de João (exemplo)"), reun = V.db.meetings.find(m => !m.arq), item = mk("Item de reunião de João (exemplo)");
+      item.reuniao = reun.code; V.db.tasks.push(tk, item);
       const arqD = V.db.deals.find(d => d.resp === "João" && d.status === "aberta"); arqD.arq = { em: V.off(0), por: "Andrey", mot: "teste" };
       V.save();
       const fechados = V.db.deals.filter(d => d.resp === "João" && d.status !== "aberta").map(d => d.id);
@@ -278,7 +278,7 @@ test("01.03.7 desativar com itens em aberto exige escolher quem assume, transfer
     });
     const ab = await p.evaluate(() => { const a = V.emAberto("João"); return { orc: a.orcamentos.map(d => d.id), leads: a.leads.map(l => l.id), tar: a.tarefas.map(x => x.t), proj: a.projetos.map(x => x.code), cli: a.clientes.map(c => V.code(c)) }; });
     assert.ok(ab.orc.length > 0 && ab.leads.length > 0 && ab.proj.length > 0 && ab.cli.length > 0);
-    assert.deepEqual(ab.tar.sort(), ["Item de reunião de João (exemplo)", "Tarefa de João (exemplo)"]);
+    assert.deepEqual(ab.tar.sort(), ["Conferir a economia da simulação em 60x com o sócio", "Item de reunião de João (exemplo)", "Tarefa de João (exemplo)"]); /* as duas de agora e a de exemplo que o Andrey pediu */
     assert.ok(!ab.orc.includes(prep.arqD), "orçamento arquivado não conta");
     const resp = await p.evaluate(() => ({ jessica: Object.values(V.emAberto("Jessica")).map(l => l.length), tipos: Object.keys(V.emAberto("João")) }));
     assert.deepEqual(resp.tipos, ["orcamentos", "leads", "tarefas", "projetos", "clientes"]);
@@ -292,7 +292,7 @@ test("01.03.7 desativar com itens em aberto exige escolher quem assume, transfer
     const modal = p.locator(".modal");
     assert.equal(await modal.count(), 1);
     const txt = await modal.innerText();
-    assert.match(txt, new RegExp(`${ab.orc.length} orçamento`)); assert.match(txt, new RegExp(`${ab.leads.length} lead`)); assert.match(txt, /2 tarefas/); assert.match(txt, new RegExp(`${ab.proj.length} projeto`)); assert.match(txt, new RegExp(`${ab.cli.length} cliente`));
+    assert.match(txt, new RegExp(`${ab.orc.length} orçamento`)); assert.match(txt, new RegExp(`${ab.leads.length} lead`)); assert.match(txt, /3 tarefas/); assert.match(txt, new RegExp(`${ab.proj.length} projeto`)); assert.match(txt, new RegExp(`${ab.cli.length} cliente`));
     await modal.locator("button.btn").last().click();      // sem escolher
     assert.equal(await p.locator(".modal").count(), 1, "o modal continua aberto");
     assert.equal(await p.evaluate(() => V.db.team.find(m => m.usuario === "joao").ativo), true, "não desativou");
@@ -308,8 +308,10 @@ test("01.03.7 desativar com itens em aberto exige escolher quem assume, transfer
         joao: Object.values(j).map(l => l.length), ativo: V.db.team.find(m => m.usuario === "joao").ativo,
         orc: ab.orc.every(id => V.deal(id).resp === "Jessica"), leads: ab.leads.every(id => V.lead(id).resp === "Jessica"),
         proj: ab.proj.every(c => V.projeto(c).p.resp === "Jessica"), cli: V.db.clients.filter(c => ab.cli.includes(V.code(c))).every(c => c.resp === "Jessica"),
-        tarefa: V.db.tasks.find(x => x.id === prep.tk).resp, reun: V.db.meetings.find(m => m.code === prep.reun).actions.find(a => a.t === "Item de reunião de João (exemplo)").resp,
-        refs: [...ab.orc, ...ab.leads, ...ab.proj, ...ab.cli, "Tarefa " + prep.tk, prep.reun].filter(r => !refs.includes(r)),
+        tarefa: V.db.tasks.find(x => x.id === prep.tk).resp, reun: V.db.tasks.find(x => x.t === "Item de reunião de João (exemplo)").resp,
+        vistas: V.db.tasks.filter(x => x.resp === "Jessica" && x.status !== "concluida" && ["Tarefa de João (exemplo)", "Item de reunião de João (exemplo)", "Conferir a economia da simulação em 60x com o sócio"].includes(x.t)).map(x => x.vistaResp),
+        histTarefas: V.db.hist.filter(h => h.label === "Tarefa" && h.from === "—" && /^passada de João para Jessica: /.test(h.to)).map(h => h.to.replace(/^passada de João para Jessica: /, "")).sort(),
+        refs: [...ab.orc, ...ab.leads, ...ab.proj, ...ab.cli].filter(r => !refs.includes(r)),
         arquivado: V.deal(prep.arqD).resp, fechados: prep.fechados.map(id => V.deal(id).resp),
         quem: V.db.hist.filter(h => h.label === "Responsável" && h.from === "João").every(h => h.who === "Andrey"),
         acesso: V.db.hist.filter(h => h.ref === "joao" && h.label === "Acesso").length,
@@ -318,18 +320,20 @@ test("01.03.7 desativar com itens em aberto exige escolher quem assume, transfer
     }, { ab, prep });
     assert.deepEqual(dep.joao, [0, 0, 0, 0, 0]); assert.equal(dep.ativo, false);
     assert.ok(dep.orc && dep.leads && dep.proj && dep.cli); assert.equal(dep.reun, "Jessica");
+    assert.deepEqual(dep.vistas, [false, false, false], "quem recebeu ainda não viu as tarefas");
+    assert.deepEqual(dep.histTarefas, ["Conferir a economia da simulação em 60x com o sócio", "Item de reunião de João (exemplo)", "Tarefa de João (exemplo)"], "cada tarefa ganhou uma linha no histórico do registro");
     assert.equal(dep.tarefa, "Jessica");
-    assert.deepEqual(dep.refs, [], "cada registro ganhou uma linha Responsável no histórico");
+    assert.deepEqual(dep.refs, [], "cada orçamento, lead, projeto e cliente ganhou uma linha Responsável no histórico");
     assert.equal(dep.arquivado, "João", "arquivado não muda"); assert.ok(dep.fechados.every(r => r === "João"), "ganhos e perdidos não mudam");
     assert.ok(dep.quem); assert.equal(dep.acesso, 1);
     assert.ok(dep.total.every((n, i) => n >= [ab.orc, ab.leads, [1, 2], ab.proj, ab.cli][i].length || i === 2));
     assert.match(dep.toast, /Jessica/);
     assert.match(await linha(p, "joao").innerText(), /Desativada/i);
 
-    // sem itens em aberto: só a confirmação de sempre
+    // sem itens em aberto (Vitor): só a confirmação de sempre
     p.once("dialog", d => d.accept());
-    await linha(p, "ricardo").locator("summary").click(); await p.click('[data-at="ricardo"]');
-    await p.waitForFunction(() => V.db.team.find(m => m.usuario === "ricardo").ativo === false);
+    await linha(p, "vitor").locator("summary").click(); await p.click('[data-at="vitor"]');
+    await p.waitForFunction(() => V.db.team.find(m => m.usuario === "vitor").ativo === false);
     assert.equal(await p.locator(".modal").count(), 0);
   } finally { await t.fechar(); }
   assert.deepEqual(t.erros, []);
