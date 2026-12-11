@@ -390,10 +390,10 @@ test("28.11 03.02.3 desativar uma pessoa passa as etapas ainda abertas dela a qu
 
 test("28.12 03.02 KEY v10, tutoriais com chave nova e o seed com contrato + seis etapas, uma delas vencida", async () => {
   assert.match(fonte("assets/app.js"), /const KEY = "viktra-crm-prototipo-v10"/);
-  assert.match(fonte("projeto.html"), /V\.tutorial\("projeto-v6"/);
+  assert.match(fonte("projeto.html"), /V\.tutorial\("projeto-v7"/);
   assert.match(fonte("projetos.html"), /V\.tutorial\("projetos-v2"/);
   assert.match(fonte("local.html"), /V\.tutorial\("local-v4"/);
-  assert.match(fonte("pv-hoje.html"), /V\.tutorial\("hoje-posvenda-v3"/);
+  assert.match(fonte("pv-hoje.html"), /V\.tutorial\("hoje-posvenda-v4"/);
   const t = await abrir("projetos.html", { usuario: "jessica" });
   try {
     assert.ok((await t.page.evaluate(() => Object.keys(localStorage))).includes("viktra-crm-prototipo-v10"));
@@ -431,3 +431,48 @@ for (const [url, usuario] of [["projeto.html?id=OBR-103-PRO-02", "andrey"], ["pv
     } finally { await t.fechar(); }
   });
 }
+
+test("28.15 03.02 janela aberta (Editar etapa, Não se aplica, Materiais): outra aba muda o dado e salvar é recusado sem gravar", async () => {
+  const t = await abrir("projeto.html?id=OBR-103-PRO-02", { usuario: "andrey" });
+  try {
+    const dado = (c, f) => t.page.evaluate(([c, f]) => { const p = V.projeto(c).p; return f === "prazo" ? p.etapas[2].prazo : f === "na" ? !!p.etapas[5].na : p.etapas.find(e => e.nome === V.MACRO[1]).pedido; }, [c, f]);
+    const mexe = fn => t.page.evaluate(fn);
+    /* Editar etapa */
+    await t.page.locator('[data-ed="2"]').click();
+    await mexe(() => { const p = V.projeto("OBR-103-PRO-02").p; p.etapas[2].prazo = V.off(9); V.save(); });
+    await t.page.locator(".modal input[name=prazo]").fill(await t.page.evaluate(() => V.off(3)));
+    await t.page.locator(".modal button:has-text('Salvar')").click();
+    assert.match(await toastTxt(t), /alterada em outra janela/);
+    assert.equal(await dado("OBR-103-PRO-02", "prazo"), await t.page.evaluate(() => V.off(9)));
+    await t.page.locator(".modal [data-x]").click();
+    /* Não se aplica */
+    await t.page.locator('[data-na="5"]').click();
+    await mexe(() => { const p = V.projeto("OBR-103-PRO-02").p; p.etapas[5].na = { motivo: "Outra aba", em: V.off(0), por: "João" }; V.save(); });
+    await t.page.locator(".modal textarea[name=motivo]").fill("Meu motivo");
+    await t.page.locator(".modal button:has-text('Confirmar')").click();
+    assert.match(await toastTxt(t), /alterada em outra janela/);
+    assert.equal(await t.page.evaluate(() => V.projeto("OBR-103-PRO-02").p.etapas[5].na.motivo), "Outra aba");
+    await t.page.locator(".modal [data-x]").click();
+    /* Materiais: o formulário já está na tela e guarda o que mostrou */
+    await mexe(() => { const p = V.projeto("OBR-103-PRO-02").p; p.etapas.find(e => e.nome === V.MACRO[1]).pedido = V.off(-6); V.save(); });
+    await t.page.locator("#f-mat input[name=pedido]").fill(await t.page.evaluate(() => V.off(-2)));
+    await t.page.locator("#f-mat button").click();
+    assert.match(await toastTxt(t), /alteradas em outra janela/);
+    assert.equal(await dado("OBR-103-PRO-02", "pedido"), await t.page.evaluate(() => V.off(-6)));
+    assert.deepEqual(t.erros, []);
+  } finally { await t.fechar(); }
+});
+
+test("28.16 03.02.4 Modelos de conferência com a janela aberta: outra aba muda a lista e salvar é recusado sem gravar", async () => {
+  const t = await abrir("projetos.html", { usuario: "andrey" });
+  try {
+    await t.page.locator("#mc").click();
+    const tipo = await t.page.locator(".modal select[name=tipo]").inputValue();
+    await t.page.evaluate(tp => { V.db.modelosConferencia[tp] = ["Item de outra aba"]; V.save(); }, tipo);
+    await t.page.locator(".modal textarea[name=itens]").fill("Item novo da minha janela");
+    await t.page.locator(".modal button:has-text('Salvar')").click();
+    assert.match(await toastTxt(t), /alterado em outra janela/);
+    assert.deepEqual(await t.page.evaluate(tp => V.db.modelosConferencia[tp], tipo), ["Item de outra aba"]);
+    assert.deepEqual(t.erros, []);
+  } finally { await t.fechar(); }
+});

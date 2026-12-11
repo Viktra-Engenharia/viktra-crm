@@ -8,6 +8,9 @@
   const dataValida = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); if (!m) return false; const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3]; };
   const falha = erro => ({ ok: false, erro });
   const SEM_LOGIN = "Entre de novo para continuar.";
+  const sv = x => x == null ? "" : String(x).trim();
+  /* "visto" = o que a janela aberta mostrou; se o dado de hoje é outro (outra aba mudou), nada é gravado */
+  const fora = o => falha(`${o} Feche e abra de novo para ver os dados atuais.`);
   /* confere pessoa logada, projeto e etapa; devolve { who, e } ou { erro } */
   function alvo(p, i) {
     const who = needActor(); if (!who) return { erro: SEM_LOGIN };
@@ -23,6 +26,7 @@
   function editarEtapa(p, i, d) {
     const a = alvo(p, i); if (a.erro) return falha(a.erro);
     const e = a.e; d = d || {};
+    if (d.visto && (sv(d.visto.resp) !== (e.resp || p.resp) || sv(d.visto.prazo) !== (e.prazo || ""))) return fora("A etapa foi alterada em outra janela.");
     const atual = e.resp || p.resp, resp = String(d.resp == null ? "" : d.resp);
     if (resp !== atual && !V.TEAM.includes(resp)) return falha("O responsável precisa ser uma pessoa ativa da equipe. Escolha outra pessoa em Responsável.");
     if (!resp) return falha("Escolha o responsável da etapa.");
@@ -40,7 +44,9 @@
     if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
     if (p.arq) return falha("Este projeto está arquivado. Desarquive antes de mexer nas etapas.");
     const e = p.etapas.find(x => x.nome === V.MACRO[1]); if (!e) return falha("Este projeto não tem a etapa de materiais.");
-    d = d || {}; const novo = {}, nomes = { pedido: "pedido", previsao: "previsão de entrega", recebido: "recebimento" };
+    d = d || {};
+    if (d.visto && ["pedido", "previsao", "recebido"].some(k => sv(d.visto[k]) !== (e[k] || ""))) return fora("As datas de materiais foram alteradas em outra janela.");
+    const novo = {}, nomes = { pedido: "pedido", previsao: "previsão de entrega", recebido: "recebimento" };
     for (const k of Object.keys(nomes)) {
       const v = d[k] === undefined ? (e[k] || null) : vazio(d[k]) ? null : String(d[k]).trim();
       if (v && !dataValida(v)) return falha(`A data de ${nomes[k]} precisa ser uma data válida (dia, mês e ano). Escolha no calendário ou deixe em branco.`);
@@ -86,9 +92,10 @@
   }
 
   /* "Não se aplica": só com motivo, nunca no contrato, nunca em etapa já feita */
-  function naoSeAplica(p, i, motivo) {
+  function naoSeAplica(p, i, motivo, visto) {
     const a = alvo(p, i); if (a.erro) return falha(a.erro);
     const e = a.e, m = String(motivo == null ? "" : motivo).trim();
+    if (visto && (!!visto.ok !== !!e.ok || !!visto.na !== !!e.na)) return fora("A etapa foi alterada em outra janela.");
     if (i === 0 || e.nome === V.CONTRATO) return falha("O contrato não pode ser marcado como “Não se aplica”: ele libera o agendamento.");
     if (e.ok) return falha("Esta etapa já foi feita. Desmarque a etapa antes de marcar “Não se aplica”.");
     if (e.na) return falha("Esta etapa já está como “Não se aplica”.");
@@ -107,9 +114,10 @@
   }
 
   /* modelo de conferência: os itens que entram na etapa "Testes e conferência" dos projetos NOVOS de um tipo */
-  function salvarModeloConferencia(tipo, itens) {
+  function salvarModeloConferencia(tipo, itens, visto) {
     V.load(); if (!needActor()) return falha(SEM_LOGIN);
     if (!Object.values(V.SETORES).some(l => l.includes(tipo))) return falha("Escolha um tipo de serviço da lista.");
+    if (visto && JSON.stringify((visto || []).map(sv)) !== JSON.stringify((V.db.modelosConferencia[tipo] || []).map(sv))) return fora("O modelo de conferência foi alterado em outra janela.");
     if (!Array.isArray(itens) || !itens.length) return falha("A lista de conferência precisa ter ao menos um item.");
     const lista = itens.map(x => String(x == null ? "" : x).trim());
     if (lista.some(x => !x)) return falha("Há um item vazio na lista. Escreva o item ou apague a linha.");
@@ -119,6 +127,39 @@
     const antes = V.db.modelosConferencia[tipo] || [];
     V.db.modelosConferencia[tipo] = lista;
     track(tipo, "Modelo de conferência", antes.join("; "), lista.join("; ")); save();
+    return { ok: true };
+  }
+
+  /* contrato: modelo, link e datas de preparo e envio em p.contratoInfo; a assinatura continua em p.contrato (etapa 0, V.marcarEtapa) */
+  const CI_ROT = { modelo: "Contrato: modelo", link: "Contrato: link", preparado: "Contrato: preparado", enviado: "Contrato: enviado" };
+  const ciDe = p => { const c = p.contratoInfo || {}; return { modelo: sv(c.modelo), link: sv(c.link), preparado: sv(c.preparado), enviado: sv(c.enviado) }; };
+  const statusContrato = p => p.contrato ? "assinado" : ciDe(p).enviado ? "enviado" : ciDe(p).preparado ? "preparado" : "a preparar";
+  function salvarContrato(p, d) {
+    const who = needActor(); if (!who) return falha(SEM_LOGIN);
+    if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
+    if (p.arq) return falha("Este projeto está arquivado. Desarquive antes de mexer no contrato.");
+    const i0 = p.etapas.findIndex(e => e.nome === V.CONTRATO); if (i0 < 0) return falha("Este projeto não tem a etapa do contrato.");
+    d = d || {}; const cur = ciDe(p), v = d.visto;
+    if (v && (["modelo", "link", "preparado", "enviado"].some(k => sv(v[k]) !== cur[k]) || sv(v.contrato) !== sv(p.contrato))) return fora("O contrato foi alterado em outra janela.");
+    const n = {}; for (const k of Object.keys(CI_ROT)) n[k] = d[k] === undefined ? cur[k] : sv(d[k]);
+    if (n.modelo.length > 120) return falha(`O modelo pode ter no máximo 120 caracteres (agora tem ${n.modelo.length}). Escreva um nome mais curto.`);
+    if (n.link) { let u = null; try { u = new URL(n.link); } catch (e) { u = null; } if (!/^https?:\/\/\S+$/i.test(n.link) || !u) return falha("O link do contrato precisa começar com http:// ou https:// e ser um endereço válido."); }
+    const nomes = { preparado: "preparo", enviado: "envio" }, hoje = off(0);
+    for (const k of ["preparado", "enviado"]) { if (!n[k]) continue; if (!dataValida(n[k])) return falha(`A data de ${nomes[k]} precisa ser uma data válida (dia, mês e ano). Escolha no calendário ou deixe em branco.`); if (n[k] > hoje) return falha(`A data de ${nomes[k]} não pode ser futura. Corrija a data de ${nomes[k]}.`); }
+    const nova = p.contrato ? "" : sv(d.assinado);
+    if (nova) { if (!dataValida(nova)) return falha("A data da assinatura precisa ser uma data válida (dia, mês e ano). Escolha no calendário ou deixe em branco."); if (nova > hoje) return falha("A data da assinatura não pode ser futura. Corrija a data de assinatura."); }
+    if (n.enviado && !n.preparado) return falha("Informe a data de preparo antes da data de envio.");
+    if (n.preparado && n.enviado && n.enviado < n.preparado) return falha("A data de envio não pode ser antes da data de preparo. Corrija a data de envio.");
+    const ass = p.contrato || nova, qual = p.contrato ? "da assinatura já registrada" : "da assinatura informada";
+    if (ass) for (const k of ["enviado", "preparado"]) if (n[k] && n[k] > ass) return falha(`A data de ${nomes[k]} (${fmtDate(n[k])}) não pode ser depois ${qual} (${fmtDate(ass)}). Corrija a data de ${p.contrato ? nomes[k] : "assinatura"}.`);
+    if (!p.contratoInfo) p.contratoInfo = { modelo: "", link: "", preparado: "", enviado: "" };
+    V.applyEdits(p.contratoInfo, n, CI_ROT, p.code);
+    if (nova) {
+      const e = p.etapas[i0], antes = e.na ? "não se aplica: " + e.na.motivo : "pendente";
+      delete e.na; e.ok = true; e.em = nova; e.por = who; p.contrato = nova;
+      track(p.code, "Etapa: " + e.nome, antes, "feita");
+    }
+    save();
     return { ok: true };
   }
 
@@ -157,6 +198,32 @@
       ${e.nome === V.MACRO[1] ? matHtml(p, e) : ""}
     </div>`;
   }
+  /* resumo do contrato na página do projeto */
+  const TAG_CT = { "a preparar": "media", preparado: "cold", enviado: "navy", assinado: "ok" };
+  function contratoHtml(p) {
+    const c = ciDe(p), st = statusContrato(p), x = (r, v) => v ? ` · ${r} ${fmtDate(v)}` : "";
+    return `<div id="p-contrato"><div class="k">Contrato</div><div class="v"><b>Contrato:</b> <span class="tag ${TAG_CT[st]}">${st}</span>
+      <div class="small">${c.modelo ? "Modelo: " + esc(c.modelo) : `<span class="muted">sem modelo informado</span>`}${c.link ? ` · <a href="${esc(c.link)}" target="_blank" rel="noopener">Abrir ↗</a>` : ""}</div>
+      <div class="small">${[c.preparado && "Preparado em " + fmtDate(c.preparado), c.enviado && "Enviado em " + fmtDate(c.enviado), p.contrato && "Assinado em " + fmtDate(p.contrato)].filter(Boolean).join(" · ") || `<span class="muted">sem datas</span>`}</div>
+      ${p.arq ? "" : `<div style="margin-top:6px"><button type="button" class="btn ghost sm" id="ct-dados">Dados do contrato</button></div>`}</div></div>`;
+  }
+  /* janela "Dados do contrato" (projeto e Hoje do pós-venda); a janela guarda o contrato como o mostrou e a regra recusa se mudou */
+  function contratoForm(p, after) {
+    if (!needActor()) return;
+    const c = ciDe(p), visto = Object.assign({}, c, { contrato: p.contrato || "" }), hoje = off(0);
+    modal(`Dados do contrato · ${p.code}`, `<p class="small muted">Situação agora: <b>${statusContrato(p)}</b>. O envio não libera o agendamento: só a assinatura libera.</p>
+      <label>Modelo do contrato</label><input name="modelo" maxlength="120" value="${esc(c.modelo)}" placeholder="Ex.: contrato padrão de instalação">
+      <label>Link do contrato (opcional)</label><input name="link" inputmode="url" value="${esc(c.link)}" placeholder="https://…">
+      <div class="grid g3"><div><label>Preparado em</label><input type="date" name="preparado" max="${hoje}" value="${esc(c.preparado)}"></div>
+      <div><label>Enviado em</label><input type="date" name="enviado" max="${hoje}" value="${esc(c.enviado)}"></div>
+      ${p.contrato ? `<div><label>Assinado em</label><div style="padding:8px 0">${fmtDate(p.contrato)}</div></div>` : `<div><label>Assinado em (opcional)</label><input type="date" name="assinado" max="${hoje}"></div>`}</div>
+      ${p.contrato ? `<p class="note">A assinatura já está registrada. Para desfazer, desmarque a etapa do contrato.</p>` : `<p class="note">Preencha a assinatura só se o contrato já foi assinado: o projeto passa a poder ser agendado.</p>`}`, f => {
+      const r = salvarContrato(p, { modelo: f.modelo.value, link: f.link.value, preparado: f.preparado.value, enviado: f.enviado.value, assinado: f.assinado ? f.assinado.value : undefined, visto });
+      if (!r.ok) { toast(r.erro); return false; }
+      toast(f.assinado && f.assinado.value ? "Contrato assinado registrado. Agora o projeto pode ser agendado." : "Dados do contrato salvos."); after && after();
+    });
+  }
+
   /* o cartão da aba Etapas do projeto */
   function etapasHtml(p) {
     const n = p.etapas.length, k = p.etapas.filter(etapaFechada).length, prox = p.etapas.findIndex(e => !etapaFechada(e));
@@ -183,19 +250,20 @@
       inp.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); b.click(); } };
     });
     root.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => {
-      const i = +b.dataset.ed, e = p.etapas[i];
+      const i = +b.dataset.ed, e = p.etapas[i], visto = { resp: e.resp || p.resp, prazo: e.prazo || "" };
       modal(`Editar etapa · ${e.nome}`, `<label>Responsável</label><select name="resp">${optsPessoa(e.resp || p.resp)}</select>
         <label>Prazo (opcional)</label><input type="date" name="prazo" value="${esc(e.prazo || "")}"><p class="note">Sem prazo, a etapa não fica atrasada.</p>`,
-        f => { if (!ver(V.editarEtapa(p, i, { resp: f.resp.value, prazo: f.prazo.value }))) return false; toast("Etapa atualizada."); render(); });
+        f => { if (!ver(V.editarEtapa(p, i, { resp: f.resp.value, prazo: f.prazo.value, visto }))) return false; toast("Etapa atualizada."); render(); });
     });
     root.querySelectorAll("[data-na]").forEach(b => b.onclick = () => {
-      const i = +b.dataset.na, e = p.etapas[i];
+      const i = +b.dataset.na, e = p.etapas[i], visto = { ok: !!e.ok, na: !!e.na };
       modal(`Não se aplica · ${e.nome}`, `<label>Motivo</label><textarea name="motivo" style="min-height:80px" maxlength="200" placeholder="Por que esta etapa não vale para este projeto?"></textarea><p class="note">A etapa conta como fechada. Dá para desfazer depois.</p>`,
-        f => { if (!ver(V.naoSeAplica(p, i, f.motivo.value))) return false; toast("Etapa marcada como “Não se aplica”."); render(); }, "Confirmar");
+        f => { if (!ver(V.naoSeAplica(p, i, f.motivo.value, visto))) return false; toast("Etapa marcada como “Não se aplica”."); render(); }, "Confirmar");
     });
     root.querySelectorAll("[data-nadesf]").forEach(b => b.onclick = () => { if (ver(V.desfazerNaoSeAplica(p, +b.dataset.nadesf))) render(); });
     const fm = root.querySelector("#f-mat");
-    if (fm) fm.onsubmit = ev => { ev.preventDefault(); if (ver(V.salvarMateriais(p, { pedido: fm.pedido.value, previsao: fm.previsao.value, recebido: fm.recebido.value }))) { toast("Datas de materiais salvas."); render(); } };
+    const em = fm && p.etapas.find(x => x.nome === V.MACRO[1]), vm = em && { pedido: em.pedido || "", previsao: em.previsao || "", recebido: em.recebido || "" };
+    if (fm) fm.onsubmit = ev => { ev.preventDefault(); if (ver(V.salvarMateriais(p, { pedido: fm.pedido.value, previsao: fm.previsao.value, recebido: fm.recebido.value, visto: vm }))) { toast("Datas de materiais salvas."); render(); } };
   }
 
   /* botão "Modelos de conferência" da lista de projetos: escolher o tipo e editar os itens, um por linha */
@@ -204,13 +272,14 @@
     const bg = modal("Modelos de conferência", `<p class="small">Estes itens entram na etapa “Testes e conferência” dos projetos <b>novos</b> do tipo escolhido. Os projetos que já existem não mudam. A lista é provisória: a engenharia vai confirmar.</p>
       <label>Tipo de serviço</label><select name="tipo">${V.opts(tipos, tipos[0][0])}</select>
       <label>Itens (um por linha)</label><textarea name="itens" style="min-height:150px"></textarea>`, f => {
-      const r = salvarModeloConferencia(f.tipo.value, f.itens.value.split("\n").map(x => x.trim()).filter(Boolean));
+      const r = salvarModeloConferencia(f.tipo.value, f.itens.value.split("\n").map(x => x.trim()).filter(Boolean), visto);
       if (!r.ok) { toast(r.erro); return false; }
       toast(`Modelo de ${f.tipo.value} salvo. Vale para os projetos novos.`);
     });
-    const f = bg.querySelector("form"), fill = () => { f.itens.value = (V.db.modelosConferencia[f.tipo.value] || []).join("\n"); };
+    const f = bg.querySelector("form"); let visto = []; /* a lista como a janela a mostrou */
+    const fill = () => { visto = (V.db.modelosConferencia[f.tipo.value] || []).slice(); f.itens.value = visto.join("\n"); };
     f.tipo.onchange = fill; fill();
   }
 
-  Object.assign(V, { editarEtapa, salvarMateriais, addAtividade, marcarAtividade, retirarAtividade, atividadesAbertas, naoSeAplica, desfazerNaoSeAplica, salvarModeloConferencia, etapasHtml, bindEtapas, modelosForm });
+  Object.assign(V, { editarEtapa, salvarMateriais, addAtividade, marcarAtividade, retirarAtividade, atividadesAbertas, naoSeAplica, desfazerNaoSeAplica, salvarModeloConferencia, salvarContrato, statusContrato, contratoHtml, contratoForm, etapasHtml, bindEtapas, modelosForm });
 })();

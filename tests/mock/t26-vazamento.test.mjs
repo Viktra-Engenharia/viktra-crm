@@ -11,7 +11,7 @@ const telas = fs.readdirSync(MOCK).filter(f => f.endsWith(".html") && f !== "ent
 /* dado restrito: só a Diretoria vê (custos, fluxo, decisão de caixa) */
 const RESTRITO = ["98765", "98.765", "54321", "54.321", "Sigiloso", "Falta de caixa", "Avanço autorizado", "Custo estimado"];
 /* dado de cobrança: só Cobrança e Diretoria vêem (link, botões, a receber, vencido) */
-const COBRANCA = ["boleto-reservado", "Registrar pagamento", "Registrar cobrança", "A receber", "Valor recebido", "Pago parcialmente", "Vencido"];
+const COBRANCA = ["boleto-reservado", "Registrar pagamento", "Registrar cobrança", "A receber", "Valor recebido", "Pago parcialmente", "Vencido", "Cobranças a fazer"];
 
 /* HTML da página sem os scripts */
 const CORPO = () => { const c = document.body.cloneNode(true); c.querySelectorAll("script").forEach(s => s.remove()); return c.innerHTML; };
@@ -129,5 +129,19 @@ test("02.05.2 andrey e ricardo (Diretoria): a aba Custos do ORC-215 mostra estim
         assert.ok(corpo.includes(termo), `${usuario} em orcamento.html?id=ORC-215&tab=custos: não aparece "${termo}"`);
       assert.deepEqual(t.erros, []);
     } finally { await t.fechar(); }
+  }
+});
+
+test("02.05.2 03.01.4 Hoje do pós-venda: Jessica e Andrey veem Cobranças a fazer com parcela real; João e Vitor não veem cartão, botão nem valor de parcela", async () => {
+  const visitar = async usuario => { const t = await pessoa(usuario); try { await t.ir("pv-hoje.html"); await t.page.locator("h1").first().waitFor({ state: "attached" }); return [await t.page.evaluate(CORPO), t.erros]; } finally { await t.fechar(); } };
+  for (const usuario of ["jessica", "andrey"]) {
+    const [html, erros] = await visitar(usuario);
+    for (const x of ["Cobranças a fazer", "ORC-221", "9.500,00", "Registrar cobrança"]) assert.ok(html.includes(x), `${usuario} em pv-hoje.html: não aparece "${x}"`);
+    assert.deepEqual(erros, []);
+  }
+  for (const usuario of ["joao", "vitor"]) {
+    const [html, erros] = await visitar(usuario);
+    assert.deepEqual(["Cobranças", "h-cobrancas", "Registrar cobrança", "parcela", "9.500,00", "10.000,00"].filter(x => html.includes(x)).map(x => `${usuario} em pv-hoje.html: aparece "${x}"`), []);
+    assert.deepEqual(erros, []);
   }
 });
