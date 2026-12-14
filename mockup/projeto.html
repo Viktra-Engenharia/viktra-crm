@@ -23,11 +23,11 @@ const INFO_LABELS = { uc: "Unidade consumidora (UC)", conc: "Concessionária", p
 
 function etapas() {
   const n = p.etapas.length, k = p.etapas.filter(V.etapaFechada).length;
-  return `${k === n && n && p.sit !== "Concluída" && !p.arq ? `<div class="warn" style="margin:0 0 12px">Todas as etapas foram feitas. <button class="btn sm" id="concluir">Marcar projeto como concluído</button></div>` : ""}${V.etapasHtml(p)}`;
+  return `${k === n && n && p.sit !== "Concluída" && !V.parado(p) ? `<div class="warn" style="margin:0 0 12px">Todas as etapas foram feitas. <button class="btn sm" id="concluir">Marcar projeto como concluído</button></div>` : ""}${V.etapasHtml(p)}`;
 }
 /* conclusão: etapa em aberto bloqueia (lista na tela); tarefa e saldo pedem confirmação; a regra decide */
 function bloqueiosHtml() {
-  if (!mostrarPend || p.arq || p.sit === "Concluída") return "";
+  if (!mostrarPend || V.parado(p) || p.sit === "Concluída") return "";
   const b = V.pendenciasProjeto(p).bloqueios; if (!b.length) return "";
   return `<div class="warn" id="p-bloqueios" style="margin:0 0 12px;overflow-wrap:anywhere"><b>Ainda não dá para concluir o projeto.</b><ul style="margin:6px 0 0 18px;padding:0">${b.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
 }
@@ -77,12 +77,12 @@ function render() {
   document.getElementById("arq").textContent = p.arq ? "Desarquivar" : "Arquivar";
   const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
   const tabs = [["etapas", "Etapas"], ["info", "Informações"], ["obs", `Observações (${(p.obs || []).filter(x => !x.arq).length})`], ["hist", "Evolução"]];
-  page.innerHTML = `${V.arqBanner(p)}${V.avisoProjetoHtml(p)}${bloqueiosHtml()}
+  page.innerHTML = `${V.arqBanner(p)}${!p.arq && V.obraArquivada(p) ? `<div class="warn" id="p-obra-arq" style="margin:0 0 12px">A obra deste projeto está arquivada: etapas, contrato, agendamento e reunião de entrega ficam parados. ${V.L.local(o)}</div>` : ""}${V.avisoProjetoHtml(p)}${bloqueiosHtml()}
   <div class="card" id="p-resumo">
     <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
-      <div><label style="margin-top:0">Situação</label><select id="sit" style="min-width:240px" ${p.arq ? "disabled" : ""}>${V.opts(V.SITUACOES, p.sit)}</select></div>
-      ${V.semContrato(p) && !p.arq ? `<button class="btn sm" id="contrato">Contrato assinado</button>` : ""}
-      ${!p.arq && p.contrato && (p.sit === "Aguardando agendamento" || p.sit === "Agendada") ? `<button class="btn sec sm" id="agendar">${p.agendado ? "Reagendar" : "Agendar"}</button>` : ""}
+      <div><label style="margin-top:0">Situação</label><select id="sit" style="min-width:240px" ${V.parado(p) ? "disabled" : ""}>${V.opts(V.SITUACOES, p.sit)}</select></div>
+      ${V.semContrato(p) && !V.parado(p) ? `<button class="btn sm" id="contrato">Contrato assinado</button>` : ""}
+      ${!V.parado(p) && p.contrato && (p.sit === "Aguardando agendamento" || p.sit === "Agendada") ? `<button class="btn sec sm" id="agendar">${p.agendado ? "Reagendar" : "Agendar"}</button>` : ""}
       <span>${V.sitTag(p.sit)}</span>
     </div>
     <div class="kv">

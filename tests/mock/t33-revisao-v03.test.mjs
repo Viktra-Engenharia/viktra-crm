@@ -100,7 +100,7 @@ test("33.02 item 2: aviso do mesmo assunto substitui o texto antigo (materiais, 
     assert.equal(ev.length, 5);
     const nomes = await t.page.evaluate(c => V.projeto(c).p.etapas.map(e => e.nome), P);
     assert.deepEqual(ev.slice(3).map(e => e.texto), [
-      `Prazo da etapa ${nomes[4]} mudou: novo prazo ${await data(t, await off(t, 11))}`,
+      `Prazo da etapa ${nomes[4]} definido: ${await data(t, await off(t, 11))}`,
       `Prazo da etapa ${nomes[3]} mudou: novo prazo ${await data(t, await off(t, 13))}`,
     ]);
     /* texto igual não duplica nem vai ao histórico */

@@ -419,7 +419,7 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
   - No **projeto**, é um passo da execução (veja Etapa do projeto).
   - Quando houver risco de confusão, diga "etapa da venda" ou "etapa da obra".
 - **Responsável:** a pessoa da Viktra que cuida daquele cadastro ou daquela venda. Não é o contato do cliente.
-- **Arquivar:** nada é apagado de verdade. Arquivar tira o registro das listas e dos painéis, guarda quem arquivou e por quê, e pode ser desfeito. Vale para prospects/clientes, orçamentos, empreendimentos/obras, projetos, reuniões e tarefas.
+- **Arquivar:** nada é apagado de verdade. Arquivar tira o registro das listas e dos painéis, guarda quem arquivou e por quê, e pode ser desfeito. Vale para prospects/clientes, orçamentos, empreendimentos/obras, projetos, reuniões e tarefas. Com a obra arquivada, os projetos dela ficam com etapas, contrato, agendamento e reunião de entrega parados até desarquivar.
 - **Filtros:** os filtros das listas **se somam** (responsável **e** setor **e** prioridade…).
 - **Usuário:** a conta com que cada pessoa da equipe **entra** no CRM. Tudo o que ela registra sai com o nome dela. Só **Admin** ou **Diretoria** cria contas; não existe cadastro aberto.
 - **Área (Comercial / Pós-venda):** os dois lados do CRM, trocados pelos botões no topo do menu. **Todos usam as duas áreas** e veem e editam os mesmos cadastros; a conta não fica presa a uma área. Ao entrar, abre a última área que a pessoa usou.

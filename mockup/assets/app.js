@@ -643,6 +643,11 @@
   function lcode(o) { return o.obr || o.id; }
   function projeto(code) { for (const o of DB.locais) { const p = o.projetos.find(x => x.code === code); if (p) return { p, o }; } return null; }
   function code(c) { return c.cli || c.psp; }
+  /* projeto arquivado, ou de obra arquivada: etapas, contrato, agendamento, reunião de entrega e conclusão ficam parados.
+     motivoParado devolve a frase da recusa ("" se nada impede); acao completa "Desarquive ... antes de ___." */
+  const obraArquivada = p => !!((projeto(p.code) || {}).o || {}).arq;
+  const parado = p => !!p.arq || obraArquivada(p);
+  const motivoParado = (p, acao) => p.arq ? `Este projeto está arquivado. Desarquive antes de ${acao}.` : obraArquivada(p) ? `A obra deste projeto está arquivada. Desarquive a obra antes de ${acao}.` : "";
   function lead(id) { return DB.leads.find(l => l.id === id); }
   /* Leads → abas Congelados e Perdidos guardam PROSPECTS (não orçamentos):
      congelado = tem pelo menos um orçamento congelado; perdido = todos os orçamentos foram perdidos */
@@ -1491,7 +1496,7 @@
 
   window.V = {
     FORMAS, TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, MACRO, CONTRATO, novasEtapas, etapaFechada, etapasAtrasadas, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
-    load, save, get db() { return DB; }, actor, member, perfil, ehDiretoria, podeCobrar, salvarConta, redefinirSenha, mudarAcesso, emAberto, resumoAberto, transferir, senhaProvisoria, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
+    load, save, get db() { return DB; }, actor, member, perfil, ehDiretoria, podeCobrar, salvarConta, redefinirSenha, mudarAcesso, emAberto, resumoAberto, transferir, senhaProvisoria, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, parado, motivoParado, obraArquivada, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
     alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, sinalizarContato, corrigirAviso, retirarAviso, relerDepoisDoAviso, AVISOS, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, optsPessoa, criarLocal,
     clientForm, dealForm, validarAtivo, incompleto, estrategiaForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, histRefTarefa,

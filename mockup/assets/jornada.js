@@ -15,7 +15,7 @@
   function alvo(p, i) {
     const who = needActor(); if (!who) return { erro: SEM_LOGIN };
     if (!p || !Array.isArray(p.etapas)) return { erro: "Projeto não encontrado." };
-    if (p.arq) return { erro: "Este projeto está arquivado. Desarquive antes de mexer nas etapas." };
+    if (V.parado(p)) return { erro: V.motivoParado(p, "mexer nas etapas") };
     const e = p.etapas[i]; if (!e) return { erro: "Etapa não encontrada neste projeto." };
     return { who, e };
   }
@@ -33,7 +33,7 @@
     const prazo = vazio(d.prazo) ? null : String(d.prazo).trim();
     if (prazo && !dataValida(prazo)) return falha("O prazo precisa ser uma data válida (dia, mês e ano). Escolha no calendário ou deixe em branco.");
     if (resp !== atual) { track(p.code, `Etapa: ${e.nome} (responsável)`, atual, resp); e.resp = resp; }
-    if ((e.prazo || null) !== prazo) { track(p.code, `Etapa: ${e.nome} (prazo)`, e.prazo ? fmtDate(e.prazo) : "sem prazo", prazo ? fmtDate(prazo) : "sem prazo"); e.prazo = prazo; V.sinalizarContato(p, "prazo", `Prazo da etapa ${e.nome} mudou: ${prazo ? "novo prazo " + fmtDate(prazo) : "sem prazo"}`, "prazo-etapa:" + e.nome); }
+    if ((e.prazo || null) !== prazo) { const antes = e.prazo; track(p.code, `Etapa: ${e.nome} (prazo)`, e.prazo ? fmtDate(e.prazo) : "sem prazo", prazo ? fmtDate(prazo) : "sem prazo"); e.prazo = prazo; V.sinalizarContato(p, "prazo", `Prazo da etapa ${e.nome} ${!antes ? "definido: " + fmtDate(prazo) : "mudou: " + (prazo ? "novo prazo " + fmtDate(prazo) : "sem prazo")}`, "prazo-etapa:" + e.nome); }
     save();
     return { ok: true };
   }
@@ -42,7 +42,7 @@
   function salvarMateriais(p, d) {
     const a = needActor(); if (!a) return falha(SEM_LOGIN);
     if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
-    if (p.arq) return falha("Este projeto está arquivado. Desarquive antes de mexer nas etapas.");
+    if (V.parado(p)) return falha(V.motivoParado(p, "mexer nas etapas"));
     const e = p.etapas.find(x => x.nome === V.MACRO[1]); if (!e) return falha("Este projeto não tem a etapa de materiais.");
     d = d || {};
     if (d.visto && ["pedido", "previsao", "recebido"].some(k => sv(d.visto[k]) !== (e[k] || ""))) return fora("As datas de materiais foram alteradas em outra janela.");
@@ -142,7 +142,7 @@
   function salvarContrato(p, d) {
     const who = needActor(); if (!who) return falha(SEM_LOGIN);
     if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
-    if (p.arq) return falha("Este projeto está arquivado. Desarquive antes de mexer no contrato.");
+    if (V.parado(p)) return falha(V.motivoParado(p, "mexer no contrato"));
     const i0 = p.etapas.findIndex(e => e.nome === V.CONTRATO); if (i0 < 0) return falha("Este projeto não tem a etapa do contrato.");
     d = d || {}; const cur = ciDe(p), v = d.visto;
     if (v && (["modelo", "link", "preparado", "enviado"].some(k => sv(v[k]) !== cur[k]) || sv(v.contrato) !== sv(p.contrato))) return fora("O contrato foi alterado em outra janela.");
@@ -181,7 +181,7 @@
   function alvoEntrega(p) {
     V.load(); const who = needActor(); if (!who) return { erro: SEM_LOGIN };
     if (!p || !Array.isArray(p.etapas)) return { erro: "Projeto não encontrado." };
-    if (p.arq) return { erro: "Este projeto está arquivado. Desarquive antes de mexer na reunião de entrega." };
+    if (V.parado(p)) return { erro: V.motivoParado(p, "mexer na reunião de entrega") };
     const o = V.db.locais.find(x => x.projetos.includes(p)), c = o && V.client(o.clientId);
     return c ? { who, c } : { erro: "Cliente do projeto não encontrado." };
   }
@@ -261,7 +261,7 @@
   function concluirProjeto(p, d) {
     V.load(); const who = needActor(); if (!who) return falha(SEM_LOGIN);
     if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
-    if (p.arq) return falha("Este projeto está arquivado. Desarquive antes de concluir.");
+    if (V.parado(p)) return falha(V.motivoParado(p, "concluir"));
     if (p.sit === "Concluída") return falha("Este projeto já está concluído.");
     d = d || {}; const pe = pendenciasProjeto(p), agora = pe.bloqueios.concat(pe.avisos);
     if (Array.isArray(d.visto) && JSON.stringify(d.visto) !== JSON.stringify(agora)) return fora("As pendências do projeto mudaram em outra janela.");
@@ -349,16 +349,16 @@
   }
   /* uma linha por atividade; o item de conferência diz "feito por X em DD mmm AAAA" ou "pendente" */
   function ativHtml(p, e, i, filtro) {
-    return ativs(e).map((a, j) => a.arq || (filtro && !filtro(a)) ? "" : `<div class="atv" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0"><input type="checkbox" style="width:auto;flex:none" data-ativ="${i}:${j}" ${a.ok ? "checked" : ""} ${p.arq ? "disabled" : ""} aria-label="${esc(a.nome)}">
+    return ativs(e).map((a, j) => a.arq || (filtro && !filtro(a)) ? "" : `<div class="atv" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0"><input type="checkbox" style="width:auto;flex:none" data-ativ="${i}:${j}" ${a.ok ? "checked" : ""} ${V.parado(p) ? "disabled" : ""} aria-label="${esc(a.nome)}">
       <span style="flex:1 1 9em;min-width:0;overflow-wrap:anywhere">${esc(a.nome)}${a.conf && !filtro ? ` <span class="tag cold">conferência</span>` : ""}</span>${a.conf ? `<span class="small muted">${a.ok ? `feito${a.por ? " por " + esc(a.por) : ""} em ${fmtDate(a.em)}` : "pendente"}</span>` : a.ok ? `<span class="small muted">feita em ${fmtDate(a.em)}${a.por ? " · " + esc(a.por) : ""}</span>` : ""}
-      ${p.arq ? "" : `<button type="button" class="btn ghost sm" data-ret="${i}:${j}">Retirar</button>`}</div>`).join("");
+      ${V.parado(p) ? "" : `<button type="button" class="btn ghost sm" data-ret="${i}:${j}">Retirar</button>`}</div>`).join("");
   }
   /* grupo "Itens de conferência" da etapa Testes e conferência: o item novo entra aqui como conferência */
   function confHtml(p, e, i) {
     const l = ativs(e).filter(a => !a.arq && a.conf), k = l.filter(a => a.ok).length;
     return `<div id="p-conf" style="${IND}"><div class="small"><b>Itens de conferência</b> <span class="muted">· ${k} de ${l.length} feitos</span></div>
       ${l.length ? ativHtml(p, e, i, a => a.conf) : `<p class="empty" style="margin:4px 0">Nenhum item de conferência. Escreva um item abaixo.</p>`}
-      ${p.arq ? "" : `<div class="adds"><input id="nova-at-${i}" maxlength="120" placeholder="Adicionar item de conferência" aria-label="Novo item de conferência da etapa ${esc(e.nome)}"><button type="button" class="btn sec sm" data-addat="${i}">Adicionar</button></div>`}</div>`;
+      ${V.parado(p) ? "" : `<div class="adds"><input id="nova-at-${i}" maxlength="120" placeholder="Adicionar item de conferência" aria-label="Novo item de conferência da etapa ${esc(e.nome)}"><button type="button" class="btn sec sm" data-addat="${i}">Adicionar</button></div>`}</div>`;
   }
   /* reunião de entrega dentro da etapa "Entrega ao cliente": marcada, realizada (satisfação em texto) e os botões */
   function entregaHtml(p) {
@@ -368,11 +368,11 @@
         ? `<b>Reunião de entrega realizada</b> em ${fmtDate(m.at)} · <span class="code">${esc(m.code)}</span><div>Satisfação do cliente: <b>${esc(m.satisfacao)}</b></div><div class="notes">${esc(m.notes)}</div>`
         : `<b>Reunião de entrega marcada para ${fmtDateTime(m.at)}</b> <span class="muted">(ainda não realizada)</span> · <span class="code">${esc(m.code)}</span>`}
         <div class="muted">Viktra: ${esc(m.team.join(", ") || "—")} · Cliente: ${esc(m.cliPart || "—")}</div></div>`).join("")}
-      ${p.arq ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${aberta ? `<button type="button" class="btn ghost sm" id="ent-re">Reagendar</button><button type="button" class="btn sm" id="ent-real">Registrar reunião realizada</button>` : l.length ? "" : `<button type="button" class="btn sec sm" id="ent-ag">Agendar reunião de entrega</button>`}</div>`}
+      ${V.parado(p) ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${aberta ? `<button type="button" class="btn ghost sm" id="ent-re">Reagendar</button><button type="button" class="btn sm" id="ent-real">Registrar reunião realizada</button>` : l.length ? "" : `<button type="button" class="btn sec sm" id="ent-ag">Agendar reunião de entrega</button>`}</div>`}
       <p class="note" style="margin:6px 0 0">A reunião só conta como realizada com as anotações e a satisfação do cliente; então a etapa é marcada como feita. O sistema não envia nada ao cliente.</p></div>`;
   }
   function matHtml(p, e) {
-    if (p.arq) return `<div class="small" style="${IND}">Pedido: ${fmtDate(e.pedido)} · Previsão de entrega: ${fmtDate(e.previsao)} · Recebido: ${fmtDate(e.recebido)}</div>`;
+    if (V.parado(p)) return `<div class="small" style="${IND}">Pedido: ${fmtDate(e.pedido)} · Previsão de entrega: ${fmtDate(e.previsao)} · Recebido: ${fmtDate(e.recebido)}</div>`;
     return `<form id="f-mat" class="grid g3" style="${IND};gap:8px">
       <div><label style="margin-top:0">Pedido</label><input type="date" name="pedido" value="${esc(e.pedido || "")}"></div>
       <div><label style="margin-top:0">Previsão de entrega</label><input type="date" name="previsao" value="${esc(e.previsao || "")}"></div>
@@ -382,13 +382,13 @@
   function etapaHtml(p, e, i, prox) {
     const fechada = etapaFechada(e), resp = e.resp || p.resp, teste = e.nome === V.MACRO[4];
     return `<div class="et" data-i="${i}" style="${ST}">
-      <div class="etapa ${fechada ? "ok" : ""}" style="padding:0;border:0"><span class="num">${i + 1}</span><input type="checkbox" data-et="${i}" ${e.ok ? "checked" : ""} ${p.arq ? "disabled" : ""} aria-label="${esc(e.nome)}">
+      <div class="etapa ${fechada ? "ok" : ""}" style="padding:0;border:0"><span class="num">${i + 1}</span><input type="checkbox" data-et="${i}" ${e.ok ? "checked" : ""} ${V.parado(p) ? "disabled" : ""} aria-label="${esc(e.nome)}">
         <span class="n" style="min-width:0">${esc(e.nome)}${e.nome === V.CONTRATO ? ` <span class="small muted">(pós-venda)</span>` : ""}</span></div>
       <div class="small" style="${IND}"><span class="muted">Responsável:</span> ${esc(resp)} · <span class="muted">Prazo:</span> ${e.prazo ? fmtDate(e.prazo) : "sem prazo"}</div>
       <div class="small" style="${IND}">${situacao(p, e, i, prox)}</div>
-      ${p.arq ? "" : `<div style="${IND};display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-ed="${i}">Editar</button>${e.na ? `<button type="button" class="btn ghost sm" data-nadesf="${i}">Desfazer “Não se aplica”</button>` : i > 0 && !e.ok ? `<button type="button" class="btn ghost sm" data-na="${i}">Não se aplica</button>` : ""}</div>`}
+      ${V.parado(p) ? "" : `<div style="${IND};display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost sm" data-ed="${i}">Editar</button>${e.na ? `<button type="button" class="btn ghost sm" data-nadesf="${i}">Desfazer “Não se aplica”</button>` : i > 0 && !e.ok ? `<button type="button" class="btn ghost sm" data-na="${i}">Não se aplica</button>` : ""}</div>`}
       ${ativs(e).some(a => !a.arq && !(teste && a.conf)) ? `<div style="${IND}">${ativHtml(p, e, i, teste ? a => !a.conf : null)}</div>` : ""}
-      ${teste ? confHtml(p, e, i) : p.arq ? "" : `<div class="adds" style="${IND}"><input id="nova-at-${i}" maxlength="120" placeholder="Adicionar atividade a esta etapa" aria-label="Nova atividade da etapa ${esc(e.nome)}"><button type="button" class="btn sec sm" data-addat="${i}">Adicionar</button></div>`}
+      ${teste ? confHtml(p, e, i) : V.parado(p) ? "" : `<div class="adds" style="${IND}"><input id="nova-at-${i}" maxlength="120" placeholder="Adicionar atividade a esta etapa" aria-label="Nova atividade da etapa ${esc(e.nome)}"><button type="button" class="btn sec sm" data-addat="${i}">Adicionar</button></div>`}
       ${e.nome === V.MACRO[1] ? matHtml(p, e) : ""}${e.nome === V.MACRO[5] ? entregaHtml(p) : ""}
     </div>`;
   }
@@ -399,7 +399,7 @@
     return `<div id="p-contrato"><div class="k">Contrato</div><div class="v"><b>Contrato:</b> <span class="tag ${TAG_CT[st]}">${st}</span>
       <div class="small">${c.modelo ? "Modelo: " + esc(c.modelo) : `<span class="muted">sem modelo informado</span>`}${c.link ? ` · <a href="${esc(c.link)}" target="_blank" rel="noopener">Abrir ↗</a>` : ""}</div>
       <div class="small">${[c.preparado && "Preparado em " + fmtDate(c.preparado), c.enviado && "Enviado em " + fmtDate(c.enviado), p.contrato && "Assinado em " + fmtDate(p.contrato)].filter(Boolean).join(" · ") || `<span class="muted">sem datas</span>`}</div>
-      ${p.arq ? "" : `<div style="margin-top:6px"><button type="button" class="btn ghost sm" id="ct-dados">Dados do contrato</button></div>`}</div></div>`;
+      ${V.parado(p) ? "" : `<div style="margin-top:6px"><button type="button" class="btn ghost sm" id="ct-dados">Dados do contrato</button></div>`}</div></div>`;
   }
   /* janela "Dados do contrato" (projeto e Hoje do pós-venda); a janela guarda o contrato como o mostrou e a regra recusa se mudou */
   function contratoForm(p, after) {

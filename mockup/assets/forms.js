@@ -41,6 +41,7 @@
       } else {
         const data = { tipo: f.tipo.value, resp: f.resp.value, valor: V.cents(f.valor.value) / 100 || 0, agendado: f.agendado.value || null };
         const antes = p.agendado || null, mudouData = data.agendado !== antes;
+        if (mudouData && V.obraArquivada(p)) { toast(V.motivoParado(p, "mudar a data da instalação")); return false; }
         if (mudouData && data.agendado && !p.contrato) { toast("Para definir a data em “Agendado para”, registre antes o contrato assinado (etapa 1 do projeto)."); return false; }
         const n = applyEdits(p, data, PROJ_LABELS, p.code); save();
         if (mudouData && !data.agendado) V.corrigirAviso(p, "data-instalacao", DESMARCADA);
@@ -55,7 +56,7 @@
 
   /* muda a situação do projeto, registrando no histórico */
   function setSituacao(p, sit, extra) {
-    if (p.sit === sit || p.arq) return;
+    if (p.sit === sit || V.parado(p)) return;
     V.track(p.code, "Situação", p.sit, sit);
     p.sit = sit;
     if (sit === "Concluída") p.concluido = V.off(0); else p.concluido = null;
@@ -70,7 +71,7 @@
      "visto" = { ok, na } como a tela mostrou: se outra aba mudou, nada é gravado. Marcar o que já está marcado não regrava data nem autor. */
   function marcarEtapa(p, i, ok, visto) {
     const who = V.actor(); const e = p.etapas[i];
-    if (!e || p.arq) return false;
+    if (!e || V.parado(p)) return false;
     if (visto && (!!visto.ok !== !!e.ok || !!visto.na !== !!e.na)) { V.toast("A etapa foi alterada em outra janela. Confira os dados atuais e tente de novo."); return false; }
     if (!!e.ok === !!ok) return !!ok;
     if (e.nome === V.CONTRATO && !ok && p.sit !== "Aguardando agendamento") { V.toast("Volte a situação para “Aguardando agendamento” antes de desmarcar o contrato."); return false; }
@@ -89,7 +90,7 @@
     return true;
   }
   /* data da instalação: sem contrato, concluído ou arquivado não grava; "visto" = { sit, agendado, contrato } que a janela mostrou */
-  const semAgenda = p => p.arq ? "Este projeto está arquivado. Desarquive antes de agendar." : p.sit === "Concluída" ? "Este projeto está concluído. Mude a Situação antes de agendar." : !p.contrato ? "Primeiro registre o contrato assinado (etapa 1 do projeto)." : "";
+  const semAgenda = p => V.parado(p) ? V.motivoParado(p, "agendar") : p.sit === "Concluída" ? "Este projeto está concluído. Mude a Situação antes de agendar." : !p.contrato ? "Primeiro registre o contrato assinado (etapa 1 do projeto)." : "";
   function agendar(p, d, visto) {
     if (!needActor()) return { ok: false, erro: "Entre de novo para continuar." };
     if (visto && ["sit", "agendado", "contrato"].some(k => (visto[k] || "") !== (p[k] || ""))) return { ok: false, erro: "O projeto foi alterado em outra janela. Feche e abra de novo para ver os dados atuais." };
