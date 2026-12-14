@@ -347,7 +347,7 @@
   /* uma linha por atividade; o item de conferência diz "feito por X em DD mmm AAAA" ou "pendente" */
   function ativHtml(p, e, i, filtro) {
     return ativs(e).map((a, j) => a.arq || (filtro && !filtro(a)) ? "" : `<div class="atv" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0"><input type="checkbox" style="width:auto;flex:none" data-ativ="${i}:${j}" ${a.ok ? "checked" : ""} ${p.arq ? "disabled" : ""} aria-label="${esc(a.nome)}">
-      <span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(a.nome)}${a.conf && !filtro ? ` <span class="tag cold">conferência</span>` : ""}</span>${a.conf ? `<span class="small muted">${a.ok ? `feito${a.por ? " por " + esc(a.por) : ""} em ${fmtDate(a.em)}` : "pendente"}</span>` : a.ok ? `<span class="small muted">feita em ${fmtDate(a.em)}${a.por ? " · " + esc(a.por) : ""}</span>` : ""}
+      <span style="flex:1 1 9em;min-width:0;overflow-wrap:anywhere">${esc(a.nome)}${a.conf && !filtro ? ` <span class="tag cold">conferência</span>` : ""}</span>${a.conf ? `<span class="small muted">${a.ok ? `feito${a.por ? " por " + esc(a.por) : ""} em ${fmtDate(a.em)}` : "pendente"}</span>` : a.ok ? `<span class="small muted">feita em ${fmtDate(a.em)}${a.por ? " · " + esc(a.por) : ""}</span>` : ""}
       ${p.arq ? "" : `<button type="button" class="btn ghost sm" data-ret="${i}:${j}">Retirar</button>`}</div>`).join("");
   }
   /* grupo "Itens de conferência" da etapa Testes e conferência: o item novo entra aqui como conferência */

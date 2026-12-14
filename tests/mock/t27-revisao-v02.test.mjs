@@ -84,7 +84,7 @@ test("27.03 perfil mudado em outra aba: a tela recarrega sem dado de cobrança (
     assert.equal(await t.page.locator("th", { hasText: "Pago" }).count(), 1);
     const o = await outraAba(t, "equipe.html", "andrey");
     assert.equal((await o.evaluate(() => V.salvarConta("jessica", { cobranca: false }))).ok, true);
-    await t.page.waitForFunction(() => !/Recebido/.test(document.querySelector("#g-resumo").textContent), null, { timeout: 8000 });
+    await t.page.waitForFunction(() => { const e = document.querySelector("#g-resumo"); return e && !/Recebido/.test(e.textContent); }, null, { timeout: 8000 }); /* durante o recarregamento o elemento pode não existir */
     const pg = await texto(t, "#page");
     assert.doesNotMatch(pg, /Recebido|A receber|Vencido/);
     assert.equal(await t.page.locator("th", { hasText: "Pago" }).count(), 0);

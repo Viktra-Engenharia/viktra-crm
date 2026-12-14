@@ -470,3 +470,13 @@ test("31.13 03.04 os tutoriais das telas alteradas têm chave nova e falam da en
   assert.match(fonte("cliente.html"), /Reunião de entrega/);
   assert.match(fonte("local.html"), /entrega/i);
 });
+
+test("31.14 03.04.1 em 375 px o nome do item de conferência não é espremido pelos botões ao lado", async () => {
+  const t = await abrir("projeto.html?id=OBR-103-PRO-02", { usuario: "andrey", largura: 375 });
+  try {
+    await t.page.locator(".atv").first().waitFor();
+    const larguras = await t.page.locator(".atv > span:first-of-type").evaluateAll(l => l.map(s => s.getBoundingClientRect().width));
+    assert.ok(larguras.length >= 4 && Math.min(...larguras) >= 110, `larguras dos nomes: ${larguras.map(Math.round).join(", ")}`);
+    assert.deepEqual(t.erros, []);
+  } finally { await t.fechar(); }
+});
