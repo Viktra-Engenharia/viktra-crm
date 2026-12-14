@@ -453,6 +453,8 @@
       tarefas: lista(DB.tasks.filter(t => t.status !== "concluida" && ativo(t) && t.resp === nome), histRefTarefa),
       projetos: lista(DB.locais.flatMap(o => o.projetos.filter(p => ativo(p) && p.sit !== "Concluída" && p.resp === nome)), p => p.code),
       clientes: lista(DB.clients.filter(c => ativo(c) && c.resp === nome), c => code(c)),
+      /* etapas ainda abertas em nome da pessoa (em projeto que não terminou), mesmo que o projeto seja de outra */
+      etapas: DB.locais.flatMap(o => o.projetos.filter(p => ativo(p) && p.sit !== "Concluída").flatMap(p => p.etapas.filter(e => e.resp === nome && !etapaFechada(e)).map(e => ({ o: e, ref: p.code })))),
     };
   }
   function emAberto(nome) { load(); const a = abertos(nome); return Object.fromEntries(Object.entries(a).map(([k, l]) => [k, l.map(x => x.o)])); }
@@ -477,14 +479,12 @@
     Object.entries(a).forEach(([k, l]) => l.forEach(x => {
       x.o.resp = para;
       if (k === "tarefas") { x.o.vistaResp = false; track(x.ref, "Tarefa", "—", `passada de ${de} para ${para}: ${x.o.t}`); } /* a pessoa que recebeu ainda não viu */
-      else track(x.ref, "Responsável", de, para);
+      else track(x.ref, k === "etapas" ? `Etapa: ${x.o.nome} (responsável)` : "Responsável", de, para);
     }));
-    /* as etapas ainda abertas da pessoa (em projeto que não terminou) vão junto */
-    DB.locais.forEach(o => o.projetos.forEach(p => { if (p.arq || p.sit === "Concluída") return; p.etapas.forEach(e => { if (e.resp === de && !etapaFechada(e)) { e.resp = para; track(p.code, `Etapa: ${e.nome} (responsável)`, de, para); } }); }));
     return totalAberto(a);
   }
   function resumoAberto(a) {
-    const q = [["orcamentos", "orçamento", "orçamentos"], ["leads", "lead", "leads"], ["tarefas", "tarefa", "tarefas"], ["projetos", "projeto", "projetos"], ["clientes", "cliente ou prospect", "clientes ou prospects"]];
+    const q = [["orcamentos", "orçamento", "orçamentos"], ["leads", "lead", "leads"], ["tarefas", "tarefa", "tarefas"], ["projetos", "projeto", "projetos"], ["clientes", "cliente ou prospect", "clientes ou prospects"], ["etapas", "etapa", "etapas"]];
     return q.filter(([k]) => a[k].length).map(([k, s, p]) => `${a[k].length} ${a[k].length === 1 ? s : p}`).join(", ");
   }
   function transferir(de, para) {
@@ -612,6 +612,9 @@
     novo.metas = manter(antigo.metas, novo.metas, "id");
     novo.team = manter(antigo.team, novo.team, "usuario");
   }
+  function reler() { const antigo = DB; DB = null; load(); if (antigo) preservar(antigo, DB); }
+  /* depois de um confirm(): o que outra aba gravou com o aviso aberto só aparece no localStorage instantes depois; espera e relê antes de validar e gravar */
+  const relerDepoisDoAviso = () => new Promise(ok => setTimeout(() => { reler(); ok(); }, 150));
   /* quem está na tela (usuário e perfis): se mudar, a tela é recarregada para não mostrar o que a pessoa não vê mais */
   const assinaturaPessoa = () => { const m = member(); return m ? [m.usuario, m.admin, m.diretoria, m.cobranca].join("|") : ""; };
   const PESSOA0 = assinaturaPessoa();
@@ -620,8 +623,7 @@
   window.addEventListener("storage", e => {
     if (e.key === SESS && !member() && pageName() !== "entrar.html") { location.href = "entrar.html"; return; }
     if (e.key !== KEY || !e.newValue) return;
-    const antigo = DB; DB = null; load();
-    if (antigo) preservar(antigo, DB);
+    reler();
     if (pageName() !== "entrar.html" && (!member() || member().trocar)) { location.href = "entrar.html"; return; }
     if (assinaturaPessoa() !== PESSOA0) { location.reload(); return; }
     if (V.atualizarAvisos) V.atualizarAvisos();
@@ -707,18 +709,35 @@
      Dado restrito: "cobranca" só para quem cobra, "compra" só para a Diretoria (o texto do evento nunca traz valor, fornecedor nem descrição). */
   const AVISOS = ["venda", "contrato", "cobranca", "compra", "previsao", "agendamento", "prazo", "instalacao", "reuniao"];
   const avisoRestrito = tipo => tipo === "cobranca" ? "cobranca" : tipo === "compra" ? true : undefined;
-  function sinalizarContato(p, tipo, texto) {
+  /* "assunto" (opcional) = o dado que o aviso informa: previsão dos materiais, data da instalação, reunião de entrega ou o prazo de uma etapa.
+     Há um só aviso pendente por assunto, com o dado atual; "n" muda a cada texto, para a janela do contato perceber a troca.
+     Sem assunto, o mesmo tipo entra uma vez por dia. */
+  function sinalizarContato(p, tipo, texto, assunto) {
     if (!p || p.arq || !AVISOS.includes(tipo)) return { ok: false, erro: "Este projeto não pode ser sinalizado (arquivado ou tipo de aviso desconhecido)." };
     const tx = texto == null ? "" : String(texto).trim();
     if (!tx) return { ok: false, erro: "Escreva o que aconteceu no aviso." };
     const hoje = off(0), r = avisoRestrito(tipo);
-    if (p.avisar && (p.avisar.eventos || []).some(e => e.tipo === tipo && String(e.em).slice(0, 10) === hoje)) return { ok: true };
-    if (!p.avisar || !Array.isArray(p.avisar.eventos)) p.avisar = { eventos: [] };
+    const evs = p.avisar && Array.isArray(p.avisar.eventos) ? p.avisar.eventos : [];
+    const antigo = assunto ? evs.find(e => e.assunto === assunto) : evs.find(e => e.tipo === tipo && String(e.em).slice(0, 10) === hoje);
+    if (antigo && (!assunto || antigo.texto === tx)) return { ok: true };
     const ev = { tipo, em: now(), texto: tx }; if (r) ev.restrito = r;
-    p.avisar.eventos.push(ev);
-    track(p.code, "Avisar o cliente", "—", tx, r ? { restrito: r } : undefined);
+    if (assunto) { ev.assunto = assunto; ev.n = DB.seq.av = (DB.seq.av || 0) + 1; }
+    p.avisar = { eventos: evs.filter(e => e !== antigo).concat(ev) };
+    track(p.code, "Avisar o cliente", antigo ? antigo.texto : "—", tx, r ? { restrito: r } : undefined);
     save();
     return { ok: true };
+  }
+  /* o dado foi desfeito: troca o texto do aviso pendente daquele assunto; sem pendência, nada é criado */
+  function corrigirAviso(p, assunto, texto) {
+    if (p && p.avisar && (p.avisar.eventos || []).some(e => e.assunto === assunto)) sinalizarContato(p, "prazo", texto, assunto);
+  }
+  /* marcação desfeita (foi correção): o aviso pendente daquele tipo sai; o histórico fica */
+  function retirarAviso(p, tipo) {
+    const evs = (p.avisar && p.avisar.eventos) || [], fora = evs.filter(e => e.tipo === tipo);
+    if (!fora.length) return;
+    p.avisar = fora.length === evs.length ? null : { eventos: evs.filter(e => e.tipo !== tipo) };
+    fora.forEach(e => track(p.code, "Avisar o cliente", e.texto, "aviso retirado"));
+    save();
   }
   /* aplica os campos de data em obj, registra o que mudou; devolve quantos mudaram */
   function applyEdits(obj, data, labels, ref) {
@@ -732,7 +751,7 @@
   function histHtml(refs) {
     const rows = DB.hist.filter(h => refs.includes(h.ref) && histVisivel(h)).sort((a, b) => b.at.localeCompare(a.at));
     return `<div class="card"><table><tr><th>Quando</th><th>Quem</th><th>Registro</th><th>Campo</th><th>De</th><th>Para</th></tr>
-      ${rows.map(h => `<tr><td class="small">${fmtDateTime(h.at)}</td><td>${esc(h.who)}</td><td class="code">${esc(h.ref)}</td><td>${esc(h.label)}</td><td class="muted">${esc(h.from)}</td><td>${esc(h.to)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">Nenhuma alteração registrada ainda.</td></tr>`}</table>
+      ${rows.map(h => `<tr><td class="small">${fmtDateTime(h.at)}</td><td>${esc(h.who)}</td><td class="code">${esc(h.ref)}</td><td>${esc(h.label)}</td><td class="muted" style="overflow-wrap:anywhere">${esc(h.from)}</td><td style="overflow-wrap:anywhere">${esc(h.to)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">Nenhuma alteração registrada ainda.</td></tr>`}</table>
       <p class="small muted">Cada mudança fica guardada com o nome de quem fez. Nada se perde.</p></div>`;
   }
 
@@ -1473,7 +1492,7 @@
   window.V = {
     FORMAS, TEAM, STAGES, SITUACOES, semContrato, PRIORIDADES, PERDAS, SETORES, MACRO, CONTRATO, novasEtapas, etapaFechada, etapasAtrasadas, ORIGENS, MEETING_KINDS, TIPOS_OBRA, TELHADOS, AREAS,
     load, save, get db() { return DB; }, actor, member, perfil, ehDiretoria, podeCobrar, salvarConta, redefinirSenha, mudarAcesso, emAberto, resumoAberto, transferir, senhaProvisoria, login, logout, live, area, lastArea, ativo, client, deal, lead, pausa, pausaTag, leadForm, leadContact, converterLead, local, lcode, localLabel, projeto, code, isClient, clientLink, L, openDeals, allProjects, lastInteraction, lastTouch, lastEtapa, vendido,
-    alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, sinalizarContato, AVISOS, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
+    alerts, sevTag, statusTag, sitTag, tempTag, prioTag, clientTag, obraTag, arqTag, progress, track, sinalizarContato, corrigirAviso, retirarAviso, relerDepoisDoAviso, AVISOS, applyEdits, histHtml, arquivar, desarquivar, arqBanner,
     layout, scopeHtml, bindScope, tutorial, toast, modal, needActor, opts, optsPessoa, criarLocal,
     clientForm, dealForm, validarAtivo, incompleto, estrategiaForm, driveForm, driveLink, logContact, winDeal, loseDeal, freezeDeal, reopenDeal, meetingForm, histRefTarefa,
     cents, money2, dividir, addMeses, pagoParcela, pgto, pgtoTag, resumoForma, salvarParcelas, podeMexerForma, registrarBaixa, estornarBaixa, registrarCobranca, cobrancasPendentes, recebimentos, aReceber,

@@ -33,7 +33,7 @@
     const prazo = vazio(d.prazo) ? null : String(d.prazo).trim();
     if (prazo && !dataValida(prazo)) return falha("O prazo precisa ser uma data válida (dia, mês e ano). Escolha no calendário ou deixe em branco.");
     if (resp !== atual) { track(p.code, `Etapa: ${e.nome} (responsável)`, atual, resp); e.resp = resp; }
-    if ((e.prazo || null) !== prazo) { track(p.code, `Etapa: ${e.nome} (prazo)`, e.prazo ? fmtDate(e.prazo) : "sem prazo", prazo ? fmtDate(prazo) : "sem prazo"); e.prazo = prazo; V.sinalizarContato(p, "prazo", `Prazo da etapa ${e.nome} mudou: ${prazo ? "novo prazo " + fmtDate(prazo) : "sem prazo"}`); }
+    if ((e.prazo || null) !== prazo) { track(p.code, `Etapa: ${e.nome} (prazo)`, e.prazo ? fmtDate(e.prazo) : "sem prazo", prazo ? fmtDate(prazo) : "sem prazo"); e.prazo = prazo; V.sinalizarContato(p, "prazo", `Prazo da etapa ${e.nome} mudou: ${prazo ? "novo prazo " + fmtDate(prazo) : "sem prazo"}`, "prazo-etapa:" + e.nome); }
     save();
     return { ok: true };
   }
@@ -58,8 +58,9 @@
       if ((e[k] || null) !== novo[k]) { track(p.code, "Materiais: " + nomes[k], e[k] ? fmtDate(e[k]) : "—", novo[k] ? fmtDate(novo[k]) : "—"); e[k] = novo[k]; }
       else if (e[k] === undefined) e[k] = null;
     }
-    /* avisar o cliente: previsão informada pela 1ª vez, ou mudada depois de informada (tirar a previsão não avisa) */
-    if (novo.previsao && novo.previsao !== prevAntes) V.sinalizarContato(p, prevAntes ? "prazo" : "previsao", `Previsão de entrega dos materiais ${prevAntes ? "mudou para" : "informada:"} ${fmtDate(novo.previsao)}`);
+    /* avisar o cliente: previsão informada pela 1ª vez, ou mudada depois de informada (tirar a previsão só corrige o aviso pendente) */
+    if (novo.previsao && novo.previsao !== prevAntes) V.sinalizarContato(p, prevAntes ? "prazo" : "previsao", `Previsão de entrega dos materiais ${prevAntes ? "mudou para" : "informada:"} ${fmtDate(novo.previsao)}`, "materiais");
+    else if (!novo.previsao && prevAntes) V.corrigirAviso(p, "materiais", "Materiais: previsão retirada, sem data por enquanto");
     save();
     return { ok: true };
   }
@@ -111,6 +112,7 @@
   function desfazerNaoSeAplica(p, i) {
     const a = alvo(p, i); if (a.erro) return falha(a.erro);
     if (!a.e.na) return falha("Esta etapa não está como “Não se aplica”.");
+    if (p.sit === "Concluída") return falha("Este projeto está concluído: mude a Situação antes de reabrir uma etapa.");
     const m = a.e.na.motivo; delete a.e.na;
     track(p.code, "Etapa: " + a.e.nome, "não se aplica: " + m, "pendente"); save();
     return { ok: true };
@@ -201,7 +203,7 @@
     const m = { id: ++V.db.seq.mt, area: "posvenda", clientId: a.c.id, code: `${V.code(a.c)}/M${n}`, at, kind: K_ENTREGA, team, cliPart: cli, notes: "", by: a.who, arq: null, projeto: p.code, satisfacao: null };
     V.db.meetings.push(m);
     track(p.code, K_ENTREGA, "—", `agendada para ${fmtDateTime(at)} (${m.code})`);
-    V.sinalizarContato(p, "reuniao", `Reunião de entrega marcada para ${hora(at)}`);
+    V.sinalizarContato(p, "reuniao", `Reunião de entrega marcada para ${hora(at)}`, "entrega");
     save();
     return { ok: true };
   }
@@ -214,7 +216,7 @@
     const at = sv(d.at); if (!atValido(at)) return falha("Informe a data e a hora da reunião de entrega.");
     if (at === m.at) return falha("A reunião já está marcada para essa data e hora. Escolha outra.");
     track(p.code, K_ENTREGA, `marcada para ${fmtDateTime(m.at)}`, `reagendada para ${fmtDateTime(at)}`); m.at = at;
-    V.sinalizarContato(p, "prazo", `Reunião de entrega reagendada para ${hora(at)}`);
+    V.sinalizarContato(p, "prazo", `Reunião de entrega reagendada para ${hora(at)}`, "entrega");
     save();
     return { ok: true };
   }
@@ -225,6 +227,7 @@
     const m = r.m; d = d || {};
     if (d.visto && (sv(d.visto.notes) !== sv(m.notes) || sv(d.visto.satisfacao) !== sv(m.satisfacao))) return fora("A reunião de entrega foi alterada em outra janela.");
     if (realizada(m)) return falha(`Esta reunião de entrega já foi realizada. Satisfação do cliente: ${m.satisfacao}. Anotações: ${sv(m.notes) || "—"}`);
+    if (m.at.slice(0, 10) > off(0)) return falha(`A reunião está marcada para ${fmtDate(m.at.slice(0, 10))}, depois de hoje. Se ela já aconteceu, reagende para a data em que aconteceu e depois registre.`);
     const notes = sv(d.notes);
     if (!notes) return falha("Escreva as anotações da reunião de entrega: o que foi conferido e combinado com o cliente.");
     if (notes.length > 2000) return falha(`As anotações podem ter no máximo 2000 caracteres (agora têm ${notes.length}). Escreva menos.`);
@@ -274,13 +277,13 @@
   const KINDS = ["Ligação", "WhatsApp", "E-mail", "Visita"];
   const visivel = e => !e.restrito || (e.restrito === "cobranca" ? V.podeCobrar() : V.ehDiretoria());
   const eventosVisiveis = p => (p && p.avisar && Array.isArray(p.avisar.eventos) ? p.avisar.eventos : []).filter(visivel);
-  const chaveEv = e => e.tipo + "|" + e.em;
+  const chaveEv = e => e.tipo + "|" + e.em + (e.n ? "|" + e.n : ""); /* "n" muda quando o texto do aviso é trocado */
   function avisosPendentes() {
     V.load();
     return V.db.locais.filter(V.ativo).flatMap(o => o.projetos.filter(V.ativo).map(p => ({ p, c: V.client(o.clientId), eventos: eventosVisiveis(p) })))
       .filter(x => x.eventos.length && x.c && V.ativo(x.c)).sort((a, b) => a.eventos[0].em.localeCompare(b.eventos[0].em));
   }
-  /* um contato registrado resolve TODOS os avisos do projeto; "visto" = os eventos ("tipo|em") que a janela mostrou */
+  /* um contato registrado resolve TODOS os avisos do projeto; "visto" = as chaves dos eventos que a janela mostrou */
   function contatoProjeto(p, d) {
     const who = needActor(); if (!who) return falha(SEM_LOGIN);
     if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
@@ -291,7 +294,7 @@
     const o = V.db.locais.find(x => x.projetos.includes(p)), c = o && V.client(o.clientId);
     if (!c) return falha("Cliente do projeto não encontrado.");
     if (!p.avisar || !Array.isArray(p.avisar.eventos) || !p.avisar.eventos.length) return falha("Este projeto não tem aviso pendente. Feche e abra de novo para ver os dados atuais.");
-    if (Array.isArray(d.visto) && eventosVisiveis(p).some(e => !d.visto.includes(chaveEv(e)))) return fora("Há um aviso novo neste projeto.");
+    if (Array.isArray(d.visto)) { const agora = eventosVisiveis(p).map(chaveEv); if (agora.some(k => !d.visto.includes(k)) || d.visto.some(k => !agora.includes(k))) return fora("Os avisos deste projeto mudaram em outra janela."); }
     V.db.interactions.push({ id: ++V.db.seq.it, clientId: c.id, dealId: null, projeto: p.code, at: off(0), kind: d.kind, text: texto, by: who });
     p.avisar = null;
     track(p.code, "Avisar o cliente", "avisos pendentes", `contato registrado (${d.kind})`); save();
@@ -314,7 +317,7 @@
   }
   function avisoClienteHtml(c) {
     const l = avisosPendentes().filter(x => x.c.id === c.id); if (!l.length) return "";
-    return `<div class="warn" id="c-avisar" style="margin:0 0 12px;overflow-wrap:anywhere"><b>Avisar o cliente.</b>${l.map(x => `<div style="margin-top:4px">${V.L.proj(x.p)}${evLinhas(x.eventos)}<button type="button" class="btn sm" data-av="${x.p.code}" style="margin-top:4px">Registrar contato</button></div>`).join("")}<div class="small muted">${NOTA_AVISO}</div></div>`;
+    return `<div class="warn" id="c-avisar" style="margin:12px 0;overflow-wrap:anywhere"><b>Avisar o cliente.</b>${l.map(x => `<div style="margin-top:4px">${V.L.proj(x.p)}${evLinhas(x.eventos)}<button type="button" class="btn sm" data-av="${x.p.code}" style="margin-top:4px">Registrar contato</button></div>`).join("")}<div class="small muted">${NOTA_AVISO}</div></div>`;
   }
   /* "Contatos com o cliente" do projeto: o que foi conversado, por quem e quando */
   function contatosProjetoHtml(p) {
@@ -427,11 +430,17 @@
   function bindEtapas(root, p, render) {
     const ver = r => { if (!r.ok) { toast(r.erro); return false; } return true; };
     const par = s => s.split(":").map(Number);
-    root.querySelectorAll("[data-et]").forEach(cb => cb.onchange = () => {
-      if (!needActor()) { cb.checked = !cb.checked; return; }
-      const i = +cb.dataset.et, n = cb.checked ? atividadesAbertas(p, i) : 0;
-      if (n && !confirm(`Esta etapa tem ${n} atividade(s) em aberto. Marcar como feita mesmo assim?`)) { render(); return; }
-      V.marcarEtapa(p, i, cb.checked); render();
+    root.querySelectorAll("[data-et]").forEach(cb => {
+      const i = +cb.dataset.et, visto = { ok: !!p.etapas[i].ok, na: !!p.etapas[i].na }; /* como a tela mostrou */
+      cb.onchange = async () => {
+        if (!needActor()) { cb.checked = !cb.checked; return; }
+        const marcar = cb.checked, n = marcar ? atividadesAbertas(p, i) : 0;
+        if (n) {
+          if (!confirm(`Esta etapa tem ${n} atividade(s) em aberto. Marcar como feita mesmo assim?`)) { render(); return; }
+          await V.relerDepoisDoAviso();
+        }
+        V.marcarEtapa(p, i, marcar, visto); render();
+      };
     });
     root.querySelectorAll("[data-ativ]").forEach(cb => cb.onchange = () => { const [i, j] = par(cb.dataset.ativ); ver(V.marcarAtividade(p, i, j, cb.checked)); render(); });
     root.querySelectorAll("[data-ret]").forEach(b => b.onclick = () => { const [i, j] = par(b.dataset.ret); if (ver(V.retirarAtividade(p, i, j))) { toast("Atividade retirada. Ela continua no histórico."); render(); } });

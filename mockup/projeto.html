@@ -31,11 +31,14 @@ function bloqueiosHtml() {
   const b = V.pendenciasProjeto(p).bloqueios; if (!b.length) return "";
   return `<div class="warn" id="p-bloqueios" style="margin:0 0 12px;overflow-wrap:anywhere"><b>Ainda não dá para concluir o projeto.</b><ul style="margin:6px 0 0 18px;padding:0">${b.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
 }
-function concluir() {
+async function concluir() {
   if (!V.needActor()) return;
   const pe = V.pendenciasProjeto(p), visto = pe.bloqueios.concat(pe.avisos);
   if (pe.bloqueios.length) { mostrarPend = true; V.toast("Ainda há etapas em aberto. A lista está no alto da página."); render(); return; }
-  if (pe.avisos.length && !confirm(`Este projeto tem pendências abertas:\n\n${pe.avisos.map(x => "• " + x).join("\n")}\n\nConcluir mesmo assim?`)) { render(); return; }
+  if (pe.avisos.length) {
+    if (!confirm(`Este projeto tem pendências abertas:\n\n${pe.avisos.map(x => "• " + x).join("\n")}\n\nConcluir mesmo assim?`)) { render(); return; }
+    await V.relerDepoisDoAviso(); /* o que outra aba gravou enquanto o aviso estava aberto */
+  }
   const r = V.concluirProjeto(p, { confirmar: true, visto });
   if (!r.ok) { V.toast(r.erro); render(); return; }
   mostrarPend = false; V.toast(`${p.code} concluído. Já conta no painel do pós-venda.`); render();
@@ -98,14 +101,20 @@ function render() {
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", `?id=${p.code}&tab=${tab}`); render(); });
   page.querySelector("#nt").onclick = () => V.tarefaForm({ ref: { tipo: "projeto", id: p.code } }, render);
   V.bindTarefas(page, render);
+  const sitVista = p.sit; /* a situação que a tela mostra */
   page.querySelector("#sit").onchange = e => {
     if (!V.needActor()) { e.target.value = p.sit; return; }
+    if (p.sit !== sitVista) { V.toast("A situação foi alterada em outra janela. Confira os dados atuais e escolha de novo."); render(); return; }
     if (e.target.value === "Concluída") { e.target.value = p.sit; concluir(); return; }
     if (e.target.value === "Agendada") { e.target.value = p.sit; V.agendarForm(p, render); return; }
     if (!p.contrato && e.target.value !== "Aguardando agendamento") { e.target.value = p.sit; V.toast("Primeiro registre o contrato assinado."); return; }
     V.setSituacao(p, e.target.value); V.toast(`${p.code}: ${p.sit}.`); render();
   };
-  const ct = page.querySelector("#contrato"); if (ct) ct.onclick = () => { if (!V.needActor()) return; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast("Contrato registrado. Agora o projeto pode ser agendado."); render(); };
+  const ct = page.querySelector("#contrato");
+  if (ct) {
+    const i = p.etapas.findIndex(e => e.nome === V.CONTRATO), visto = { ok: !!(p.etapas[i] || {}).ok, na: !!(p.etapas[i] || {}).na };
+    ct.onclick = () => { if (!V.needActor()) return; if (V.marcarEtapa(p, i, true, visto)) V.toast("Contrato registrado. Agora o projeto pode ser agendado."); render(); };
+  }
   const cd = page.querySelector("#ct-dados"); if (cd) cd.onclick = () => V.contratoForm(p, render);
   const ag = page.querySelector("#agendar"); if (ag) ag.onclick = () => V.agendarForm(p, render);
   const cc = page.querySelector("#concluir"); if (cc) cc.onclick = concluir;

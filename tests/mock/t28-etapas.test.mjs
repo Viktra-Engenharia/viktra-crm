@@ -314,6 +314,7 @@ test("28.09 03.02.3 marcar etapa com atividade em aberto pede confirmação: rec
     t.page.once("dialog", d => { msg = d.message(); d.accept(); });
     await t.page.locator('input[data-et="4"]').click();
     assert.equal(msg, "Esta etapa tem 2 atividade(s) em aberto. Marcar como feita mesmo assim?");
+    await t.page.waitForFunction(() => V.projeto("OBR-103-PRO-02").p.etapas[4].ok); /* depois do OK a tela relê os dados antes de gravar */
     assert.equal(await t.page.evaluate(() => V.projeto("OBR-103-PRO-02").p.etapas[4].ok), true);
     /* etapa sem atividade aberta: sem pergunta */
     let perguntou = false; t.page.on("dialog", d => { perguntou = true; d.dismiss(); });

@@ -392,6 +392,7 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       await page.locator("#concluir").click();
       assert.equal(dialogos.length, 1);
       assert.match(lim(dialogos[0]), new RegExp(`Tarefa aberta: Enviar o manual do inversor.*Saldo a receber: R\\$ ${SALDO}`));
+      await page.waitForFunction(c => V.projeto(c).p.sit === "Concluída", PRO); /* depois do OK a tela relê os dados antes de gravar */
       p = await projeto();
       assert.deepEqual([p.sit, p.concluido], ["Concluída", hoje]);
       assert.equal(await page.locator("#sit").inputValue(), "Concluída");

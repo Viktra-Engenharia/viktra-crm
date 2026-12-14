@@ -19,6 +19,8 @@
     }, isNew ? "Criar empreendimento" : "Salvar alterações");
   }
 
+  const DESMARCADA = "Instalação desmarcada, sem data por enquanto"; /* aviso pendente cuja data foi desfeita */
+
   /* projeto direto numa obra (sem orçamento de origem, ex.: manutenção combinada com o cliente) */
   const PROJ_LABELS = { tipo: "Tipo", resp: "Responsável", valor: "valor", agendado: "Agendado para" };
   function projetoForm(p, o, after) {
@@ -38,7 +40,12 @@
         o.projetos.push(np); track(code, "Projeto", "—", "criado direto na obra"); save(); toast(`${code} criado.`); after && after(np);
       } else {
         const data = { tipo: f.tipo.value, resp: f.resp.value, valor: V.cents(f.valor.value) / 100 || 0, agendado: f.agendado.value || null };
-        const n = applyEdits(p, data, PROJ_LABELS, p.code); save(); toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); after && after(p);
+        const antes = p.agendado || null, mudouData = data.agendado !== antes;
+        if (mudouData && data.agendado && !p.contrato) { toast("Para definir a data em “Agendado para”, registre antes o contrato assinado (etapa 1 do projeto)."); return false; }
+        const n = applyEdits(p, data, PROJ_LABELS, p.code); save();
+        if (mudouData && !data.agendado) V.corrigirAviso(p, "data-instalacao", DESMARCADA);
+        else if (mudouData && p.sit !== "Concluída" && !p.arq) V.sinalizarContato(p, antes ? "prazo" : "agendamento", `Instalação ${antes ? "reagendada" : "agendada"} para ${V.fmtDate(data.agendado)}`, "data-instalacao");
+        toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); after && after(p);
       }
     }, isNew ? "Criar projeto" : "Salvar alterações");
     const f = bg.querySelector("form");
@@ -52,18 +59,22 @@
     V.track(p.code, "Situação", p.sit, sit);
     p.sit = sit;
     if (sit === "Concluída") p.concluido = V.off(0); else p.concluido = null;
-    if (sit === "Aguardando agendamento" && p.agendado) { V.track(p.code, "Agendado para", V.fmtDate(p.agendado), "—"); p.agendado = null; }
+    if (sit === "Aguardando agendamento" && p.agendado) { V.track(p.code, "Agendado para", V.fmtDate(p.agendado), "—"); p.agendado = null; V.corrigirAviso(p, "data-instalacao", DESMARCADA); }
     if (extra && extra.agendado) { V.track(p.code, "Agendado para", V.fmtDate(p.agendado), V.fmtDate(extra.agendado)); p.agendado = extra.agendado; }
     V.save();
   }
-  /* marca ou desmarca uma etapa; devolve true se mudou. O contrato é uma etapa: assinado, libera o agendamento (a situação não muda).
+  /* marca ou desmarca uma etapa; devolve true se a etapa ficou como pedido por esta chamada ou já estava feita. O contrato é uma etapa: assinado, libera o agendamento (a situação não muda).
      Desmarcar o contrato só vale com a situação "Aguardando agendamento"; projeto arquivado não muda.
      Só marcar "Execução de infraestrutura" ou "Instalação e acabamento" passa o projeto de Agendada para Em andamento.
-     Marcar como feita uma etapa "Não se aplica" retira a marca (fica no histórico). A pergunta sobre atividades em aberto é da tela. */
-  function marcarEtapa(p, i, ok) {
+     Marcar como feita uma etapa "Não se aplica" retira a marca (fica no histórico). A pergunta sobre atividades em aberto é da tela.
+     "visto" = { ok, na } como a tela mostrou: se outra aba mudou, nada é gravado. Marcar o que já está marcado não regrava data nem autor. */
+  function marcarEtapa(p, i, ok, visto) {
     const who = V.actor(); const e = p.etapas[i];
-    if (!e || p.arq || (!ok && !e.ok)) return false;
+    if (!e || p.arq) return false;
+    if (visto && (!!visto.ok !== !!e.ok || !!visto.na !== !!e.na)) { V.toast("A etapa foi alterada em outra janela. Confira os dados atuais e tente de novo."); return false; }
+    if (!!e.ok === !!ok) return !!ok;
     if (e.nome === V.CONTRATO && !ok && p.sit !== "Aguardando agendamento") { V.toast("Volte a situação para “Aguardando agendamento” antes de desmarcar o contrato."); return false; }
+    if (!ok && p.sit === "Concluída") { V.toast("Este projeto está concluído: mude a Situação antes de reabrir uma etapa."); return false; }
     const antes = e.na ? "não se aplica: " + e.na.motivo : "pendente";
     if (ok) delete e.na;
     e.ok = ok; e.em = ok ? V.off(0) : null; e.por = ok ? who : null;
@@ -73,15 +84,26 @@
     } else if (ok && p.sit === "Agendada" && p.contrato && (e.nome === V.MACRO[2] || e.nome === V.MACRO[3])) setSituacao(p, "Em andamento");
     if (ok && e.nome === V.CONTRATO) V.sinalizarContato(p, "contrato", `Contrato assinado em ${V.fmtDate(p.contrato)}`); /* avisar o cliente (nada é enviado) */
     if (ok && e.nome === V.MACRO[3]) V.sinalizarContato(p, "instalacao", "Instalação concluída");
+    if (!ok && (e.nome === V.CONTRATO || e.nome === V.MACRO[3])) V.retirarAviso(p, e.nome === V.CONTRATO ? "contrato" : "instalacao");
     V.save();
     return true;
   }
+  /* data da instalação: sem contrato, concluído ou arquivado não grava; "visto" = { sit, agendado, contrato } que a janela mostrou */
+  const semAgenda = p => p.arq ? "Este projeto está arquivado. Desarquive antes de agendar." : p.sit === "Concluída" ? "Este projeto está concluído. Mude a Situação antes de agendar." : !p.contrato ? "Primeiro registre o contrato assinado (etapa 1 do projeto)." : "";
+  function agendar(p, d, visto) {
+    if (!needActor()) return { ok: false, erro: "Entre de novo para continuar." };
+    if (visto && ["sit", "agendado", "contrato"].some(k => (visto[k] || "") !== (p[k] || ""))) return { ok: false, erro: "O projeto foi alterado em outra janela. Feche e abra de novo para ver os dados atuais." };
+    const erro = semAgenda(p); if (erro) return { ok: false, erro };
+    if (p.sit === "Agendada") { if (p.agendado !== d) { V.track(p.code, "Agendado para", V.fmtDate(p.agendado), V.fmtDate(d)); p.agendado = d; V.sinalizarContato(p, "prazo", `Instalação reagendada para ${V.fmtDate(d)}`, "data-instalacao"); V.save(); } }
+    else { setSituacao(p, "Agendada", { agendado: d }); V.sinalizarContato(p, "agendamento", `Instalação agendada para ${V.fmtDate(d)}`, "data-instalacao"); }
+    return { ok: true };
+  }
   function agendarForm(p, after) {
-    if (!p.contrato) { toast("Primeiro registre o contrato assinado (etapa 1 do projeto)."); return; }
+    const erro = semAgenda(p); if (erro) { toast(erro); return; }
+    const visto = { sit: p.sit, agendado: p.agendado, contrato: p.contrato };
     modal(`Agendar ${p.code}`, `<label>Data da instalação / início</label><input type="date" name="d" required value="${p.agendado || V.off(7)}">`, f => {
-      if (!needActor()) return false;
-      if (p.sit === "Agendada") { if (p.agendado !== f.d.value) { V.track(p.code, "Agendado para", V.fmtDate(p.agendado), V.fmtDate(f.d.value)); p.agendado = f.d.value; V.sinalizarContato(p, "prazo", `Instalação reagendada para ${V.fmtDate(f.d.value)}`); V.save(); } }
-      else { setSituacao(p, "Agendada", { agendado: f.d.value }); V.sinalizarContato(p, "agendamento", `Instalação agendada para ${V.fmtDate(f.d.value)}`); }
+      const r = agendar(p, f.d.value, visto);
+      if (!r.ok) { toast(r.erro); return false; }
       toast(`${p.code} agendado para ${V.fmtDate(f.d.value)}.`); after && after();
     }, "Agendar");
   }

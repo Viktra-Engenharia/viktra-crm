@@ -95,20 +95,21 @@ test("30.01 03.03.2 os nove eventos geram a pendência certa: venda, contrato, c
     await t.page.locator(".modal [name=d]").fill(await off(t, 12));
     await t.page.locator(".modal button:has-text('Agendar')").click();
     await t.page.waitForFunction(([c, d]) => V.projeto(c).p.agendado === d, [P, await off(t, 12)]);
-    assert.equal((await aviso(t)).eventos[5].tipo, "prazo");
-    assert.match((await aviso(t)).eventos[5].texto, /reagendad/i);
+    assert.equal((await aviso(t)).eventos[4].tipo, "prazo"); /* mesmo assunto: o reagendamento substitui o aviso do agendamento */
+    assert.match((await aviso(t)).eventos[4].texto, /reagendad/i);
     /* instalação concluída: marca a etapa "Instalação e acabamento" pela tela */
     await t.page.locator(`#p-etapas [data-et="4"]`).check();
     await t.page.waitForFunction(c => V.projeto(c).p.etapas[4].ok, P);
-    assert.equal((await aviso(t)).eventos[6].tipo, "instalacao");
-    assert.match((await aviso(t)).eventos[6].texto, /Instalação concluída/);
+    assert.equal((await aviso(t)).eventos[5].tipo, "instalacao");
+    assert.match((await aviso(t)).eventos[5].texto, /Instalação concluída/);
     /* reunião de entrega: só a função (a tela vem depois) */
     assert.deepEqual(await sinalizar(t, P, "reuniao", "Reunião de entrega combinada"), { ok: true });
-    assert.deepEqual(await tipos(t), ["contrato", "cobranca", "compra", "previsao", "agendamento", "prazo", "instalacao", "reuniao"]);
+    assert.deepEqual(await tipos(t), ["contrato", "cobranca", "compra", "previsao", "prazo", "instalacao", "reuniao"]);
     assert.equal(await nHist(t), 8);
     const hist = await t.page.evaluate(c => V.db.hist.filter(h => h.ref === c && h.label === "Avisar o cliente").map(h => [h.to, h.restrito || null]), P);
     assert.deepEqual(hist.filter(h => h[1]).map(h => h[1]), ["cobranca", true]);
     assert.ok(hist.some(h => h[0] === TXT_COB) && hist.some(h => h[0] === TXT_COMPRA));
+    assert.ok(hist.some(h => /^Instalação agendada/.test(h[0])) && hist.some(h => /^Instalação reagendada/.test(h[0])), "o texto substituído continua no histórico");
     assert.deepEqual(t.erros, []);
   } finally { await t.fechar(); }
 });

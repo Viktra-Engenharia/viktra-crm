@@ -64,7 +64,7 @@ function reunioes() {
       <span class="muted small">${ms.length} de ${all.length} reuniões</span>${nArq ? `<label class="inline small"><input type="checkbox" id="verarq" ${verArq ? "checked" : ""}> mostrar ${nArq} arquivada(s)</label>` : ""}<span style="flex:1"></span>
       <button class="btn ghost" id="print">Imprimir histórico</button></div>
     ${ms.map(m => { const past = daysFromToday(m.at) < 0; const pend = past && !m.notes.trim() && !m.arq; const entrega = m.kind === "Reunião de entrega" && m.projeto;
-      return `<div class="mtg ${pend ? "pending" : ""}">
+      return `<div class="mtg ${pend ? "pending" : ""}" style="overflow-wrap:anywhere">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><span class="code">${esc(m.code)}</span> · <b>${esc(m.kind)}</b> · ${fmtDateTime(m.at)} <span class="muted small">(${rel(m.at)})</span> <span class="tag cold">${m.area === "posvenda" ? "Pós-venda" : "Comercial"}</span> ${V.arqTag(m)}
         <div class="small muted">Viktra: ${esc(m.team.join(", ") || "—")} · Cliente: ${esc(m.cliPart || "—")} · registrado por ${esc(m.by)}${m.editedBy ? `, editado por ${esc(m.editedBy)}` : ""}</div></div>
         <span class="noprint">${entrega ? `<a class="btn ${pend ? "" : "ghost"} sm" href="projeto.html?id=${esc(m.projeto)}">${pend ? "Registrar no projeto" : "Abrir o projeto"}</a>` : `<button class="btn ${pend ? "" : "ghost"} sm" data-e="${m.id}">${pend ? "Anotar agora" : "Editar"}</button>`} <button class="btn ghost sm" data-marq="${m.id}">${m.arq ? "Desarquivar" : "Arquivar"}</button></span></div>

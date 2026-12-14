@@ -65,7 +65,10 @@ function render() {
   V.bindAvisos(page, render);
   page.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => V.contratoForm(V.projeto(b.dataset.cd).p, render));
   page.querySelectorAll("[data-cb]").forEach(b => b.onclick = () => { const [id, n] = b.dataset.cb.split(":"); V.cobrancaForm(V.deal(id), +n, render); });
-  page.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { if (!V.needActor()) return; const p = V.projeto(b.dataset.ct).p; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast(`${p.code}: contrato registrado. Agora pode ser agendado.`); render(); });
+  page.querySelectorAll("[data-ct]").forEach(b => {
+    const p = V.projeto(b.dataset.ct).p, i = p.etapas.findIndex(e => e.nome === V.CONTRATO), visto = { ok: !!(p.etapas[i] || {}).ok, na: !!(p.etapas[i] || {}).na }; /* como a tela mostrou */
+    b.onclick = () => { if (!V.needActor()) return; if (V.marcarEtapa(p, i, true, visto)) V.toast(`${p.code}: contrato registrado. Agora pode ser agendado.`); render(); };
+  });
 }
 render();
 V.tutorial("hoje-posvenda-v5", [

@@ -19,7 +19,7 @@ const estado = (t, code = P1) => t.page.evaluate(c => { const p = V.projeto(c).p
 const entregas = (t, code = P1) => t.page.evaluate(([c, k]) => JSON.parse(JSON.stringify(V.db.meetings.filter(m => m.projeto === c && m.kind === k))), [code, KIND]);
 /* marca as etapas como feitas (menos as de "exceto") */
 const fechar = (t, code, exceto = []) => t.page.evaluate(([c, ex]) => { const p = V.projeto(c).p; p.etapas.forEach((e, i) => { if (!ex.includes(i) && !V.etapaFechada(e)) V.marcarEtapa(p, i, true); }); }, [code, exceto]);
-const agendar = (t, code = P1, d = {}) => t.page.evaluate(([c, d]) => V.agendarEntrega(V.projeto(c).p, Object.assign({ at: V.off(2) + "T10:00", team: [V.actor()], cliPart: "Síndico Exemplo" }, d)), [code, d]);
+const agendar = (t, code = P1, d = {}) => t.page.evaluate(([c, d]) => V.agendarEntrega(V.projeto(c).p, Object.assign({ at: V.off(0) + "T10:00", team: [V.actor()], cliPart: "Síndico Exemplo" }, d)), [code, d]);
 const realizar = (t, id, d, code = P1) => t.page.evaluate(([c, id, d]) => V.realizarEntrega(V.projeto(c).p, id, d), [code, id, d]);
 const tarefa = (t, texto, code = P1) => t.page.evaluate(([c, x]) => V.criarTarefa({ t: x, resp: "Jessica", due: V.off(3), ref: { tipo: "projeto", id: c } }), [code, texto]);
 const larg = t => t.page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
@@ -394,7 +394,7 @@ test("31.10 03.04.5 histórico: reunião agendada, reagendada, realizada com sat
     await fechar(t, P1, [E_ENTREGA]);
     assert.deepEqual(await agendar(t), OK);
     const id = (await entregas(t))[0].id;
-    assert.deepEqual(await t.page.evaluate(([c, id]) => V.reagendarEntrega(V.projeto(c).p, id, { at: V.off(5) + "T16:00" }), [P1, id]), OK);
+    assert.deepEqual(await t.page.evaluate(([c, id]) => V.reagendarEntrega(V.projeto(c).p, id, { at: V.off(-1) + "T16:00" }), [P1, id]), OK);
     assert.deepEqual(await realizar(t, id, { notes: "Entrega conferida (exemplo)", satisfacao: "Satisfeito com ressalvas" }), OK);
     assert.deepEqual(await t.page.evaluate(c => V.concluirProjeto(V.projeto(c).p, { confirmar: true }), P1), OK);
     for (const [url, dono] of [[`projeto.html?id=${P1}&tab=hist`, "projeto"], ["local.html?id=EMP-028&tab=hist", "obra"], ["cliente.html?id=2&tab=hist", "cliente"]]) {

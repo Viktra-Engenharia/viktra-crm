@@ -52,7 +52,7 @@
         const antes = (x, y) => x.at.slice(0, 10) < y.at.slice(0, 10) || (x.at.slice(0, 10) === y.at.slice(0, 10) && x.id < y.id);
         return db.interactions.filter(i => i.dealId && inRange(i.at, r) && (!quem || i.by === quem) && db.interactions.some(o => o !== i && o.dealId === i.dealId && antes(o, i)))
           .map(i => ({ at: i.at, txt: `${i.kind} · ${cli(i.clientId).nome} (${i.dealId})`, href: `orcamento.html?id=${i.dealId}` })); }
-      case "visitas": case "pvReunioes": return db.meetings.filter(x => V.ativo(x) && (m.ind === "visitas" ? x.kind === "Visita técnica" : x.area === "posvenda") && inRange(x.at, r) && feita(x.at) && (!quem || x.team.includes(quem)))
+      case "visitas": case "pvReunioes": return db.meetings.filter(x => V.ativo(x) && (m.ind === "visitas" ? x.kind === "Visita técnica" : x.area === "posvenda" && (x.kind !== "Reunião de entrega" || (!!x.satisfacao && !!(x.notes || "").trim()))) && inRange(x.at, r) && feita(x.at) && (!quem || x.team.includes(quem)))
         .map(x => ({ at: x.at.slice(0, 10), txt: `${x.kind} · ${cli(x.clientId).nome}`, href: `cliente.html?id=${x.clientId}&tab=reunioes` }));
       case "enviados": case "valorEnviado": return db.deals.filter(d => V.ativo(d) && inRange(d.orcEnviado, r) && ok(d.resp, d.setor, d.origem)).map(d => ({ at: d.orcEnviado, v: d.valor, txt: `${d.id} · ${d.titulo}`, href: `orcamento.html?id=${d.id}` }));
       case "valorFechado": case "ganhos": return db.deals.filter(d => V.ativo(d) && d.status === "ganha" && inRange(d.fechado, r) && ok(d.resp, d.setor, d.origem)).map(d => ({ at: d.fechado, v: d.valor, d, txt: `${d.id} · ${d.titulo}`, href: `orcamento.html?id=${d.id}` }));

@@ -58,7 +58,7 @@ function preparar() {
         d.parcelas[0].venc = V.off(-5); V.save();
         p.etapas.forEach((e, i) => { if (i < 6) V.marcarEtapa(p, i, true); });
         const tarefa = V.criarTarefa({ t: "Enviar o manual (exemplo)", resp: "João", due: V.off(3), ref: { tipo: "projeto", id: code } }).ok;
-        const marcar = V.agendarEntrega(p, { at: V.off(1) + "T10:00", team: ["Andrey"], cliPart: "Maria Exemplo" });
+        const marcar = V.agendarEntrega(p, { at: V.off(0) + "T10:00", team: ["Andrey"], cliPart: "Maria Exemplo" });
         const m = V.db.meetings.find(x => x.projeto === code);
         const feita = V.realizarEntrega(p, m.id, { notes: "Entrega conferida (exemplo)", satisfacao: "Satisfeito" });
         const avisos = V.pendenciasProjeto(p).avisos.map(a => a.split(":")[0]);

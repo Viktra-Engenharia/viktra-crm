@@ -278,12 +278,12 @@ test("01.03.7 desativar com itens em aberto exige escolher quem assume, transfer
       const fechados = V.db.deals.filter(d => d.resp === "João" && d.status !== "aberta").map(d => d.id);
       return { tk: tk.id, reun: reun.code, arqD: arqD.id, fechados };
     });
-    const ab = await p.evaluate(() => { const a = V.emAberto("João"); return { orc: a.orcamentos.map(d => d.id), leads: a.leads.map(l => l.id), tar: a.tarefas.map(x => x.t), proj: a.projetos.map(x => x.code), cli: a.clientes.map(c => V.code(c)) }; });
+    const ab = await p.evaluate(() => { const a = V.emAberto("João"); return { orc: a.orcamentos.map(d => d.id), leads: a.leads.map(l => l.id), tar: a.tarefas.map(x => x.t), proj: a.projetos.map(x => x.code), cli: a.clientes.map(c => V.code(c)), et: a.etapas.map(e => e.nome) }; });
     assert.ok(ab.orc.length > 0 && ab.leads.length > 0 && ab.proj.length > 0 && ab.cli.length > 0);
     assert.deepEqual(ab.tar.sort(), ["Conferir a economia da simulação em 60x com o sócio", "Item de reunião de João (exemplo)", "Tarefa de João (exemplo)"]); /* as duas de agora e a de exemplo que o Andrey pediu */
     assert.ok(!ab.orc.includes(prep.arqD), "orçamento arquivado não conta");
     const resp = await p.evaluate(() => ({ jessica: Object.values(V.emAberto("Jessica")).map(l => l.length), tipos: Object.keys(V.emAberto("João")) }));
-    assert.deepEqual(resp.tipos, ["orcamentos", "leads", "tarefas", "projetos", "clientes"]);
+    assert.deepEqual(resp.tipos, ["orcamentos", "leads", "tarefas", "projetos", "clientes", "etapas"]);
 
     // sem escolher quem assume, nada acontece (função e tela)
     const s = await p.evaluate(() => [V.mudarAcesso("joao", false), V.mudarAcesso("joao", false, "joao"), V.mudarAcesso("joao", false, "ninguem"), V.transferir("João", "João"), V.transferir("João", "Fantasma")]);
@@ -320,7 +320,7 @@ test("01.03.7 desativar com itens em aberto exige escolher quem assume, transfer
         total: Object.values(e).map(l => l.length), toast: [...document.querySelectorAll(".toast")].map(x => x.textContent).join("|"),
       };
     }, { ab, prep });
-    assert.deepEqual(dep.joao, [0, 0, 0, 0, 0]); assert.equal(dep.ativo, false);
+    assert.deepEqual(dep.joao, [0, 0, 0, 0, 0, 0]); assert.equal(dep.ativo, false);
     assert.ok(dep.orc && dep.leads && dep.proj && dep.cli); assert.equal(dep.reun, "Jessica");
     assert.deepEqual(dep.vistas, [false, false, false], "quem recebeu ainda não viu as tarefas");
     assert.deepEqual(dep.histTarefas, ["Conferir a economia da simulação em 60x com o sócio", "Item de reunião de João (exemplo)", "Tarefa de João (exemplo)"], "cada tarefa ganhou uma linha no histórico do registro");
@@ -328,7 +328,7 @@ test("01.03.7 desativar com itens em aberto exige escolher quem assume, transfer
     assert.deepEqual(dep.refs, [], "cada orçamento, lead, projeto e cliente ganhou uma linha Responsável no histórico");
     assert.equal(dep.arquivado, "João", "arquivado não muda"); assert.ok(dep.fechados.every(r => r === "João"), "ganhos e perdidos não mudam");
     assert.ok(dep.quem); assert.equal(dep.acesso, 1);
-    assert.ok(dep.total.every((n, i) => n >= [ab.orc, ab.leads, [1, 2], ab.proj, ab.cli][i].length || i === 2));
+    assert.ok(dep.total.every((n, i) => n >= [ab.orc, ab.leads, [1, 2], ab.proj, ab.cli, ab.et][i].length || i === 2));
     assert.match(dep.toast, /Jessica/);
     assert.match(await linha(p, "joao").innerText(), /Desativada/i);
 
@@ -355,7 +355,7 @@ test("01.03.7 trocar o nome de uma pessoa leva todos os registros e as metas jun
         novos: V.db.hist.slice(hist).map(h => [h.ref, h.label]), team: V.TEAM.includes("João Pedro Exemplo") && !V.TEAM.includes("João"), ganho: ganho ? V.deal(ganho.id).resp : null, contatos: V.db.interactions.filter(i => i.by === "João").length, reunioes: V.db.meetings.filter(m => m.team.includes("João") || m.by === "João").length, histVelho: V.db.hist.some(h => h.who === "João") };
     });
     assert.equal(r.x.ok, true);
-    assert.deepEqual(r.depois, r.antes); assert.deepEqual(r.velho, [0, 0, 0, 0, 0]);
+    assert.deepEqual(r.depois, r.antes); assert.deepEqual(r.velho, [0, 0, 0, 0, 0, 0]);
     assert.ok(r.metas > 0); assert.equal(r.metasDepois, r.metas); assert.equal(r.metasVelhas, 0);
     assert.deepEqual(r.novos, [["joao", "Nome"]], "uma linha só, sem histórico por registro");
     assert.equal(r.team, true);

@@ -240,6 +240,7 @@ tr.click:hover td{background:var(--hover)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px 20px}
 .kv .k{font-size:.72rem;font-weight:600;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
 .kv .v{margin-top:2px;overflow-wrap:anywhere}
+.kv .tag{white-space:normal}
 .etapa{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .etapa:last-child{border-bottom:0}
 .etapa input{width:auto;transform:scale(1.25)}
