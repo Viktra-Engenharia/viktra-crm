@@ -223,9 +223,11 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 - é **gerado** por um orçamento ganho;
 - excepcionalmente, pode ser criado direto numa obra, para um serviço combinado sem orçamento (por exemplo, uma manutenção).
 
-**Situação:** Aguardando agendamento → Agendada → Em andamento → Concluída. São só quatro.
+**Situação:** Aguardando agendamento → Agendada → Em andamento → Concluída. São só quatro. Passa de Agendada para Em andamento quando alguém marca a etapa **Execução de infraestrutura** ou **Instalação e acabamento**, com o contrato assinado.
 
-**Contrato:** é a **etapa 1** de todo projeto, feita pelo **pós-venda**. Enquanto o contrato não é registrado, o projeto não pode ser agendado. Quem ainda não tem contrato aparece como "projeto sem contrato" (em Hoje do pós-venda, "Contratos para assinar").
+**Contrato:** é a **etapa 1** de todo projeto, feita pelo **pós-venda**. Enquanto o contrato não é registrado, o projeto não pode ser agendado.
+
+**Situações do contrato:** a preparar → preparado → enviado → assinado, com modelo, link e datas de preparo e envio. Só a **assinatura** libera o agendamento; o envio não libera. Quem ainda não tem contrato aparece como "projeto sem contrato" (em Hoje do pós-venda, "Contratos para assinar").
 
 **Cancelado:** não é uma situação. Cancelar um projeto é **arquivá-lo**, com o motivo (veja Arquivar).
 
@@ -233,7 +235,7 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 - serviço, valor, responsável técnico e o orçamento que o gerou;
 - **observações do projeto** (veja abaixo);
 - datas: criação, contrato, agendamento e conclusão;
-- **etapas** de execução, cada uma com a data e o nome de quem marcou;
+- **etapas** de execução (veja Etapa do projeto), cada uma com responsável, prazo, atividades e a data e o nome de quem marcou;
 - **dados técnicos**: unidade consumidora, concessionária, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. No sistema real, também fotos e documentos (contrato, ART, homologação).
 
 **O que não é:**
@@ -243,7 +245,9 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 
 **Nome no código:** `Project`.
 
-**Em aberto:** a lista de etapas de cada tipo de serviço. A lista que está no protótipo é provisória.
+**Tipos novos:** *Armazenamento de energia*, dentro de Energia Solar.
+
+**Em aberto:** as atividades e os itens de conferência de cada tipo de serviço. As listas do protótipo são provisórias: a engenharia confirma. As seis etapas são as mesmas em todos os serviços.
 
 ## Forma de pagamento
 
@@ -280,6 +284,8 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 **Quando:** só em orçamento **ganho**, e só em parcela com saldo.
 
 **Quem vê:** só **Cobrança e Diretoria**.
+
+**Cobranças a fazer:** a lista da Hoje do pós-venda com as parcelas vencidas ou perto de vencer que ainda não foram cobradas. Registrar a cobrança tira a parcela da lista.
 
 **O que não é:** o sistema **não envia nada** ao cliente. A cobrança é feita fora do CRM; aqui fica só o registro.
 
@@ -335,6 +341,62 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 
 **O que é:** anotações livres sobre o projeto (por exemplo, "portão azul na lateral"), cada uma com o nome de quem escreveu e a data. Ficam na aba **Observações**. Não se apaga: arquiva-se. Ela substitui o antigo campo "Observações técnicas", que saiu de Informações.
 
+## Etapa do projeto
+
+**O que é:** um passo da execução de um projeto. Todo projeto tem o **contrato** (etapa 1, do pós-venda) e as **seis etapas**, iguais em todos os serviços, em ordem livre:
+1. Levantamento técnico
+2. Compra e recebimento de materiais
+3. Execução de infraestrutura
+4. Instalação e acabamento
+5. Testes e conferência
+6. Entrega ao cliente
+
+**Cada etapa tem:** um **responsável** (por padrão, o do projeto), um **prazo** (opcional; sem prazo, a etapa não fica atrasada), as **atividades** dentro dela e a marca de feita, com a data e quem marcou.
+
+**Não se aplica:** uma etapa que não vale para o projeto pode ser marcada assim, com **motivo escrito**. Conta como fechada e dá para desfazer. O contrato nunca recebe essa marca.
+
+**Etapa atrasada:** etapa com prazo vencido e ainda não fechada. Aparece em **Etapas atrasadas**, na Hoje do pós-venda.
+
+**Materiais:** a etapa 2 registra só **datas** (pedido, previsão de entrega e recebimento), nunca valores.
+
+**O que não é:** não é a tarefa nem a próxima ação. A atividade é um item de trabalho dentro de uma etapa.
+
+**Nome no código:** `etapas`.
+
+## Atividade
+
+**O que é:** um item de trabalho dentro de uma etapa, por exemplo "Visita no local" ou "Instalação elétrica". Pode ser marcada como feita, com quem e quando. **Retirar** tira a atividade da lista e guarda o histórico.
+
+## Item de conferência
+
+**O que é:** um item da etapa **Testes e conferência**, vindo de uma **lista-modelo por tipo de serviço** (por exemplo, "Aterramento medido" em Fotovoltaico residencial). Cada projeto recebe uma cópia da lista e pode incluir ou retirar itens.
+
+**Modelos de conferência:** a equipe edita a lista-modelo de cada tipo, em Projetos. Ela vale só para projetos **novos**; os que já existem não mudam. As listas do protótipo são **provisórias**: a engenharia confirma.
+
+## Avisar o cliente
+
+**O que é:** a lista de pendências de contato com o cliente. **O sistema não envia nada**: ele só lembra a equipe de falar com o cliente.
+
+**Quando surge:** venda fechada, contrato, cobrança, compra, previsão de entrega, agendamento, mudança de prazo, instalação concluída e reunião de entrega.
+
+**Uma por projeto:** os avisos de um projeto formam **uma** pendência, para o **responsável pelo relacionamento** (o responsável do cliente).
+
+**Quem vê:** o aviso de cobrança só aparece para **Cobrança** e **Diretoria**; o de compra, só para a **Diretoria**.
+
+**Quando sai:** quando alguém **registra o contato** (ligação, WhatsApp, e-mail ou visita, com o que foi conversado). Um contato resolve todos os avisos do projeto, e fica no histórico do cliente.
+
+**O que não é:** não é tarefa nem próxima ação.
+
+## Reunião de entrega
+
+**O que é:** a reunião com o cliente para entregar o projeto. Nasce **no projeto**, na etapa 6, com data, pelo menos uma pessoa da equipe e os participantes do cliente (texto livre). Só há uma aberta por projeto; para mudar a data, **reagende**.
+
+**Realizada:** só conta com as **anotações** e a **satisfação do cliente**: **Satisfeito**, **Satisfeito com ressalvas** ou **Insatisfeito**. Ao registrar, a etapa **Entrega ao cliente** é marcada como feita.
+
+## Concluir o projeto
+
+**O que é:** a passagem do projeto para **Concluída**. Só conclui com **todas as etapas feitas ou marcadas como "Não se aplica"**. Com tarefa aberta ligada ao projeto, ou com saldo a receber (só para Cobrança e Diretoria), o sistema avisa e pede confirmação. As parcelas em aberto continuam alertadas depois.
+
 ---
 
 ## Outros termos
@@ -354,7 +416,7 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 - **Ritmo:** onde a barra da meta deveria estar hoje para bater no fim do período, contando dias úteis. *No ritmo*, *Abaixo do ritmo*, *Meta batida*, *Não batida* (período encerrado).
 - **Etapa:** a palavra vale para duas coisas.
   - No **orçamento**, é a fase da venda (Novo … Negociação).
-  - No **projeto**, é um passo da execução (Assinatura do contrato … Ativação).
+  - No **projeto**, é um passo da execução (veja Etapa do projeto).
   - Quando houver risco de confusão, diga "etapa da venda" ou "etapa da obra".
 - **Responsável:** a pessoa da Viktra que cuida daquele cadastro ou daquela venda. Não é o contato do cliente.
 - **Arquivar:** nada é apagado de verdade. Arquivar tira o registro das listas e dos painéis, guarda quem arquivou e por quê, e pode ser desfeito. Vale para prospects/clientes, orçamentos, empreendimentos/obras, projetos, reuniões e tarefas.

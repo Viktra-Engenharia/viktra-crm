@@ -16,6 +16,7 @@ O significado de cada palavra (lead, prospect, cliente, empreendimento, obra, or
 
 ## Importante
 
+- **Esta é a versão 0.3 do protótipo. Ela usa um armazenamento novo no navegador:** as alterações feitas nas versões anteriores deixam de aparecer. Ao abrir, você vê os dados de exemplo desta versão.
 - **Todos os dados são fictícios.** Nomes como "Maria Exemplo da Silva" são inventados. Não digite dados reais de clientes aqui.
 - **O que você altera fica só no seu navegador, neste computador.** Outra pessoa, em outro computador, vê os dados de exemplo originais.
 - Para voltar ao início, clique em **"Restaurar dados de exemplo"** (faixa laranja no topo).
@@ -29,9 +30,9 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 | Comercial | Pós-venda |
 |---|---|
 | **Painel**: metas, o que precisa de intervenção, negociações quentes, tarefas, funil | **Painel**: clientes, serviços concluídos (semana / mês / ano), agenda, projetos parados |
-| **Hoje**: contatos de venda e tarefas (Para mim, Pedi para outros, Da equipe) | **Hoje**: contratos para assinar, projetos para agendar, instalações da semana, tarefas (Para mim, Pedi para outros, Da equipe) |
+| **Hoje**: contatos de venda e tarefas (Para mim, Pedi para outros, Da equipe) | **Hoje**: contratos para assinar, cobranças a fazer (só Cobrança e Diretoria), projetos para agendar, etapas atrasadas, avisar o cliente, instalações da semana, tarefas (Para mim, Pedi para outros, Da equipe) |
 | **Leads**: contatos novos (LEAD) e, em abas, prospects congelados e perdidos | **Clientes**: quem já fechou (CLI) |
-| **Orçamentos**: quadro por etapa e lista dos ganhos, com **Gerar Orçamento**, valor, link do Drive, checklist e **pagamento** | **Projetos**: cada serviço vendido, do contrato à conclusão |
+| **Orçamentos**: quadro por etapa e lista dos ganhos, com **Gerar Orçamento**, valor, link do Drive, checklist e **pagamento** | **Projetos**: cada serviço vendido, do contrato à conclusão (etapas, reunião de entrega) |
 | **Prospects**: pessoas qualificadas (quem já fechou aparece como **JÁ É CLIENTE**) | **Obras**: locais com serviço fechado (OBR) |
 | **Empreendimentos**: todos os locais (quem já fechou aparece como **JÁ É OBRA**) | |
 | **Metas**: da empresa e de cada pessoa | |
@@ -48,7 +49,13 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 - **Pix + boleto**: entre como `jessica`, `andrey` ou `ricardo`. Na página de um orçamento, aba **Pagamento**, use **Editar forma de pagamento**. Combine, por exemplo, um Pix de entrada e boletos "em x vezes". As parcelas têm de somar o valor do orçamento.
 - **Pagar em parte**: entre como `jessica`, `andrey` ou `ricardo`, abra o `ORC-221` (ganho), aba **Pagamento**, clique em **Registrar pagamento** numa parcela e informe um valor menor que o saldo. A parcela passa a "Paga em parte". Um pagamento errado não se apaga: use **Estornar**. (O `ORC-215` já tem uma parcela paga em parte.)
 - **Valor recebido**: entre como `jessica`, `andrey` ou `ricardo` e, em **Metas**, veja a meta "Valor recebido" subir a cada pagamento registrado e descer no estorno. A barra clara depois do realizado é o **previsto** até o fim do período.
-- **Contrato e agendamento**: no **Hoje** do pós-venda, clique em **Contrato assinado** e depois em **Agendar**.
+- **Contrato e agendamento**: no **Hoje** do pós-venda, em **Dados do contrato** informe modelo, link e datas; depois clique em **Contrato assinado** e em **Agendar**. Contrato só enviado ainda não libera o agendamento.
+- **Etapas do projeto**: abra um projeto em **Projetos**. Cada projeto tem o contrato e as seis etapas, em qualquer ordem. Marque uma etapa como feita, edite o responsável e o prazo, acrescente atividades ou use **Não se aplica** (com motivo). Na etapa **Materiais** registre só as datas. Marcar **Execução de infraestrutura** ou **Instalação e acabamento** leva um projeto agendado a **Em andamento**.
+- **Etapas atrasadas**: no **Hoje** do pós-venda, etapas com prazo vencido. Em **Meus**, só as suas.
+- **Modelos de conferência**: em **Projetos**, edite a lista de itens de conferência de um tipo de serviço. Vale para projetos novos. O tipo **Armazenamento de energia** (Energia Solar) é novo.
+- **Avisar o cliente**: venda fechada, contrato, cobrança, compra, previsão, agendamento, mudança de prazo, instalação concluída e reunião de entrega geram um aviso por projeto, no **Hoje**. O sistema não envia nada: depois de falar com o cliente, clique em **Registrar contato**. O contato vai para o histórico do cliente. Entre como `jessica` ou `andrey` para ver o aviso de cobrança; o de compra só a Diretoria vê.
+- **Reunião de entrega**: na etapa **Entrega ao cliente** do projeto, agende a reunião. Depois de realizada, registre as anotações e a satisfação (Satisfeito, Satisfeito com ressalvas ou Insatisfeito); a etapa é marcada como feita.
+- **Concluir o projeto**: só com todas as etapas feitas ou "Não se aplica". Tarefa aberta ou saldo a receber pedem confirmação.
 - **Orçamento no Drive**: na página do orçamento, use **+ Link do Drive** para colar o link do arquivo, informar o valor e marcar que foi enviado ao cliente. O cartão do quadro ganha um 📎, e **Abrir no Drive** abre o arquivo. (Os links do protótipo são de exemplo e não abrem nada.)
 - **Perder ou congelar**: perder pede a **classificação da perda**. Um prospect com orçamento congelado aparece em **Leads → Congelados**; um prospect com todos os orçamentos perdidos, em **Leads → Perdidos**.
 - **Metas** (menu do Comercial): metas da empresa e de cada pessoa, por mês, trimestre ou ano, com o ritmo de hoje, **O que contou** (cada lead, orçamento ou reunião que entrou na conta), histórico dos últimos 6 meses e o catálogo de indicadores. Só a Diretoria cria, edita, arquiva e **copia as metas do mês anterior**. O painel mostra as suas metas e as da empresa; o painel do pós-venda, as de pós-venda.
@@ -68,7 +75,7 @@ No topo do menu há dois botões: **Comercial** e **Pós-venda**. Todo mundo usa
 
 ## Ainda em aberto
 
-- A lista definitiva de **etapas** de cada tipo de serviço. A que aparece hoje é provisória.
+- A lista definitiva de **atividades** e de **itens de conferência** de cada tipo de serviço. As seis etapas são as mesmas em todos os serviços; as listas de exemplo são provisórias.
 - As **checklists** de cada tipo de orçamento (o que reunir antes de orçar). Por enquanto as listas estão vazias; dá para adicionar itens à mão em cada orçamento.
 - Um **gerador de orçamentos** próprio (com equipamentos e versões). Por enquanto, o arquivo é feito fora e fica no Drive.
 
