@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Telas explicadas · Viktra CRM</title>
+<link rel="stylesheet" href="../mockup/assets/style.css">
+<style>
+body{margin:0}
+.pag{display:grid;grid-template-columns:250px minmax(0,1fr)}
+.indice{background:var(--navy);color:var(--muted-dark);position:sticky;top:0;height:100vh;overflow:auto;padding:18px 0}
+.indice img{width:130px;display:block;margin:0 20px 14px}
+.indice b{display:block;padding:14px 20px 4px;font:700 .7rem Montserrat;text-transform:uppercase;letter-spacing:.1em;color:var(--orange)}
+.indice a{display:block;padding:6px 20px;color:var(--muted-dark);font-size:.88rem;text-decoration:none}
+.indice a:hover{color:#fff;background:#ffffff14}
+main{padding:28px 32px;max-width:1040px}
+section{margin:0 0 64px;scroll-margin-top:16px}
+h3{margin:28px 0 10px}
+.foto{display:block;position:relative;border:2px solid var(--rule);line-height:0}
+.foto img{width:100%}
+i{font:700 .82rem/1 Montserrat;font-style:normal;background:var(--orange);color:#111;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;border:2px solid #fff}
+.foto i{position:absolute;transform:translate(-50%,-50%);box-shadow:0 1px 5px #0008}
+.blocos{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px}
+.blocos li{display:flex;gap:10px;background:var(--surface);border:1px solid var(--line);padding:12px}
+.blocos h4{margin:2px 0 6px;font-size:.95rem;color:var(--heading)}
+.blocos p{margin:0 0 5px;font-size:.86rem}
+.src{display:inline-block;font:600 .68rem Montserrat;border:1px solid var(--rule);padding:0 6px;color:var(--muted);white-space:nowrap}
+.src.minha{border-style:dashed;border-color:var(--orange)}
+.dados{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 16px}
+.dados div{border-left:4px solid var(--barfill);background:var(--surface);padding:8px 12px;font-size:.84rem}
+.dados b{display:block;font:700 .68rem Montserrat;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.aberto{background:var(--warnbg);border-left:6px solid var(--orange);padding:12px 16px;margin-top:16px}
+.aberto ul{margin:6px 0 0;padding-left:18px}
+.fluxo{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
+.cx{background:var(--surface);border:2px solid var(--rule);padding:10px 12px;display:flex;flex-direction:column;justify-content:center;max-width:170px}
+.cx.forte{border-color:var(--orange)}
+.cx b{font:600 1.02rem Oswald;text-transform:uppercase;color:var(--heading)}
+.cx span{font-size:.76rem;color:var(--muted)}
+.seta{display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 .68rem Montserrat;color:var(--muted)}
+.seta em{font-style:normal;font-size:1.2rem;color:var(--orange)}
+li{margin-bottom:4px}
+table{width:100%}
+@media(max-width:860px){.pag{grid-template-columns:1fr}.indice{position:static;height:auto}main{padding:18px}.dados{grid-template-columns:1fr}main table{display:block;overflow-x:auto}main{overflow-wrap:anywhere}}
+</style></head>
+<body><div class="pag">
+<nav class="indice"><img src="../mockup/assets/logo-branca.svg" alt="Viktra">
+<a href="#sistema">O sistema em uma página</a><a href="#abertos">Pontos em aberto</a>
+<b>Acesso</b><a href="#entrar">Entrar</a><b>Comercial</b><a href="#painel">Painel comercial</a><a href="#hoje">Hoje (comercial)</a><a href="#leads">Leads</a><a href="#orcamentos">Orçamentos</a><a href="#orcamento">Orçamento</a><a href="#prospects">Prospects</a><a href="#pessoa">Prospect / cliente</a><a href="#empreendimentos">Empreendimentos</a><a href="#local">Local (empreendimento / obra)</a><a href="#metas">Metas</a><b>Pós-venda</b><a href="#pv-painel">Painel do pós-venda</a><a href="#pv-hoje">Hoje (pós-venda)</a><a href="#clientes">Clientes</a><a href="#projetos">Projetos</a><a href="#projeto">Projeto</a><a href="#obras">Obras</a><a href="#fluxo">Fluxo dos projetos</a><b>Administração</b><a href="#equipe">Equipe e acessos</a>
+</nav>
+<main>
+<h1>Telas explicadas</h1>
+<p class="muted">Como cada tela do protótipo funciona e por quê. Cada "por quê" diz de onde vem. <span class="src minha">a confirmar</span> marca o que ainda não tem decisão escrita. As fotos usam dados inventados.</p>
+<section id="sistema">
+<h2>O sistema em uma página</h2>
+<p>Um CRM interno para vender, receber, dividir responsabilidades e acompanhar o cliente até a entrega, com o mínimo de burocracia. De 1 a 5 pessoas usando ao mesmo tempo.</p>
+
+<h3>Os objetos e como se transformam</h3>
+<div class="fluxo"><div class="cx "><b>Lead</b><span>contato não qualificado</span></div><div class="seta">qualificar<em>→</em></div><div class="cx "><b>Prospect</b><span>pessoa (PSP)</span></div><div class="seta">orçar<em>→</em></div><div class="cx forte"><b>Orçamento</b><span>a venda (ORC)</span></div><div class="seta">ganhar<em>→</em></div><div class="cx forte"><b>Projeto</b><span>o serviço (PRO)</span></div><div class="seta">etapas<em>→</em></div><div class="cx "><b>Concluído</b><span>entregue ao cliente</span></div></div>
+<p class="small">Ao ganhar, num passo só: nasce o <b>projeto</b>, o prospect passa a ser também <b>cliente</b> (CLI) e o <b>empreendimento</b> (o endereço, EMP) passa a ser também <b>obra</b> (OBR). O lead some ao virar prospect. Os demais nunca somem.</p>
+
+<h3>Estados</h3>
+<table><tr><th>Objeto</th><th>Caminho</th><th>Saídas</th></tr>
+<tr><td>Orçamento (etapa)</td><td>Novo → Contato feito → Visita técnica → Orçamento enviado → Negociação</td><td>Ganho, perdido (com classificação) ou congelado (com data)</td></tr>
+<tr><td>Projeto (situação)</td><td>Aguardando agendamento → Agendada → Em andamento → Concluída</td><td>Arquivado, com motivo</td></tr>
+<tr><td>Contrato</td><td>A preparar → Preparado → Enviado → Assinado</td><td>Só o assinado libera o agendamento</td></tr>
+<tr><td>Parcela</td><td>A vencer → Paga em parte → Paga</td><td>Vencida; baixa errada é estornada</td></tr></table>
+
+<h3>Regras que valem em toda tela</h3>
+<ul>
+<li><b>Nada é apagado.</b> Arquiva-se, com quem, quando e por quê. <span class="src">system design §3.2</span></li>
+<li><b>Toda mudança fica no histórico</b>, com nome e data (aba Evolução). <span class="src">system design §1</span></li>
+<li><b>Toda venda aberta tem próxima ação e prazo.</b> <span class="src">decisão de produto</span></li>
+<li><b>Dado restrito some</b> para quem não pode ver. No protótipo é só demonstração; no sistema real o servidor recusa. <span class="src">decisão de produto</span></li>
+<li><b>O sistema não envia nada</b> ao cliente: lembra e registra. <span class="src">decisão de produto</span></li>
+<li><b>Documento de orçamento fica no Drive.</b> O CRM guarda valor e link. <span class="src">system design v0.10</span></li>
+<li><b>Uma palavra, um significado</b>, na tela, no documento e no código. <span class="src">glossário</span></li>
+<li><b>Listas se atualizam sozinhas</b> a cada 20 segundos no sistema real. <span class="src">system design §2.1</span></li>
+</ul>
+
+<h3>Quem vê o quê</h3>
+<table><tr><th>Informação</th><th>Equipe</th><th>Cobrança</th><th>Admin</th><th>Diretoria</th></tr>
+<tr><td>Cadastros, vendas, tarefas, projetos</td><td>sim</td><td>sim</td><td>sim</td><td>sim</td></tr>
+<tr><td>Cobranças e recebimentos</td><td>não</td><td>sim</td><td>não</td><td>sim</td></tr>
+<tr><td>Custos, compras e fluxo de caixa</td><td>não</td><td>não</td><td>não</td><td>sim</td></tr>
+<tr><td>Definir metas</td><td>não</td><td>não</td><td>não</td><td>sim</td></tr>
+<tr><td>Contas da equipe</td><td>não</td><td>não</td><td>menos diretores</td><td>sim</td></tr></table>
+
+<h3>Arquitetura prevista para o sistema real</h3>
+<div class="fluxo"><div class="cx "><b>Navegador</b><span>computador ou celular, com login</span></div><div class="seta">HTTPS<em>→</em></div><div class="cx forte"><b>Django</b><span>uma aplicação só, no Render</span></div><div class="seta"><em>→</em></div><div class="cx "><b>PostgreSQL</b><span>e arquivos, no Supabase</span></div><div class="seta">diário<em>→</em></div><div class="cx "><b>Backup</b><span>cifrado, no Drive da empresa</span></div></div>
+<p class="small">Um monólito simples porque há um desenvolvedor e poucos usuários: sem fila, cache ou serviços extras. Os riscos reais são adoção, duplicados, backup e segurança das contas. <span class="src">system design §1, §2 e §9</span></p>
+</section>
+<section class="tl-tela" id="entrar">
+<header><h2>Entrar</h2><p>Saber quem está usando o sistema. Tudo o que se registra depois sai com esse nome.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/entrar.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Contas da equipe</span></div><div><b>Grava</b><span>Sessão e última área usada</span></div></div>
+
+<a class="foto" href="img/entrar-1.png" target="_blank"><img src="img/entrar-1.png" alt="Tela do protótipo" loading="lazy"><i style="left:35.78%;top:36.94%">1</i><i style="left:36.09%;top:53.87%">2</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>Usuário e senha</h4><p><b>Como funciona.</b> A conta é criada por Admin ou Diretoria. Cinco senhas erradas bloqueiam por 15 minutos. No protótipo qualquer senha serve.</p><p><b>Por quê.</b> O sistema fica na internet e guarda dado pessoal. Sem cadastro aberto, só entra quem a empresa cadastrou. <span class="src">system design §5</span></p></div></li><li><i>2</i><div><h4>Manter conectado</h4><p><b>Como funciona.</b> Marcado, a sessão dura 30 dias. Sem marcar, termina em 12 horas.</p><p><b>Por quê.</b> Equilibra o uso diário no próprio aparelho com o computador compartilhado. <span class="src">system design §5</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="painel">
+<header><h2>Painel comercial</h2><p>Responder a duas perguntas numa tela: o que preciso fazer agora e como estamos indo.</p><p class="small muted"><b>Quem vê:</b> Todos. Metas de valor recebido só para Cobrança e Diretoria. · <b>Arquivo:</b> mockup/index.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Orçamentos, tarefas, contatos, leads, prospects, metas, reuniões</span></div><div><b>Grava</b><span>Só tarefas e notas de reunião</span></div></div>
+
+<a class="foto" href="img/painel-2.png" target="_blank"><img src="img/painel-2.png" alt="Tela do protótipo" loading="lazy"><i style="left:1.20%;top:2.94%">1</i><i style="left:57.36%;top:3.10%">2</i><i style="left:19.84%;top:4.36%">3</i><i style="left:19.84%;top:20.87%">4</i><i style="left:19.84%;top:40.73%">5</i><i style="left:19.84%;top:44.72%">6</i><i style="left:72.45%;top:44.72%">7</i><i style="left:19.84%;top:80.83%">8</i><i style="left:19.84%;top:91.03%">9</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>Menu do Comercial</h4><p><b>Como funciona.</b> Painel, Hoje, Leads, Orçamentos, Prospects, Empreendimentos e Metas. Os botões acima trocam para o Pós-venda.</p><p><b>Por quê.</b> Todos usam as duas áreas sobre os mesmos dados. A área separa o tipo de trabalho, não o acesso. <span class="src">system design v0.9 e v0.14</span></p></div></li><li><i>2</i><div><h4>Todos / Meus e filtros</h4><p><b>Como funciona.</b> Os filtros se somam e valem para números e listas de orçamentos.</p><p><b>Por quê.</b> O mesmo painel serve ao gestor (Todos) e ao vendedor (Meus). <span class="src">system design §4</span></p></div></li><li><i>3</i><div><h4>Metas</h4><p><b>Como funciona.</b> As minhas e as da empresa, com o ritmo esperado para hoje. O CRM conta o realizado sozinho.</p><p><b>Por quê.</b> Ninguém digita o realizado, então a meta não diverge do que foi registrado. <span class="src">system design §3.2, decisão 11</span></p></div></li><li><i>4</i><div><h4>Precisa de intervenção</h4><p><b>Como funciona.</b> Orçamentos com problema: quente e atrasado, enviado há mais de 7 dias sem retorno, sem estratégia depois de enviado, ou com tarefa atrasada. O motivo vem escrito e dá para pedir a alguém ali mesmo.</p><p><b>Por quê.</b> Transforma o problema em pedido a uma pessoa, sem sair da tela. <span class="src">decisão de produto</span></p></div></li><li><i>5</i><div><h4>Números</h4><p><b>Como funciona.</b> Cada número abre a lista por trás dele. Conversão considera os últimos 90 dias.</p><p><b>Por quê.</b> Número sem lista não diz o que fazer. <span class="src">system design §4</span></p></div></li><li><i>6</i><div><h4>Negociações quentes e prontas</h4><p><b>Como funciona.</b> Quentes em qualquer etapa mais os enviados ou em negociação, com próxima ação e estratégia.</p><p><b>Por quê.</b> É o dinheiro mais perto de entrar. <span class="src">system design §4.1</span></p></div></li><li><i>7</i><div><h4>Atenção máxima</h4><p><b>Como funciona.</b> Um cliente por linha, com o pior motivo e a gravidade.</p><p><b>Por quê.</b> Vários alertas do mesmo cliente viram uma linha só, para a lista não inflar. <span class="src">system design §4.2</span></p></div></li><li><i>8</i><div><h4>Funil, origem e carga</h4><p><b>Como funciona.</b> Quantidade e valor por etapa, de onde vêm os negócios e quanto cada pessoa tem. Traz o percentual de orçamentos com próxima ação em dia (meta de 95%).</p><p><b>Por quê.</b> Esse percentual mede se o time está de fato usando o CRM. <span class="src">system design §4.3</span></p></div></li><li><i>9</i><div><h4>Prospects para retomar</h4><p><b>Como funciona.</b> Congelados e perdidos cuja data chega em 14 dias.</p><p><b>Por quê.</b> As planilhas antigas viviam de &quot;retomar em janeiro&quot;. A data evita que a venda suma. <span class="src">system design §4.3</span></p></div></li></ol>
+<div class="aberto"><b>Em aberto</b><ul><li>Há duas listas de problema na mesma tela (Precisa de intervenção e Atenção máxima), com regras que se repetem. Uma delas basta?</li><li>Os prazos dos alertas (7, 5, 10 e 30 dias) seriam editáveis numa tela de configuração, que o protótipo não tem.</li></ul></div>
+</section><section class="tl-tela" id="hoje">
+<header><h2>Hoje (comercial)</h2><p>A lista de trabalho do dia de quem vende.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/hoje.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Orçamentos, leads, tarefas, avisos, reuniões de hoje</span></div><div><b>Grava</b><span>Contato, próxima ação, tarefa, conversão de lead</span></div></div>
+
+<a class="foto" href="img/hoje-3.png" target="_blank"><img src="img/hoje-3.png" alt="Tela do protótipo" loading="lazy"><i style="left:92.26%;top:8.17%">1</i><i style="left:19.84%;top:11.62%">2</i><i style="left:59.61%;top:11.62%">3</i><i style="left:19.84%;top:26.17%">4</i><i style="left:19.84%;top:61.75%">5</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>1</i><div><h4>Nova tarefa</h4><p><b>Como funciona.</b> Sempre ligada a lead, prospect, orçamento ou projeto.</p><p><b>Por quê.</b> O pedido fica no histórico do registro a que se refere. <span class="src">decisão de produto</span></p></div></li><li><i>2</i><div><h4>Avisar o cliente</h4><p><b>Como funciona.</b> Aparece quando um projeto de um cliente seu muda. Registrar o contato tira da lista. O sistema não envia nada.</p><p><b>Por quê.</b> O cliente fica informado sem mensagem automática, que está fora do escopo. <span class="src">decisão de produto</span></p></div></li><li><i>3</i><div><h4>Tarefas</h4><p><b>Como funciona.</b> Para mim, Pedi para outros e Da equipe. Quem pede confirma a conclusão com &quot;Ok, vi&quot;.</p><p><b>Por quê.</b> Tarefa é pedido entre pessoas e não precisa de tela própria. <span class="src">decisão de produto</span></p></div></li><li><i>4</i><div><h4>Leads para contatar</h4><p><b>Como funciona.</b> Leads sem data, atrasados ou para hoje.</p><p><b>Por quê.</b> Lead novo sem data aparece para não ser esquecido. <span class="src minha">a confirmar</span></p></div></li><li><i>5</i><div><h4>Contatos de orçamentos</h4><p><b>Como funciona.</b> Próxima ação atrasada ou de hoje, mais os antigos sem próxima ação.</p><p><b>Por quê.</b> Nas planilhas, o próximo contato já era o que movia o dia. <span class="src">system design §0.1</span></p></div></li></ol>
+<div class="aberto"><b>Em aberto</b><ul><li>Existe a ideia de trocar os quadros por uma fila única. Ainda não foi decidida.</li><li>Não existe perfil &quot;comercial&quot;. Se a tela for diferente para vendedores, é preciso definir quem é vendedor.</li></ul></div>
+</section><section class="tl-tela" id="leads">
+<header><h2>Leads</h2><p>Guardar contatos ainda não qualificados e os prospects que ficaram para depois.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/leads.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Leads, prospects, orçamentos parados</span></div><div><b>Grava</b><span>Lead, contato, conversão, tarefa</span></div></div>
+
+<a class="foto" href="img/leads-4.png" target="_blank"><img src="img/leads-4.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:17.67%">1</i><i style="left:21.17%;top:25.11%">2</i><i style="left:77.89%;top:48.32%">3</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>1</i><div><h4>Novo lead</h4><p><b>Como funciona.</b> Telefone ou nome repetido avisa, sem impedir.</p><p><b>Por quê.</b> Nas planilhas, 13 de 166 telefones eram compartilhados. Bloquear impediria cadastro legítimo. <span class="src">system design §3.2, decisão 3</span></p></div></li><li><i>2</i><div><h4>Três abas</h4><p><b>Como funciona.</b> Leads, Congelados e Perdidos. As duas últimas listam prospects, não orçamentos, e são calculadas a partir dos orçamentos.</p><p><b>Por quê.</b> Calculado não fica desatualizado: reabrir um orçamento tira o prospect da aba sozinho. <span class="src">system design §0.3</span></p></div></li><li><i>3</i><div><h4>Virar prospect</h4><p><b>Como funciona.</b> O lead some da lista e nasce o prospect (PSP), que guarda os contatos e &quot;veio do LEAD&quot;. Criar um orçamento faz o mesmo.</p><p><b>Por quê.</b> Evita ter a mesma pessoa em dois cadastros. A origem fica registrada. <span class="src">system design v0.8</span></p></div></li></ol><h3>Aba Perdidos</h3>
+<a class="foto" href="img/leads-5.png" target="_blank"><img src="img/leads-5.png" alt="Tela do protótipo" loading="lazy"><i style="left:21.17%;top:48.18%">4</i></a>
+
+<ol class="blocos"><li><i>4</i><div><h4>Perdidos</h4><p><b>Como funciona.</b> Só entra quem perdeu todos os orçamentos. Cada perda tem classificação obrigatória e data opcional para tentar de novo.</p><p><b>Por quê.</b> A classificação mostra o que corrigir: preço, concorrente, financiamento. <span class="src">system design §4.3</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="orcamentos">
+<header><h2>Orçamentos</h2><p>Ver o funil de vendas inteiro.</p><p class="small muted"><b>Quem vê:</b> Todos. Recebido, a receber e vencido só para Cobrança e Diretoria. · <b>Arquivo:</b> mockup/orcamentos.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Orçamentos, prospects, locais, parcelas</span></div><div><b>Grava</b><span>Novo orçamento e mudança de etapa</span></div></div>
+
+<a class="foto" href="img/orcamentos-6.png" target="_blank"><img src="img/orcamentos-6.png" alt="Tela do protótipo" loading="lazy"><i style="left:85.56%;top:9.15%">1</i><i style="left:21.17%;top:15.99%">2</i><i style="left:21.17%;top:19.46%">3</i><i style="left:19.84%;top:34.05%">4</i><i style="left:19.84%;top:52.43%">5</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>1</i><div><h4>Gerar Orçamento</h4><p><b>Como funciona.</b> Cria prospect, empreendimento e orçamento de uma vez. Se algo estiver errado, nada é salvo.</p><p><b>Por quê.</b> Evita cadastro pela metade e três telas para começar uma venda. <span class="src minha">a confirmar</span></p></div></li><li><i>2</i><div><h4>Em andamento e Ganhos</h4><p><b>Como funciona.</b> O quadro mostra só o que está aberto. Congelados e perdidos ficam em Leads.</p><p><b>Por quê.</b> O quadro é a fila de trabalho. O que está parado não polui. <span class="src minha">a confirmar</span></p></div></li><li><i>3</i><div><h4>Filtros</h4><p><b>Como funciona.</b> Somam entre si: responsável, setor, prioridade, temperatura, já é cliente.</p><p><b>Por quê.</b> Decisão da engenharia: filtros são aditivos. <span class="src">system design v0.7</span></p></div></li><li><i>4</i><div><h4>Funil</h4><p><b>Como funciona.</b> Quantidade e valor por etapa, seguindo os filtros.</p><p><b>Por quê.</b> Permite ver onde a venda emperra. <span class="src minha">a confirmar</span></p></div></li><li><i>5</i><div><h4>Quadro por etapa</h4><p><b>Como funciona.</b> Novo, Contato feito, Visita técnica, Orçamento enviado, Negociação. Arrastar muda a etapa. O cartão mostra próxima ação, prazo, prioridade e temperatura.</p><p><b>Por quê.</b> Prioridade é quanto o negócio importa para a Viktra. Temperatura é o interesse do cliente. São coisas diferentes. <span class="src">glossário</span></p></div></li></ol><h3>Lista de ganhos (Diretoria)</h3>
+<a class="foto" href="img/orcamentos-7.png" target="_blank"><img src="img/orcamentos-7.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:41.43%">6</i></a>
+
+<ol class="blocos"><li><i>6</i><div><h4>Fechado, recebido, a receber</h4><p><b>Como funciona.</b> Somas da lista filtrada.</p><p><b>Por quê.</b> Vender e receber são coisas diferentes e aparecem separados. <span class="src">system design v0.14</span></p></div></li></ol>
+<div class="aberto"><b>Em aberto</b><ul><li>Arrastar para &quot;Orçamento enviado&quot; grava a data de envio sem pedir valor nem link do arquivo. É o desejado?</li></ul></div>
+</section><section class="tl-tela" id="orcamento">
+<header><h2>Orçamento</h2><p>Conduzir uma venda, do primeiro contato ao ganho ou à perda.</p><p class="small muted"><b>Quem vê:</b> Todos. Aba Pagamento: Cobrança e Diretoria. Aba Custos: Diretoria. · <b>Arquivo:</b> mockup/orcamento.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Orçamento, prospect, local, contatos, parcelas, custos</span></div><div><b>Grava</b><span>Contato, status, projeto, obra, cliente, parcelas, custos, histórico</span></div></div>
+
+<a class="foto" href="img/orcamento-8.png" target="_blank"><img src="img/orcamento-8.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:11.20%">1</i><i style="left:19.84%;top:15.76%">2</i><i style="left:19.84%;top:25.48%">3</i><i style="left:19.84%;top:42.97%">4</i><i style="left:19.84%;top:55.56%">5</i><i style="left:19.84%;top:77.43%">6</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>Ações</h4><p><b>Como funciona.</b> Dia a dia: registrar contato, link do Drive. Desfecho: Ganhar ou Perder. Em Mais: editar, congelar, arquivar.</p><p><b>Por quê.</b> Separa o que se usa sempre do que encerra a venda. <span class="src minha">a confirmar</span></p></div></li><li><i>2</i><div><h4>Etapa e status</h4><p><b>Como funciona.</b> Status: aberta, congelada, ganha ou perdida. A etapa guarda onde a venda parou.</p><p><b>Por quê.</b> Parar uma venda não apaga o ponto em que ela estava. <span class="src">system design §3.2, decisão 1</span></p></div></li><li><i>3</i><div><h4>Próxima ação e estratégia</h4><p><b>Como funciona.</b> Próxima ação e prazo são obrigatórios em todo orçamento aberto. Estratégia é texto livre e opcional.</p><p><b>Por quê.</b> Sem próxima ação a venda esfria sem ninguém perceber. Ela não é uma tarefa. <span class="src">decisão de produto</span></p></div></li><li><i>4</i><div><h4>Tarefas</h4><p><b>Como funciona.</b> Pedidos sobre este orçamento.</p><p><b>Por quê.</b> Pedir ajuda (preço, visita) sem sair da venda. <span class="src">decisão de produto</span></p></div></li><li><i>5</i><div><h4>Informações</h4><p><b>Como funciona.</b> Valor, link do arquivo no Drive, local, forma de pagamento, responsável. O local pode ficar a definir até ganhar.</p><p><b>Por quê.</b> Na planilha, 158 de 169 contatos não tinham endereço. O documento é feito fora, então o CRM guarda valor e link, sem versões. <span class="src">system design §0.1 e v0.10</span></p></div></li><li><i>6</i><div><h4>Abas</h4><p><b>Como funciona.</b> Contatos, Checklist, Pagamento, Custos e Evolução (quem mudou o quê).</p><p><b>Por quê.</b> O que é restrito vira aba que some para quem não pode ver. <span class="src">decisão de produto</span></p></div></li></ol><h3>Janela Registrar contato</h3>
+<a class="foto" href="img/orcamento-9.png" target="_blank"><img src="img/orcamento-9.png" alt="Tela do protótipo" loading="lazy"><i style="left:26.72%;top:25.13%">7</i><i style="left:26.72%;top:42.77%">8</i></a>
+
+<ol class="blocos"><li><i>7</i><div><h4>O que foi conversado</h4><p><b>Como funciona.</b> Obrigatório.</p><p><b>Por quê.</b> Quem assumir a venda precisa do contexto. <span class="src minha">a confirmar</span></p></div></li><li><i>8</i><div><h4>Próxima ação e prazo</h4><p><b>Como funciona.</b> Obrigatórios, com prazo de hoje em diante.</p><p><b>Por quê.</b> Registrar contato é o momento em que o próximo passo é decidido. <span class="src">decisão de produto</span></p></div></li></ol><h3>Janela Ganhar: o evento central do sistema</h3>
+<a class="foto" href="img/orcamento-10.png" target="_blank"><img src="img/orcamento-10.png" alt="Tela do protótipo" loading="lazy"><i style="left:26.72%;top:19.12%">9</i><i style="left:26.72%;top:32.94%">10</i><i style="left:26.72%;top:46.29%">11</i></a>
+
+<ol class="blocos"><li><i>9</i><div><h4>Valor fechado</h4><p><b>Como funciona.</b> Confirmado na hora. Conta para a meta e vira o valor do projeto.</p><p><b>Por quê.</b> O estimado pode diferir do aprovado. <span class="src">system design §3.4</span></p></div></li><li><i>10</i><div><h4>Local obrigatório</h4><p><b>Como funciona.</b> Gera o projeto, o local vira obra (OBR) e o prospect vira cliente (CLI), tudo de uma vez.</p><p><b>Por quê.</b> Ninguém redigita nada na passagem para o pós-venda, e não fica registro pela metade. <span class="src">system design §3.4</span></p></div></li><li><i>11</i><div><h4>Responsável técnico</h4><p><b>Como funciona.</b> Quem vai tocar o projeto.</p><p><b>Por quê.</b> A venda passa de mão sem ficar sem dono. <span class="src minha">a confirmar</span></p></div></li></ol><h3>Aba Pagamento (ORC-221)</h3>
+<a class="foto" href="img/orcamento-11.png" target="_blank"><img src="img/orcamento-11.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:82.65%">12</i></a>
+
+<ol class="blocos"><li><i>12</i><div><h4>Parcelas, cobranças e baixas</h4><p><b>Como funciona.</b> Parcelas somam o valor do orçamento, cada uma com forma e vencimento. Aceita pagamento parcial. Erro se estorna, não se apaga.</p><p><b>Por quê.</b> O pagamento pertence à venda, não à obra. O estorno mantém o rastro do dinheiro. <span class="src">system design v0.14 e v0.15</span></p></div></li></ol><h3>Aba Custos (ORC-215, só Diretoria)</h3>
+<a class="foto" href="img/orcamento-12.png" target="_blank"><img src="img/orcamento-12.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:65.94%">13</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>13</i><div><h4>Custo de materiais e fluxo</h4><p><b>Como funciona.</b> Um valor estimado e compras previstas ou realizadas. A economia só aparece depois de &quot;compras concluídas&quot;. Estouro aparece na hora.</p><p><b>Por quê.</b> Com compra parcial, a diferença mostraria uma economia falsa. <span class="src">decisão de produto</span></p></div></li></ol>
+<div class="aberto"><b>Em aberto</b><ul><li>Dá para ganhar um orçamento em qualquer etapa, até em Novo. Deveria exigir que tenha sido enviado?</li><li>As listas-modelo da checklist por tipo de serviço ainda estão vazias.</li></ul></div>
+</section><section class="tl-tela" id="prospects">
+<header><h2>Prospects</h2><p>A carteira de pessoas e empresas qualificadas.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/prospects.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Prospects e orçamentos abertos</span></div><div><b>Grava</b><span>Cadastro</span></div></div>
+
+<a class="foto" href="img/prospects-13.png" target="_blank"><img src="img/prospects-13.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:19.42%">1</i><i style="left:21.17%;top:27.61%">2</i><i style="left:21.17%;top:43.19%">3</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>1</i><div><h4>Novo prospect</h4><p><b>Como funciona.</b> Cadastro direto, por exemplo uma indicação já qualificada.</p><p><b>Por quê.</b> Nem todo mundo precisa passar por lead. <span class="src">glossário</span></p></div></li><li><i>2</i><div><h4>Filtros</h4><p><b>Como funciona.</b> Nunca fechou ou já é cliente, responsável, origem, com orçamento aberto.</p><p><b>Por quê.</b> Separar cliente antigo de contato novo muda a abordagem. <span class="src minha">a confirmar</span></p></div></li><li><i>3</i><div><h4>Lista</h4><p><b>Como funciona.</b> Quem já fechou continua aqui, marcado JÁ É CLIENTE.</p><p><b>Por quê.</b> É um cadastro só com dois códigos. O vendedor não trata cliente antigo como estranho, e não há cópia. <span class="src">system design §3.2, decisão 4</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="pessoa">
+<header><h2>Prospect / cliente</h2><p>Tudo sobre uma pessoa num lugar só.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/cliente.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Quase tudo ligado à pessoa</span></div><div><b>Grava</b><span>Cadastro, reunião, orçamento, tarefa</span></div></div>
+
+<a class="foto" href="img/pessoa-14.png" target="_blank"><img src="img/pessoa-14.png" alt="Tela do protótipo" loading="lazy"><i style="left:62.95%;top:7.90%">1</i><i style="left:19.84%;top:14.05%">2</i><i style="left:19.84%;top:43.05%">3</i><i style="left:19.84%;top:58.61%">4</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>Ações</h4><p><b>Como funciona.</b> Editar, + Reunião, + Orçamento, Arquivar.</p><p><b>Por quê.</b> Uma nova venda nasce da própria pessoa, sem recadastrar. <span class="src">system design §0.3</span></p></div></li><li><i>2</i><div><h4>Códigos, marca e alertas</h4><p><b>Como funciona.</b> PSP desde a qualificação, CLI a partir da primeira venda.</p><p><b>Por quê.</b> O código mostra a história sem abrir nada. <span class="src">system design §3.1</span></p></div></li><li><i>3</i><div><h4>Tarefas</h4><p><b>Como funciona.</b> Tudo o que foi pedido sobre a pessoa, seus orçamentos e projetos.</p><p><b>Por quê.</b> Visão única das pendências. <span class="src">decisão de produto</span></p></div></li><li><i>4</i><div><h4>Abas</h4><p><b>Como funciona.</b> Orçamentos, Reuniões, Empreendimentos, Evolução e Linha do tempo.</p><p><b>Por quê.</b> Histórico de reuniões com anotações e busca foi pedido do CEO. <span class="src">system design §3.6</span></p></div></li></ol>
+<div class="aberto"><b>Em aberto</b><ul><li>As anotações de reunião são visíveis a todos (decisão registrada). Se o CEO precisar de nota privada, é uma regra nova.</li></ul></div>
+</section><section class="tl-tela" id="empreendimentos">
+<header><h2>Empreendimentos</h2><p>Os endereços onde a Viktra pode fazer um serviço.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/empreendimentos.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Locais, orçamentos, projetos</span></div><div><b>Grava</b><span>Cadastro de local</span></div></div>
+
+<a class="foto" href="img/empreendimentos-15.png" target="_blank"><img src="img/empreendimentos-15.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:19.42%">1</i><i style="left:21.17%;top:43.19%">2</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>1</i><div><h4>Novo empreendimento</h4><p><b>Como funciona.</b> Também dá para criar dentro do orçamento.</p><p><b>Por quê.</b> O local muitas vezes só aparece no meio da negociação. <span class="src">system design §3.2, decisão 2</span></p></div></li><li><i>2</i><div><h4>Lista de locais</h4><p><b>Como funciona.</b> Os que viraram obra continuam aqui, marcados JÁ É OBRA.</p><p><b>Por quê.</b> A pessoa e o lugar são coisas separadas: um cliente tem vários endereços, e o mesmo endereço recebe novos serviços. <span class="src">system design v0.7</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="local">
+<header><h2>Local (empreendimento / obra)</h2><p>A história de um endereço.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/local.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Local, orçamentos, projetos</span></div><div><b>Grava</b><span>Cadastro, orçamento, projeto</span></div></div>
+
+<a class="foto" href="img/local-16.png" target="_blank"><img src="img/local-16.png" alt="Tela do protótipo" loading="lazy"><i style="left:82.52%;top:8.27%">1</i><i style="left:19.84%;top:14.71%">2</i><i style="left:19.84%;top:44.53%">3</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>+ Projeto</h4><p><b>Como funciona.</b> Só em obra. Cria um serviço sem orçamento, como uma manutenção.</p><p><b>Por quê.</b> Cobre serviço combinado fora do funil. Esse projeto não tem dados financeiros. <span class="src">decisão de produto</span></p></div></li><li><i>2</i><div><h4>Cadastro do local</h4><p><b>Como funciona.</b> Guarda só tipo e endereço. Código EMP, e OBR depois da primeira venda.</p><p><b>Por quê.</b> Dado técnico muda de um serviço para outro, então fica no projeto. <span class="src">system design v0.7</span></p></div></li><li><i>3</i><div><h4>Abas</h4><p><b>Como funciona.</b> Orçamentos, Projetos, Evolução e Linha do tempo.</p><p><b>Por quê.</b> Mostra o que já foi feito ali antes de orçar de novo. <span class="src minha">a confirmar</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="metas">
+<header><h2>Metas</h2><p>Acordar quanto a empresa e cada pessoa vão fazer, e medir sem planilha.</p><p class="small muted"><b>Quem vê:</b> Todos veem. Só a Diretoria cria e edita. Valor recebido: Cobrança e Diretoria. · <b>Arquivo:</b> mockup/metas.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Todos os registros que os indicadores contam</span></div><div><b>Grava</b><span>Metas</span></div></div>
+
+<a class="foto" href="img/metas-17.png" target="_blank"><img src="img/metas-17.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:6.42%">1</i><i style="left:19.84%;top:8.60%">2</i><i style="left:19.84%;top:48.16%">3</i><i style="left:19.84%;top:78.61%">4</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>1</i><div><h4>Mês e ações</h4><p><b>Como funciona.</b> Cada período tem as próprias metas. Copiar traz as do mês anterior.</p><p><b>Por quê.</b> Editar dezembro não reescreve novembro. <span class="src">system design v0.11</span></p></div></li><li><i>2</i><div><h4>Progresso</h4><p><b>Como funciona.</b> Realizado e ritmo esperado em dias úteis. &quot;O que contou&quot; lista os registros.</p><p><b>Por quê.</b> Número que se abre e se confere gera confiança. <span class="src">decisão de produto</span></p></div></li><li><i>3</i><div><h4>Últimos 6 meses</h4><p><b>Como funciona.</b> Quem bateu cada meta.</p><p><b>Por quê.</b> Permite calibrar o próximo alvo. <span class="src">system design v0.11</span></p></div></li><li><i>4</i><div><h4>Catálogo de indicadores</h4><p><b>Como funciona.</b> Só o que o CRM conta sozinho. Contato e follow-up nunca são somados.</p><p><b>Por quê.</b> Conversão e ticket médio ficaram fora: oscilam demais com poucas vendas e incentivam recusar serviço pequeno. <span class="src">decisão de produto</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="pv-painel">
+<header><h2>Painel do pós-venda</h2><p>Ver a execução: o que está parado, agendado e concluído.</p><p class="small muted"><b>Quem vê:</b> Todos. Caixa dos projetos só para a Diretoria. · <b>Arquivo:</b> mockup/pv-painel.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Projetos, clientes, reuniões, metas, custos</span></div><div><b>Grava</b><span>Só notas de reunião</span></div></div>
+
+<a class="foto" href="img/pv-painel-18.png" target="_blank"><img src="img/pv-painel-18.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:8.61%">1</i><i style="left:19.84%;top:12.33%">2</i><i style="left:19.84%;top:20.17%">3</i><i style="left:19.84%;top:41.69%">4</i><i style="left:72.45%;top:41.69%">5</i><i style="left:19.84%;top:74.58%">6</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>Resumo de hoje</h4><p><b>Como funciona.</b> Contratos, agendamentos, instalações e tarefas.</p><p><b>Por quê.</b> Leva direto para a lista de trabalho. <span class="src">system design §4</span></p></div></li><li><i>2</i><div><h4>Números</h4><p><b>Como funciona.</b> Clientes, em andamento, aguardando, agendados, concluídos.</p><p><b>Por quê.</b> Cada um abre a lista filtrada. <span class="src">system design §4</span></p></div></li><li><i>3</i><div><h4>Caixa dos projetos</h4><p><b>Como funciona.</b> Projetos com falta de caixa ou avanço autorizado.</p><p><b>Por quê.</b> Caixa de projeto é informação da Diretoria. <span class="src">system design v0.15</span></p></div></li><li><i>4</i><div><h4>Serviços concluídos</h4><p><b>Como funciona.</b> Semana, mês ou ano, por setor, contra o período anterior.</p><p><b>Por quê.</b> &quot;Serviço feito&quot; é projeto concluído, não contrato assinado. <span class="src">system design §9</span></p></div></li><li><i>5</i><div><h4>Atenção máxima e metas</h4><p><b>Como funciona.</b> Contrato pendente, sem agendamento, parado, sem contato após o serviço.</p><p><b>Por quê.</b> Cada regra cobre um ponto em que o cliente fica sem resposta. <span class="src">system design §4.2</span></p></div></li><li><i>6</i><div><h4>Agenda de instalações</h4><p><b>Como funciona.</b> Próximos 14 dias.</p><p><b>Por quê.</b> Planejar equipe e material. <span class="src minha">a confirmar</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="pv-hoje">
+<header><h2>Hoje (pós-venda)</h2><p>A lista de trabalho de quem executa, na ordem da jornada do projeto.</p><p class="small muted"><b>Quem vê:</b> Todos. Cobranças só para Cobrança e Diretoria. · <b>Arquivo:</b> mockup/pv-hoje.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Projetos, parcelas, tarefas, avisos</span></div><div><b>Grava</b><span>Contrato, agendamento, cobrança, contato, tarefa</span></div></div>
+
+<a class="foto" href="img/pv-hoje-19.png" target="_blank"><img src="img/pv-hoje-19.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:9.66%">1</i><i style="left:59.61%;top:9.66%">2</i><i style="left:19.84%;top:21.76%">3</i><i style="left:19.84%;top:35.08%">4</i><i style="left:19.84%;top:50.07%">5</i><i style="left:19.84%;top:68.21%">6</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>1</i><div><h4>Avisar o cliente</h4><p><b>Como funciona.</b> Vários eventos de um projeto viram uma pendência só.</p><p><b>Por quê.</b> Nove tipos de evento gerariam uma pilha de avisos por projeto. <span class="src">decisão de produto</span></p></div></li><li><i>2</i><div><h4>Tarefas</h4><p><b>Como funciona.</b> Os mesmos quadros do comercial.</p><p><b>Por quê.</b> Uma tarefa é uma só, nas duas áreas. <span class="src">decisão de produto</span></p></div></li><li><i>3</i><div><h4>Contratos para assinar</h4><p><b>Como funciona.</b> Situações: a preparar, preparado, enviado, assinado. Só a assinatura libera o agendamento.</p><p><b>Por quê.</b> Não se executa serviço sem contrato. <span class="src">decisão de produto</span></p></div></li><li><i>4</i><div><h4>Cobranças a fazer</h4><p><b>Como funciona.</b> Parcelas vencidas ou vencendo em 7 dias, ainda sem cobrança.</p><p><b>Por quê.</b> O sistema não emite nem envia cobrança, só lembra e registra. <span class="src">decisão de produto</span></p></div></li><li><i>5</i><div><h4>Projetos para agendar</h4><p><b>Como funciona.</b> Contrato assinado sem data.</p><p><b>Por quê.</b> É onde o cliente mais espera. Passou de 7 dias, fica vermelho. <span class="src">system design §4.2</span></p></div></li><li><i>6</i><div><h4>Etapas atrasadas</h4><p><b>Como funciona.</b> Só etapa com prazo definido pode atrasar.</p><p><b>Por quê.</b> Prazo é opcional para não obrigar data inventada. <span class="src">glossário</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="clientes">
+<header><h2>Clientes</h2><p>Quem já fechou pelo menos um serviço.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/clientes.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Clientes, obras, projetos</span></div><div><b>Grava</b><span>Cadastro</span></div></div>
+
+<a class="foto" href="img/clientes-20.png" target="_blank"><img src="img/clientes-20.png" alt="Tela do protótipo" loading="lazy"><i style="left:21.17%;top:35.31%">1</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>Lista</h4><p><b>Como funciona.</b> É a mesma lista de Prospects filtrada, com obras e projetos no lugar de orçamentos.</p><p><b>Por quê.</b> Um cadastro, duas visões: cada área mostra o que lhe interessa. <span class="src">system design §3.2, decisão 4</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="projetos">
+<header><h2>Projetos</h2><p>Todos os serviços vendidos e em que ponto estão.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/projetos.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Projetos, obras, clientes</span></div><div><b>Grava</b><span>Modelos de conferência</span></div></div>
+
+<a class="foto" href="img/projetos-21.png" target="_blank"><img src="img/projetos-21.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:17.35%">1</i><i style="left:21.17%;top:40.98%">2</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>1</i><div><h4>Modelos de conferência</h4><p><b>Como funciona.</b> Lista por tipo de serviço, editável. Vale para projetos novos.</p><p><b>Por quê.</b> Cada serviço se confere de um jeito. Mudar o modelo não reescreve projeto em curso. <span class="src">decisão de produto</span></p></div></li><li><i>2</i><div><h4>Lista</h4><p><b>Como funciona.</b> Quatro situações: aguardando agendamento, agendada, em andamento, concluída. Cancelar é arquivar com motivo.</p><p><b>Por quê.</b> Poucas situações, para não competir com as etapas. <span class="src">system design v0.14</span></p></div></li></ol>
+<div class="aberto"><b>Em aberto</b><ul><li>As atividades e itens de conferência por tipo ainda aguardam confirmação da engenharia.</li></ul></div>
+</section><section class="tl-tela" id="projeto">
+<header><h2>Projeto</h2><p>Executar um serviço, do contrato à entrega.</p><p class="small muted"><b>Quem vê:</b> Todos. Pagamento: Cobrança e Diretoria. Materiais: Diretoria. · <b>Arquivo:</b> mockup/projeto.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Projeto, obra, cliente, orçamento, parcelas, custos</span></div><div><b>Grava</b><span>Etapas, contrato, agendamento, observações, reunião, avisos</span></div></div>
+
+<a class="foto" href="img/projeto-22.png" target="_blank"><img src="img/projeto-22.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:4.84%">1</i><i style="left:19.84%;top:21.25%">2</i><i style="left:19.84%;top:26.82%">3</i><i style="left:19.84%;top:28.94%">4</i><i style="left:24.14%;top:76.44%">5</i><i style="left:24.14%;top:91.61%">6</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>Situação e responsáveis</h4><p><b>Como funciona.</b> Responsável pelo relacionamento (do cliente) e responsável técnico (do projeto) aparecem separados.</p><p><b>Por quê.</b> Quem fala com o cliente nem sempre é quem instala. <span class="src">decisão de produto</span></p></div></li><li><i>2</i><div><h4>Tarefas</h4><p><b>Como funciona.</b> Pedidos sobre este projeto.</p><p><b>Por quê.</b> Mesma tarefa de todo o sistema. <span class="src">decisão de produto</span></p></div></li><li><i>3</i><div><h4>Abas</h4><p><b>Como funciona.</b> Etapas, Informações técnicas, Observações e Evolução. Concluir exige toda etapa feita ou não aplicável.</p><p><b>Por quê.</b> Tarefa ou saldo em aberto só avisam, para não travar a operação. <span class="src">decisão de produto</span></p></div></li><li><i>4</i><div><h4>Etapas</h4><p><b>Como funciona.</b> Contrato mais seis etapas iguais em todo serviço, em ordem livre, com responsável, prazo e atividades. &quot;Não se aplica&quot; exige motivo. Só infraestrutura e instalação mudam para Em andamento.</p><p><b>Por quê.</b> Um fluxo único é fácil de acompanhar. A diferença entre serviços fica nas atividades. <span class="src">decisão de produto</span></p></div></li><li><i>5</i><div><h4>Itens de conferência</h4><p><b>Como funciona.</b> Cópia do modelo do tipo, com quem e quando em cada item.</p><p><b>Por quê.</b> Fica registrado o que foi testado antes de entregar. <span class="src">decisão de produto</span></p></div></li><li><i>6</i><div><h4>Reunião de entrega</h4><p><b>Como funciona.</b> Agendada no projeto. Só conta com anotações e satisfação, e então fecha a etapa Entrega ao cliente.</p><p><b>Por quê.</b> Entrega sem registro do cliente não é entrega concluída. <span class="src">decisão de produto</span></p></div></li></ol>
+<div class="aberto"><b>Em aberto</b><ul><li>O system design guarda contrato e anexos no armazenamento do próprio sistema, e só o orçamento no Drive. Levar os arquivos todos para o Drive mudaria essa decisão.</li></ul></div>
+</section><section class="tl-tela" id="obras">
+<header><h2>Obras</h2><p>Os locais onde já houve serviço.</p><p class="small muted"><b>Quem vê:</b> Todos · <b>Arquivo:</b> mockup/obras.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Locais com OBR e projetos</span></div><div><b>Grava</b><span>Cadastro de local</span></div></div>
+
+<a class="foto" href="img/obras-23.png" target="_blank"><img src="img/obras-23.png" alt="Tela do protótipo" loading="lazy"><i style="left:21.17%;top:39.07%">1</i></a>
+<p class="small muted">A tela continua abaixo do corte.</p>
+<ol class="blocos"><li><i>1</i><div><h4>Lista</h4><p><b>Como funciona.</b> Obra não se cria à mão: nasce de um orçamento ganho. Busca também pela unidade consumidora.</p><p><b>Por quê.</b> A obra é o endereço com histórico, onde um novo projeto reaproveita o cadastro. <span class="src">glossário</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="fluxo">
+<header><h2>Fluxo dos projetos</h2><p>Saber se o dinheiro que entra cobre as compras, projeto a projeto.</p><p class="small muted"><b>Quem vê:</b> Só Diretoria · <b>Arquivo:</b> mockup/fluxo.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Parcelas, baixas, compras, custos</span></div><div><b>Grava</b><span>Autorização de avanço (na aba Custos)</span></div></div>
+
+<a class="foto" href="img/fluxo-24.png" target="_blank"><img src="img/fluxo-24.png" alt="Tela do protótipo" loading="lazy"><i style="left:19.84%;top:9.06%">1</i><i style="left:19.84%;top:10.99%">2</i><i style="left:19.84%;top:19.60%">3</i><i style="left:19.84%;top:85.53%">4</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>O que a tela não é</h4><p><b>Como funciona.</b> Não é saldo bancário e não inclui mão de obra.</p><p><b>Por quê.</b> ERP e integração bancária estão fora do escopo. <span class="src">decisão de produto</span></p></div></li><li><i>2</i><div><h4>Quatro números</h4><p><b>Como funciona.</b> Saldo hoje, falta prevista com data, vencido fora do saldo, projetos com falta.</p><p><b>Por quê.</b> Contar parcela vencida esconderia a falta. A sobra de um projeto não pode esconder a falta de outro. <span class="src">decisão de produto</span></p></div></li><li><i>3</i><div><h4>Por projeto</h4><p><b>Como funciona.</b> Quem tem falta vem primeiro. A Diretoria pode autorizar o avanço com justificativa. Nada é bloqueado.</p><p><b>Por quê.</b> O sistema informa e registra a decisão. Quem decide é a Diretoria. <span class="src">decisão de produto</span></p></div></li><li><i>4</i><div><h4>Previsão incompleta</h4><p><b>Como funciona.</b> Lista o que falta informar.</p><p><b>Por quê.</b> Falta de informação não pode parecer caixa em dia. <span class="src">decisão de produto</span></p></div></li></ol>
+
+</section><section class="tl-tela" id="equipe">
+<header><h2>Equipe e acessos</h2><p>Controlar quem entra e o que cada um vê.</p><p class="small muted"><b>Quem vê:</b> Admin e Diretoria · <b>Arquivo:</b> mockup/equipe.html</p></header>
+<div class="dados"><div><b>Lê</b><span>Contas e itens em aberto de cada pessoa</span></div><div><b>Grava</b><span>Contas, perfis, transferência de responsável</span></div></div>
+
+<a class="foto" href="img/equipe-25.png" target="_blank"><img src="img/equipe-25.png" alt="Tela do protótipo" loading="lazy"><i style="left:87.32%;top:11.13%">1</i><i style="left:21.17%;top:19.46%">2</i></a>
+
+<ol class="blocos"><li><i>1</i><div><h4>Nova pessoa</h4><p><b>Como funciona.</b> Gera senha provisória, mostrada uma vez.</p><p><b>Por quê.</b> Dispensa servidor de e-mail. <span class="src">system design §5</span></p></div></li><li><i>2</i><div><h4>Contas e perfis</h4><p><b>Como funciona.</b> Equipe, Cobrança, Admin e Diretoria. Desativar com itens em aberto exige escolher quem assume. Ninguém é apagado.</p><p><b>Por quê.</b> Só a Diretoria concede Diretoria e Cobrança: senão um Admin que redefine senhas entraria na conta de um diretor. <span class="src">decisão de produto</span></p></div></li></ol>
+
+</section>
+<section id="abertos"><h2>Pontos em aberto para decidir</h2>
+<h3>Do projeto como um todo</h3><ul><li>O modelo de dados do system design (§3) não acompanhou o protótipo. A nota v0.15 no topo descreve as regras, mas o diagrama não tem próxima ação, estratégia, custos, compras, cobrança, avisos nem etapas com responsável e prazo, e ainda trata próximo contato como tarefa, embora a regra atual diga que são coisas diferentes. É o primeiro documento a atualizar.</li><li>Os planos das fases 0 e 1 são anteriores a essas decisões e precisam ser revistos antes do sistema real.</li><li>O glossário ainda mostra &quot;Orçamento (ORC, v1, v2…)&quot; no diagrama final, embora as versões tenham saído na v0.10.</li></ul>
+<h3>Por tela</h3><ul><li><a href="#painel">Painel comercial</a>: Há duas listas de problema na mesma tela (Precisa de intervenção e Atenção máxima), com regras que se repetem. Uma delas basta?</li><li><a href="#painel">Painel comercial</a>: Os prazos dos alertas (7, 5, 10 e 30 dias) seriam editáveis numa tela de configuração, que o protótipo não tem.</li><li><a href="#hoje">Hoje (comercial)</a>: Existe a ideia de trocar os quadros por uma fila única. Ainda não foi decidida.</li><li><a href="#hoje">Hoje (comercial)</a>: Não existe perfil &quot;comercial&quot;. Se a tela for diferente para vendedores, é preciso definir quem é vendedor.</li><li><a href="#orcamentos">Orçamentos</a>: Arrastar para &quot;Orçamento enviado&quot; grava a data de envio sem pedir valor nem link do arquivo. É o desejado?</li><li><a href="#orcamento">Orçamento</a>: Dá para ganhar um orçamento em qualquer etapa, até em Novo. Deveria exigir que tenha sido enviado?</li><li><a href="#orcamento">Orçamento</a>: As listas-modelo da checklist por tipo de serviço ainda estão vazias.</li><li><a href="#pessoa">Prospect / cliente</a>: As anotações de reunião são visíveis a todos (decisão registrada). Se o CEO precisar de nota privada, é uma regra nova.</li><li><a href="#projetos">Projetos</a>: As atividades e itens de conferência por tipo ainda aguardam confirmação da engenharia.</li><li><a href="#projeto">Projeto</a>: O system design guarda contrato e anexos no armazenamento do próprio sistema, e só o orçamento no Drive. Levar os arquivos todos para o Drive mudaria essa decisão.</li></ul></section>
+</main></div></body></html>
