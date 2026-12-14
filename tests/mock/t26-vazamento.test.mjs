@@ -16,6 +16,12 @@ const COBRANCA = ["boleto-reservado", "Registrar pagamento", "Registrar cobranç
 /* eventos do "Avisar o cliente" do OBR-098-PRO-02 (ORC-215): a cobrança só para quem cobra, a compra só para a Diretoria */
 const AVISO_COBRANCA = ["Cobrança da parcela 2 registrada"], AVISO_COMPRA = ["Material do projeto comprado"];
 
+/* projeto do ORC-221 preparado com parcela vencida, saldo, reunião de entrega e conclusão (cliente 1, obra EMP-031) */
+const ENTREGUE = "OBR-103-PRO-03";
+const PAGS_ENTREGA = [`projeto.html?id=${ENTREGUE}`, "cliente.html?id=1", "local.html?id=EMP-031"];
+/* o saldo só existe para quem cobra: nas páginas da entrega, nem a palavra */
+const SALDO = ["Saldo a receber", "saldo a receber", "Saldo", "saldo", "vencida há"];
+
 /* HTML da página sem os scripts */
 const CORPO = () => { const c = document.body.cloneNode(true); c.querySelectorAll("script").forEach(s => s.remove()); return c.innerHTML; };
 
@@ -26,7 +32,7 @@ const FIXOS = [
   "orcamentos.html?ver=ganha",
 ];
 /* telas com abas: cada [data-tab] é clicado */
-const COM_ABAS = ["projeto.html?id=OBR-098-PRO-02", "cliente.html?id=2", "local.html?id=EMP-028"];
+const COM_ABAS = ["projeto.html?id=OBR-098-PRO-02", "cliente.html?id=2", "local.html?id=EMP-028", ...PAGS_ENTREGA];
 
 /* prepara os dados uma vez (andrey, Diretoria) e guarda o localStorage inteiro */
 let PREP = null;
@@ -46,9 +52,21 @@ function preparar() {
           V.sinalizarContato(V.projeto(d.projeto).p, "prazo", "Prazo da etapa mudou (aviso comum)"),
         ];
       });
+      await t.ir(`projeto.html?id=${ENTREGUE}`);
+      const entrega = await t.page.evaluate(code => {
+        const p = V.projeto(code).p, d = V.deal("ORC-221");
+        d.parcelas[0].venc = V.off(-5); V.save();
+        p.etapas.forEach((e, i) => { if (i < 6) V.marcarEtapa(p, i, true); });
+        const tarefa = V.criarTarefa({ t: "Enviar o manual (exemplo)", resp: "João", due: V.off(3), ref: { tipo: "projeto", id: code } }).ok;
+        const marcar = V.agendarEntrega(p, { at: V.off(1) + "T10:00", team: ["Andrey"], cliPart: "Maria Exemplo" });
+        const m = V.db.meetings.find(x => x.projeto === code);
+        const feita = V.realizarEntrega(p, m.id, { notes: "Entrega conferida (exemplo)", satisfacao: "Satisfeito" });
+        const avisos = V.pendenciasProjeto(p).avisos.map(a => a.split(":")[0]);
+        return { tarefa, marcar, feita, avisos, concluir: V.concluirProjeto(p, { confirmar: true }), sit: p.sit, vencidas: V.pgto(d).atrasadas.length };
+      }, ENTREGUE);
       const dados = await t.page.evaluate(() => Object.entries(localStorage));
       assert.deepEqual(t.erros, []);
-      return { resultados, dados };
+      return { resultados, entrega, dados };
     } finally { await t.fechar(); }
   })();
 }
@@ -103,11 +121,28 @@ test("02.05.2 preparo: estimado, compra, avanço autorizado, cobrança, compra r
   } finally { await t.fechar(); }
 });
 
+test("02.05.2 03.04.3 preparo: o projeto do ORC-221 fica com parcela vencida e saldo, entrega realizada e concluído", async () => {
+  const { entrega } = await preparar();
+  assert.deepEqual(entrega, { tarefa: true, marcar: { ok: true }, feita: { ok: true }, avisos: ["Tarefa aberta", "Saldo a receber"], concluir: { ok: true }, sit: "Concluída", vencidas: 1 });
+});
+
+/* nas páginas do projeto entregue (todas as abas): nada de saldo; o conteúdo da entrega está lá */
+function conferirEntrega(visitas, usuario) {
+  const daEntrega = visitas.filter(([e]) => PAGS_ENTREGA.some(b => e === b || e.startsWith(b + " ")));
+  assert.ok(daEntrega.length >= 12, `${usuario}: as páginas da entrega e as abas foram visitadas (${daEntrega.length})`);
+  assert.deepEqual(achados(daEntrega, SALDO, usuario), []);
+  const html = e => (daEntrega.find(([x]) => x === e) || ["", ""])[1];
+  assert.match(html(`projeto.html?id=${ENTREGUE}`), /Reunião de entrega realizada/, usuario);
+  assert.match(html("cliente.html?id=1 aba reunioes"), /Satisfação do cliente: Satisfeito/, usuario);
+  for (const b of PAGS_ENTREGA) assert.ok(html(`${b} aba hist`).includes("realizada · satisfação: Satisfeito") && html(`${b} aba hist`).includes("Concluída"), `${usuario} em ${b}: histórico da entrega e da conclusão`);
+}
+
 test("02.05.2 joao (equipe, sem perfil): nenhuma tela mostra custo, fluxo, decisão de caixa, cobrança nem recebimento", async () => {
   const t = await pessoa("joao");
   try {
     const v = await percorrer(t);
     assert.deepEqual(achados(v, [...RESTRITO, ...COBRANCA, ...AVISO_COBRANCA, ...AVISO_COMPRA], "joao"), []);
+    conferirEntrega(v, "joao");
     assert.deepEqual(t.erros, []);
   } finally { await t.fechar(); }
 });
@@ -117,6 +152,7 @@ test("02.05.2 vitor (Admin, sem Diretoria nem Cobrança): nenhuma tela mostra cu
   try {
     const v = await percorrer(t);
     assert.deepEqual(achados(v, [...RESTRITO, ...COBRANCA, ...AVISO_COBRANCA, ...AVISO_COMPRA], "vitor"), []);
+    conferirEntrega(v, "vitor");
     assert.deepEqual(t.erros, []);
   } finally { await t.fechar(); }
 });
@@ -131,6 +167,8 @@ test("02.05.2 jessica (Cobrança): nenhuma tela mostra dado da Diretoria; a cobr
     const pag = v.find(([e]) => e === "orcamento.html?id=ORC-215&tab=pag");
     assert.ok(pag, "jessica: endereço orcamento.html?id=ORC-215&tab=pag não foi visitado");
     assert.ok(pag[1].includes("boleto-reservado"), "jessica em orcamento.html?id=ORC-215&tab=pag: não aparece \"boleto-reservado\"");
+    const cli = v.find(([e]) => e === "cliente.html?id=1");
+    assert.ok(cli && cli[1].includes("Parcela 1 do ORC-221 vencida"), "jessica em cliente.html?id=1: o alerta da parcela vencida segue depois da conclusão");
     assert.deepEqual(t.erros, []);
   } finally { await t.fechar(); }
 });

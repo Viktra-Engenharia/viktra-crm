@@ -14,7 +14,7 @@ const { esc, money, fmtDate, fmtDateTime, rel } = V;
 V.load();
 const found = V.projeto(V.qs("id")) || { p: V.db.locais[0].projetos[0], o: V.db.locais[0] };
 const p = found.p, o = found.o, c = V.client(o.clientId);
-let tab = V.qs("tab") || "etapas", verArq = false;
+let tab = V.qs("tab") || "etapas", verArq = false, mostrarPend = false; /* mostrarPend: a pessoa tentou concluir e há etapa em aberto */
 const page = V.layout("projetos.html", `${p.code} · ${p.tipo}`, "", `<button class="btn ghost" id="ed">Editar projeto</button> <button class="btn ghost" id="arq"></button>`);
 document.getElementById("ed").onclick = () => V.projetoForm(p, o, () => { document.querySelector("h1").textContent = `${p.code} · ${p.tipo}`; render(); });
 document.getElementById("arq").onclick = () => p.arq ? V.desarquivar(p, p.code, render) : V.arquivar(p, p.code, `o projeto ${p.code}`, render);
@@ -24,6 +24,21 @@ const INFO_LABELS = { uc: "Unidade consumidora (UC)", conc: "Concessionária", p
 function etapas() {
   const n = p.etapas.length, k = p.etapas.filter(V.etapaFechada).length;
   return `${k === n && n && p.sit !== "Concluída" && !p.arq ? `<div class="warn" style="margin:0 0 12px">Todas as etapas foram feitas. <button class="btn sm" id="concluir">Marcar projeto como concluído</button></div>` : ""}${V.etapasHtml(p)}`;
+}
+/* conclusão: etapa em aberto bloqueia (lista na tela); tarefa e saldo pedem confirmação; a regra decide */
+function bloqueiosHtml() {
+  if (!mostrarPend || p.arq || p.sit === "Concluída") return "";
+  const b = V.pendenciasProjeto(p).bloqueios; if (!b.length) return "";
+  return `<div class="warn" id="p-bloqueios" style="margin:0 0 12px;overflow-wrap:anywhere"><b>Ainda não dá para concluir o projeto.</b><ul style="margin:6px 0 0 18px;padding:0">${b.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+}
+function concluir() {
+  if (!V.needActor()) return;
+  const pe = V.pendenciasProjeto(p), visto = pe.bloqueios.concat(pe.avisos);
+  if (pe.bloqueios.length) { mostrarPend = true; V.toast("Ainda há etapas em aberto. A lista está no alto da página."); render(); return; }
+  if (pe.avisos.length && !confirm(`Este projeto tem pendências abertas:\n\n${pe.avisos.map(x => "• " + x).join("\n")}\n\nConcluir mesmo assim?`)) { render(); return; }
+  const r = V.concluirProjeto(p, { confirmar: true, visto });
+  if (!r.ok) { V.toast(r.erro); render(); return; }
+  mostrarPend = false; V.toast(`${p.code} concluído. Já conta no painel do pós-venda.`); render();
 }
 function info() {
   const i = p.info; const inp = (k, ph) => `<div><label>${INFO_LABELS[k]}</label><input name="${k}" value="${esc(i[k])}" placeholder="${ph || ""}"></div>`;
@@ -59,7 +74,7 @@ function render() {
   document.getElementById("arq").textContent = p.arq ? "Desarquivar" : "Arquivar";
   const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
   const tabs = [["etapas", "Etapas"], ["info", "Informações"], ["obs", `Observações (${(p.obs || []).filter(x => !x.arq).length})`], ["hist", "Evolução"]];
-  page.innerHTML = `${V.arqBanner(p)}${V.avisoProjetoHtml(p)}
+  page.innerHTML = `${V.arqBanner(p)}${V.avisoProjetoHtml(p)}${bloqueiosHtml()}
   <div class="card" id="p-resumo">
     <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
       <div><label style="margin-top:0">Situação</label><select id="sit" style="min-width:240px" ${p.arq ? "disabled" : ""}>${V.opts(V.SITUACOES, p.sit)}</select></div>
@@ -85,6 +100,7 @@ function render() {
   V.bindTarefas(page, render);
   page.querySelector("#sit").onchange = e => {
     if (!V.needActor()) { e.target.value = p.sit; return; }
+    if (e.target.value === "Concluída") { e.target.value = p.sit; concluir(); return; }
     if (e.target.value === "Agendada") { e.target.value = p.sit; V.agendarForm(p, render); return; }
     if (!p.contrato && e.target.value !== "Aguardando agendamento") { e.target.value = p.sit; V.toast("Primeiro registre o contrato assinado."); return; }
     V.setSituacao(p, e.target.value); V.toast(`${p.code}: ${p.sit}.`); render();
@@ -92,7 +108,7 @@ function render() {
   const ct = page.querySelector("#contrato"); if (ct) ct.onclick = () => { if (!V.needActor()) return; V.marcarEtapa(p, p.etapas.findIndex(e => e.nome === V.CONTRATO), true); V.toast("Contrato registrado. Agora o projeto pode ser agendado."); render(); };
   const cd = page.querySelector("#ct-dados"); if (cd) cd.onclick = () => V.contratoForm(p, render);
   const ag = page.querySelector("#agendar"); if (ag) ag.onclick = () => V.agendarForm(p, render);
-  const cc = page.querySelector("#concluir"); if (cc) cc.onclick = () => { if (!V.needActor()) return; V.setSituacao(p, "Concluída"); V.toast(`${p.code} concluído. Já conta no painel do pós-venda.`); render(); };
+  const cc = page.querySelector("#concluir"); if (cc) cc.onclick = concluir;
   V.bindEtapas(page, p, render);
   V.bindAvisos(page, render);
   const fi = page.querySelector("#fi");
@@ -105,13 +121,16 @@ function render() {
 render();
 V.live(render, true);
 const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
-V.tutorial("projeto-v8", [
+V.tutorial("projeto-v9", [
   { title: "Página do projeto", text: "Um projeto é um serviço vendido (solar, boiler, piscina, elétrica) numa obra. Ele é <b>gerado</b> por um orçamento ganho. Aqui se acompanha a execução." },
   { sel: "#p-resumo", title: "Situação e dados", text: "Aguardando agendamento → Agendada → Em andamento → Concluída. Cancelar um projeto é <b>arquivá-lo</b>, com o motivo. O <b>contrato</b> é feito pelo pós-venda: <b>Contrato assinado</b> libera o <b>Agendar</b>, e só então a obra pode começar. Aqui aparecem também o <b>responsável pelo relacionamento</b> (do cliente) e o <b>responsável técnico</b> (do projeto)." },
   { sel: "#p-avisar", title: "Avisar o cliente", text: "Aparece quando algo mudou neste projeto e o cliente precisa saber (venda, contrato, compra, previsão ou prazo, agendamento, instalação). Fale com ele e use <b>Registrar contato</b>: o aviso some e o contato fica na aba <b>Evolução</b>. O sistema <b>não envia nada</b>." },
   { sel: "#p-contrato", title: "Contrato", text: "O contrato passa por quatro situações: <b>a preparar</b>, <b>preparado</b>, <b>enviado</b> e <b>assinado</b>. <b>Dados do contrato</b> guarda o modelo, o link e as datas de preparo e envio (e a assinatura, se já houver). Contrato enviado ainda <b>não libera</b> o agendamento: só a assinatura libera." },
   { sel: "#tk-card", title: "Tarefas", text: "O que foi pedido a alguém sobre este projeto. <b>+ Tarefa</b> cria uma nova, com responsável e prazo; ela aparece na tela Hoje de quem vai fazer." },
   { sel: "#p-etapas", before: abaTour("etapas"), title: "Etapas", text: "Todo projeto tem o <b>contrato</b> e as <b>mesmas seis etapas</b>. Marque cada uma quando for feita: o sistema guarda a data e quem marcou. <b>Editar</b> muda o responsável e o prazo (passado o prazo, a etapa aparece como atrasada). Dentro da etapa ficam as <b>atividades</b>: dá para marcar, <b>Retirar</b> (continua no histórico) e adicionar outras. Se a etapa não vale para o projeto, use <b>Não se aplica</b> e escreva o motivo. Em <b>Compra e recebimento de materiais</b> registre as datas de pedido, previsão e recebimento." },
+  { sel: "#p-conf", before: abaTour("etapas"), title: "Itens de conferência", text: "Na etapa <b>Testes e conferência</b> ficam os itens que a equipe confere antes de entregar. Marque cada um: o sistema escreve <b>feito por quem e quando</b>; o que falta aparece como <b>pendente</b>. Dá para <b>adicionar</b> um item novo e <b>Retirar</b> outro (continua no histórico)." },
+  { sel: "#p-entrega", before: abaTour("etapas"), title: "Reunião de entrega", text: "Na etapa <b>Entrega ao cliente</b>, <b>Agendar reunião de entrega</b> marca a data (só uma por projeto; para mudar, use <b>Reagendar</b>) e avisa a equipe de que o cliente precisa saber. Depois da reunião, <b>Registrar reunião realizada</b> pede as <b>anotações</b> e a <b>satisfação do cliente</b>; só então a etapa é marcada como feita." },
+  { sel: "#p-resumo", title: "Concluir o projeto", text: "Escolha <b>Concluída</b> em Situação (ou use o aviso azul quando todas as etapas estiverem feitas). Se faltar etapa, a lista aparece no alto da página e o projeto <b>não conclui</b>. Se houver só tarefa aberta" + (V.podeCobrar() ? " ou saldo a receber" : "") + ", o sistema pergunta antes de concluir." },
   { sel: ".tabs", title: "Abas", text: "<b>Etapas</b>, o que falta fazer. <b>Informações</b>: unidade consumidora, padrão de entrada, telhado, contato no local, potência, equipamentos e garantias. <b>Observações</b>: anotações livres sobre o projeto, com nome e data. <b>Evolução</b>: os contatos com o cliente e tudo o que mudou, com nome e data." },
 ]);
 </script>

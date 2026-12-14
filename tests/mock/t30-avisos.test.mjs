@@ -450,8 +450,8 @@ test("30.13 03.03.2 em 375 px as duas Hoje, o projeto e o cliente com aviso não
 test("30.14 03.03.2 os tutoriais das telas alteradas têm chave nova e falam do aviso", () => {
   assert.match(fonte("pv-hoje.html"), /V\.tutorial\("hoje-posvenda-v5"/);
   assert.match(fonte("hoje.html"), /V\.tutorial\("hoje-comercial-v8"/);
-  assert.match(fonte("projeto.html"), /V\.tutorial\("projeto-v8"/);
-  assert.match(fonte("cliente.html"), /V\.tutorial\("cliente-v5"/);
+  assert.match(fonte("projeto.html"), /V\.tutorial\("projeto-v9"/);
+  assert.match(fonte("cliente.html"), /V\.tutorial\("cliente-v6"/);
   for (const a of ["pv-hoje.html", "hoje.html", "projeto.html", "cliente.html"]) assert.match(fonte(a), /Avisar o cliente/, a);
   for (const a of ["pv-hoje.html", "hoje.html"]) assert.match(fonte(a), /sel: "#h-avisar"/, a);
 });

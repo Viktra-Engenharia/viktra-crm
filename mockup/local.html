@@ -65,12 +65,12 @@ function render() {
 }
 render();
 V.live(render, true);
-V.tutorial("local-v4", [
+V.tutorial("local-v5", [
   { title: "Página do local", text: "Um endereço de um prospect ou cliente. Nasce como <b>empreendimento</b> (EMP) e, quando o primeiro orçamento dele é ganho, vira <b>obra</b> (ganha o código OBR). É sempre o mesmo cadastro." },
   { sel: "#l-info", title: "Informações", text: "Os códigos (EMP → OBR), quem é o dono, o tipo e o endereço com link para o mapa. Os dados técnicos ficam em cada projeto." },
   { sel: "#nd", title: "Novo orçamento", text: "Uma nova venda para este mesmo endereço, mesmo que ele já seja obra (por exemplo, boiler depois do solar)." },
   { sel: "#np", title: "Novo projeto", text: "Só aparece nas obras. Cria um serviço que não veio de um orçamento ganho neste sistema, por exemplo uma obra antiga." },
-  { sel: ".tabs", title: "Abas", text: "<b>Orçamentos</b> ligados a este local, <b>Projetos</b> (só nas obras), a <b>evolução</b>, com quem mudou o quê, e a <b>linha do tempo</b>, com as etapas feitas e as que não se aplicam." },
+  { sel: ".tabs", title: "Abas", text: "<b>Orçamentos</b> ligados a este local, <b>Projetos</b> (só nas obras), a <b>evolução</b>, com quem mudou o quê (inclusive a reunião de entrega e a conclusão de cada projeto), e a <b>linha do tempo</b>, com as etapas feitas e as que não se aplicam." },
   { sel: "#arq", title: "Arquivar", text: "Tira o local das listas sem apagar nada." },
 ]);
 </script>

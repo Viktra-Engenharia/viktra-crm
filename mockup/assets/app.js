@@ -62,7 +62,7 @@
     });
   }
   const ORIGENS = ["Indicação", "Base de clientes", "Instalação", "Evento", "Instagram", "Site"];
-  const MEETING_KINDS = ["Visita técnica", "Apresentação de orçamento", "Reunião de alinhamento", "Pós-venda", "Outra"];
+  const MEETING_KINDS = ["Visita técnica", "Apresentação de orçamento", "Reunião de alinhamento", "Pós-venda", "Outra", "Reunião de entrega"]; /* a de entrega nasce no projeto, não no formulário geral */
   const TIPOS_OBRA = ["Residencial", "Comercial", "Rural", "Industrial"];
   const TELHADOS = ["Cerâmica", "Fibrocimento", "Metálico", "Laje", "Solo", "Não se aplica"];
   const AREAS = {
@@ -1371,6 +1371,7 @@
   /* os itens de ação são tarefas comuns (campo "reuniao" = código da reunião): aqui só se listam as que já existem e se incluem novas */
   function meetingForm(clientId, m, after) {
     const c = client(clientId); const isNew = !m;
+    if (m && m.kind === "Reunião de entrega") { toast(m.projeto ? `A reunião de entrega é registrada no projeto ${m.projeto}.` : "A reunião de entrega é registrada no projeto."); return; }
     m = m || { area: AREA, at: off(0) + "T" + new Date().toTimeString().slice(0, 5), kind: "Reunião de alinhamento", team: [actor()].filter(Boolean), cliPart: "", notes: "" };
     const acts = [], ref = { tipo: "cliente", id: c.id };
     const feitas = !isNew && V.tarefasDaReuniao ? V.tarefasDaReuniao(m.code) : [];
@@ -1378,7 +1379,7 @@
     const actRows = () => acts.map((a, i) => `<div class="checkrow"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(a.t)} <span class="muted small">· ${esc(a.resp)} · até ${fmtDate(a.due)} · nova</span></span><button type="button" class="btn ghost sm" data-rm="${i}">remover</button></div>`).join("");
     const bg = modal(isNew ? `Nova reunião · ${c.nome}` : `Reunião ${m.code} · ${c.nome}`, `
       <div class="grid g3"><div><label>Data e hora</label><input type="datetime-local" name="at" required value="${m.at}"></div>
-      <div><label>Tipo</label><select name="kind">${opts(MEETING_KINDS, m.kind)}</select></div>
+      <div><label>Tipo</label><select name="kind">${opts(MEETING_KINDS.filter(k => k !== "Reunião de entrega"), m.kind)}</select></div>
       <div><label>Área</label><select name="area">${opts([["comercial", "Comercial"], ["posvenda", "Pós-venda"]], m.area || AREA)}</select></div></div>
       <label>Participantes da Viktra</label><div>${TEAM.map(t => `<label class="inline"><input type="checkbox" name="team" value="${esc(t)}" ${m.team.includes(t) ? "checked" : ""}>${esc(t)}</label>`).join("")}</div>
       <label>Participantes do cliente</label><input name="cliPart" value="${esc(m.cliPart)}" placeholder="Nomes de quem estava do lado do cliente">

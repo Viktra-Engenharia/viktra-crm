@@ -390,9 +390,9 @@ test("28.11 03.02.3 desativar uma pessoa passa as etapas ainda abertas dela a qu
 
 test("28.12 03.02 KEY v10, tutoriais com chave nova e o seed com contrato + seis etapas, uma delas vencida", async () => {
   assert.match(fonte("assets/app.js"), /const KEY = "viktra-crm-prototipo-v10"/);
-  assert.match(fonte("projeto.html"), /V\.tutorial\("projeto-v8"/);
+  assert.match(fonte("projeto.html"), /V\.tutorial\("projeto-v9"/);
   assert.match(fonte("projetos.html"), /V\.tutorial\("projetos-v2"/);
-  assert.match(fonte("local.html"), /V\.tutorial\("local-v4"/);
+  assert.match(fonte("local.html"), /V\.tutorial\("local-v5"/);
   assert.match(fonte("pv-hoje.html"), /V\.tutorial\("hoje-posvenda-v5"/);
   const t = await abrir("projetos.html", { usuario: "jessica" });
   try {
