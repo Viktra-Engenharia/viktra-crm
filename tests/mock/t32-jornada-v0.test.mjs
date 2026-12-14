@@ -136,7 +136,7 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       await campo("due").fill(await off(1));
       await salvar();
       assert.match(await toast(), /Tarefa pedida a Andrey/);
-      assert.match(await txt("#tk-card"), /Aprovar a condição especial \(Exemplo\).*pedida por João para Andrey/);
+      assert.match(await txt("#tk-card"), /Aprovar a condição especial \(Exemplo\).*Andrey · prazo/);
       await semRestrito("joao em orcamento.html");
     });
 

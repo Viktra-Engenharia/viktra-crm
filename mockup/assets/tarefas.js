@@ -172,20 +172,31 @@
 
   /* ---------- telas ---------- */
   V.tarefaSituacao = t => `<span class="tag ${{ a_fazer: "cold", andamento: "navy", concluida: "ok" }[t.status] || "cold"}">${STATUS[t.status] || esc(t.status)}</span>${atraso(t) ? ` <span class="tag alta">Atrasada há ${dias(atraso(t))}</span>` : ""}`;
+  /* o.aqui ({ tipo, id }): a linha está na página desse registro. Fica só o que fazer, o responsável e o prazo;
+     a situação aparece quando foge do normal, e o código só quando a tarefa é de outro registro (orçamento ou projeto na página do cliente) */
+  function detalhe(t, reg, o) {
+    const abre = aberta(t);
+    if (!o.aqui) {
+      const quem = t.pediu === t.resp ? `pedida por ${esc(t.pediu)} para si` : `pedida por ${esc(t.pediu)} para ${esc(t.resp)}`;
+      return `${reg ? `${reg.rot}: <a href="${esc(reg.href)}">${esc(reg.txt)}</a>${reg.arq ? " (arquivado)" : ""}` : `<span class="tag alta">registro não encontrado</span>`} · ${quem} · prazo ${fmtDate(t.due)}${abre ? ` (${rel(t.due)})` : ""}`;
+    }
+    const daqui = t.ref.tipo === o.aqui.tipo && String(t.ref.id) === String(o.aqui.id);
+    return `${esc(t.resp)} · prazo ${fmtDate(t.due)}${abre && !atraso(t) ? ` (${rel(t.due)})` : ""}${daqui || !reg ? "" : ` · <a href="${esc(reg.href)}">${esc(t.ref.id)}</a>`}`;
+  }
   function linha(t, o, eu) {
     const reg = registro(t.ref), abre = aberta(t), ver = !abre && t.pediu === eu && !t.vistaPediu;
-    const quem = t.pediu === t.resp ? `pedida por ${esc(t.pediu)} para si` : `pedida por ${esc(t.pediu)} para ${esc(t.resp)}`;
+    const situacao = o.aqui && t.status === "a_fazer" ? (atraso(t) ? `<span class="tag alta">Atrasada há ${dias(atraso(t))}</span> ` : "") : `${V.tarefaSituacao(t)} `;
     const minha = t.resp === eu; /* em tarefa de outra pessoa, "Concluir" fica no menu, para não ser clicado sem querer */
     const menu = [abre && !minha ? ["concluir", "Concluir"] : null, abre && t.status === "a_fazer" ? ["iniciar", "Iniciar"] : null, abre ? ["passar", "Passar para outra pessoa"] : ["reabrir", "Reabrir"], ["arquivar", "Arquivar"]].filter(Boolean);
     return `<div class="tk${ver ? " tk-ver" : ""}" data-tk="${t.id}">
-      <div class="tk-txt"><div>${V.tarefaSituacao(t)}${abre && o.novas && o.novas.has(t.id) ? ` <span class="tag media">nova</span>` : ""} <b class="tk-t">${esc(t.t)}</b></div>
-        <div class="small muted">${reg ? `${reg.rot}: <a href="${esc(reg.href)}">${esc(reg.txt)}</a>${reg.arq ? " (arquivado)" : ""}` : `<span class="tag alta">registro não encontrado</span>`} · ${quem} · prazo ${fmtDate(t.due)}${abre ? ` (${rel(t.due)})` : ""}</div>
-        ${abre ? "" : `<div class="small">${ver ? "<b>Concluída</b>" : "Concluída"} por ${esc(t.feita ? t.feita.por : "—")} em ${fmtDateTime(t.feita ? t.feita.em : null)}${ver ? ". Confirme que viu." : ""}</div>`}</div>
+      <div class="tk-txt"><div>${situacao}${abre && o.novas && o.novas.has(t.id) ? `<span class="tag media">nova</span> ` : ""}<b class="tk-t">${esc(t.t)}</b></div>
+        <div class="small muted">${detalhe(t, reg, o)}</div>
+        ${abre || o.aqui ? "" : `<div class="small">${ver ? "<b>Concluída</b>" : "Concluída"} por ${esc(t.feita ? t.feita.por : "—")} em ${fmtDateTime(t.feita ? t.feita.em : null)}${ver ? ". Confirme que viu." : ""}</div>`}</div>
       <div class="tk-btns">${abre && minha ? `<button type="button" class="btn sm" data-ta="concluir" data-id="${t.id}">Concluir</button>` : ver ? `<button type="button" class="btn sm" data-ta="ver" data-id="${t.id}">Ok, vi</button>` : ""}
         <details class="more"><summary class="btn ghost sm">Mais ▾</summary><div class="menu">${menu.map(([k, l]) => `<button type="button" data-ta="${k}" data-id="${t.id}">${l}</button>`).join("")}</div></details></div>
     </div>`;
   }
-  /* o.novas: ids a marcar com a etiqueta "nova" (a Hoje, na visita em que as tarefas foram vistas) */
+  /* o.novas: ids a marcar com a etiqueta "nova" (a Hoje, na visita em que as tarefas foram vistas); o.aqui: ver detalhe() */
   V.tarefasHtml = (lista, o) => { const eu = V.actor(); return lista.map(t => linha(t, o || {}, eu)).join(""); };
   /* abertas e as concluídas mais recentes (mais as concluídas que eu ainda não vi) */
   function recentes(lista) {
@@ -194,10 +205,10 @@
     return { lista: lista.filter(t => aberta(t) || mostra.has(t)), ocultas: conc.length - conc.filter(t => mostra.has(t)).length };
   }
   /* cartão "Tarefas" das páginas de cliente, orçamento e projeto: botão "+ Tarefa" com id nt */
-  V.tarefasCard = lista => {
+  V.tarefasCard = (lista, aqui) => {
     const r = recentes(lista), n = lista.filter(aberta).length;
     return `<div class="card" id="tk-card"><h2><span>Tarefas${n ? ` <span class="tag navy">${n} em aberto</span>` : ""}</span><button type="button" class="btn sec sm" id="nt">+ Tarefa</button></h2>
-      ${V.tarefasHtml(r.lista) || `<p class="empty">Nenhuma tarefa por aqui. Use <b>+ Tarefa</b> para pedir algo a alguém.</p>`}
+      ${V.tarefasHtml(r.lista, { aqui }) || `<p class="empty">Nenhuma tarefa por aqui. Use <b>+ Tarefa</b> para pedir algo a alguém.</p>`}
       ${r.ocultas ? `<p class="small muted">${r.ocultas} ${r.ocultas === 1 ? "tarefa concluída mais antiga fica" : "tarefas concluídas mais antigas ficam"} só no histórico.</p>` : ""}</div>`;
   };
   /* Hoje: Para mim, Pedi para outros e (só com "Todos") Da equipe */

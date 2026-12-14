@@ -166,14 +166,14 @@ test("01.04.2 cada tipo de registro mostra a tarefa na sua página e guarda o hi
     const p = t.page, quando = await off(p, 2);
     // lead (na linha do lead, na tela de leads)
     await p.click('[data-tn="LEAD-026"]'); await pedir(p, { t: "Ligar de novo para a Fernanda", resp: "Ricardo", due: quando });
-    assert.match(await p.locator('tr:has(td .code:text-is("LEAD-026"))').innerText(), /Ligar de novo para a Fernanda[\s\S]*pedida por João para Ricardo/);
+    assert.match(await p.locator('tr:has(td .code:text-is("LEAD-026"))').innerText(), /Ligar de novo para a Fernanda[\s\S]*Ricardo · prazo/);
     // prospect (cliente), orçamento e projeto
     for (const [url, texto, ref] of [["cliente.html?id=4", "Mandar a conta de luz do Carlos", "PSP-142"], ["orcamento.html?id=ORC-205", "Pedir as medidas da piscina ao cliente", "ORC-205"], ["projeto.html?id=OBR-110-PRO-02", "Marcar a vistoria da padaria", "OBR-110-PRO-02"]]) {
       await t.ir(url); await p.click("#tk-card #nt"); await pedir(p, { t: texto, resp: "Ricardo", due: quando });
       const l = linha(p, texto, "#tk-card");
       assert.equal(await l.count(), 1, url);
-      assert.match(await l.innerText(), /A fazer/i); assert.match(await l.innerText(), /pedida por João para Ricardo/); assert.match(await l.innerText(), new RegExp(`prazo ${(await p.evaluate(d => V.fmtDate(d), quando)).replace(/ /g, "\\s")}`));
-      assert.equal(await l.locator("a").count(), 1, "o registro tem link");
+      assert.match(await l.innerText(), /Ricardo · prazo/); assert.match(await l.innerText(), new RegExp(`prazo ${(await p.evaluate(d => V.fmtDate(d), quando)).replace(/ /g, "\\s")}`));
+      assert.equal(await l.locator("a").count(), 0, "sem link para a própria página");
       assert.deepEqual((await hist(p, ref)).slice(-1), [["Tarefa", `pedida a Ricardo: ${texto}`, "João"]]);
     }
     // a aba Evolução do orçamento mostra a linha
@@ -401,7 +401,7 @@ test("01.04.6 João pede a Ricardo no ORC-201, Ricardo conclui em outra sessão,
     const p = t.page, n0 = await nBadge(p);
     await p.click("#nt"); await pedir(p, { t: "Conferir a ART do galpão", resp: "Ricardo", due: await off(p, 3) });
     assert.equal(await nBadge(p), n0, "quem pede não é avisado do próprio pedido");
-    assert.match(await linha(p, "Conferir a ART do galpão", "#tk-card").innerText(), /A fazer/i);
+    assert.match(await linha(p, "Conferir a ART do galpão", "#tk-card").innerText(), /Ricardo · prazo/);
     // Ricardo, em outra sessão: vê o número, abre a Hoje, conclui
     await como(p, "ricardo"); await t.ir("orcamentos.html");
     assert.equal(await nBadge(p), 2, "a tarefa de exemplo e a nova");
@@ -667,6 +667,42 @@ test("01.04.3 o painel de cada área continua mostrando quantas tarefas vencem h
       assert.ok(n >= 3, url);
       assert.match(await p.locator(".hojebar").innerText(), new RegExp(`\\b${n}\\s+tarefas`, "i"), url);
     }
+  } finally { await t.fechar(); }
+  assert.deepEqual(t.erros, []);
+});
+
+test("01.04.2 na página do próprio registro a tarefa mostra só o que fazer, o responsável e o prazo", async () => {
+  const t = await abrir("cliente.html?id=3");
+  try {
+    const p = t.page;
+    await p.evaluate(() => { const ref = (tipo, id) => ({ tipo, id }), q = V.off(1);
+      V.criarTarefa({ t: "Curta do cliente", resp: "Ricardo", due: q, ref: ref("cliente", 3) });
+      V.criarTarefa({ t: "Curta do orçamento", resp: "Ricardo", due: q, ref: ref("orcamento", "ORC-214") });
+      V.criarTarefa({ t: "Curta do projeto", resp: "Ricardo", due: q, ref: ref("projeto", "OBR-110-PRO-02") });
+      V.db.tasks.push({ id: ++V.db.seq.tk, t: "Curta atrasada", pediu: "João", resp: "Andrey", due: V.off(-3), status: "andamento", ref: ref("projeto", "OBR-110-PRO-02"), reuniao: null, criada: V.now(), feita: null, vistaResp: true, vistaPediu: true, arq: null }); V.save(); });
+    const prazo = (await p.evaluate(() => V.fmtDate(V.off(1))));
+    const meta = async texto => (await linha(p, texto, "#tk-card").locator(".tk-txt .muted").innerText()).replace(/\s+/g, " ").trim();
+    const links = texto => linha(p, texto, "#tk-card").locator("a").allInnerTexts();
+    const esp = `Ricardo · prazo ${prazo} (amanhã)`.replace(/\s+/g, " ");
+
+    await t.ir("cliente.html?id=3");
+    assert.equal(await meta("Curta do cliente"), esp); assert.deepEqual(await links("Curta do cliente"), []);
+    // tarefa de outro registro do mesmo cliente: só o código, para saber qual é
+    assert.equal(await meta("Curta do orçamento"), `${esp} · ORC-214`); assert.deepEqual(await links("Curta do orçamento"), ["ORC-214"]);
+    assert.equal(await meta("Curta do projeto"), `${esp} · OBR-110-PRO-02`);
+
+    for (const [url, texto] of [["orcamento.html?id=ORC-214", "Curta do orçamento"], ["projeto.html?id=OBR-110-PRO-02", "Curta do projeto"]]) {
+      await t.ir(url);
+      assert.equal(await meta(texto), esp, url); assert.deepEqual(await links(texto), [], url);
+      assert.doesNotMatch(await linha(p, texto, "#tk-card").innerText(), /A fazer|pedida por/i, url);
+    }
+    // o que foge do normal continua à vista, sem repetir o atraso
+    const atras = await linha(p, "Curta atrasada", "#tk-card").innerText();
+    assert.match(atras, /Em andamento/i); assert.match(atras, /Atrasada há 3 dias/i); assert.doesNotMatch(atras, /\(há 3 dias\)/);
+    // na Hoje a linha continua completa: é por ela que se chega ao registro
+    await t.ir("hoje.html");
+    const h = linha(p, "Curta do projeto", "#h-pedi");
+    assert.match(await h.innerText(), /pedida por João para Ricardo/); assert.equal(await h.locator('a[href="projeto.html?id=OBR-110-PRO-02"]').count(), 1);
   } finally { await t.fechar(); }
   assert.deepEqual(t.erros, []);
 });

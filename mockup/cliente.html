@@ -70,7 +70,7 @@ function reunioes() {
         <span class="noprint">${entrega ? `<a class="btn ${pend ? "" : "ghost"} sm" href="projeto.html?id=${esc(m.projeto)}">${pend ? "Registrar no projeto" : "Abrir o projeto"}</a>` : `<button class="btn ${pend ? "" : "ghost"} sm" data-e="${m.id}">${pend ? "Anotar agora" : "Editar"}</button>`} <button class="btn ghost sm" data-marq="${m.id}">${m.arq ? "Desarquivar" : "Arquivar"}</button></span></div>
         ${entrega ? `<div class="small muted">Projeto ${esc(m.projeto)}</div>` : ""}${satisfacao(m)}
         ${m.notes.trim() ? `<div class="notes">${esc(m.notes)}</div>` : `<p class="empty">${past ? "Reunião já aconteceu e ainda não tem anotações." : "Reunião agendada."}</p>`}
-        ${(ts => ts.length ? `<div class="small"><b>Itens de ação</b> <span class="muted">(tarefas ligadas a esta reunião)</span>${V.tarefasHtml(ts)}</div>` : "")(V.tarefasDaReuniao(m.code))}
+        ${(ts => ts.length ? `<div class="small"><b>Itens de ação</b> <span class="muted">(tarefas ligadas a esta reunião)</span>${V.tarefasHtml(ts, { aqui: { tipo: "cliente", id: c.id } })}</div>` : "")(V.tarefasDaReuniao(m.code))}
       </div>`; }).join("") || `<p class="empty">${busca ? "Nenhuma reunião com esse termo." : "Nenhuma reunião registrada. Use “+ Reunião”."}</p>`}`;
 }
 
@@ -95,7 +95,7 @@ function render() {
   const nM = V.db.meetings.filter(m => m.clientId === c.id && V.ativo(m)).length;
   const nL = V.db.locais.filter(o => o.clientId === c.id && V.ativo(o)).length;
   const tabs = [["orc", "Orçamentos"], ["reunioes", `Reuniões (${nM})`], ["locais", `Empreendimentos (${nL})`], ["hist", "Evolução"], ["linha", "Linha do tempo"]];
-  page.innerHTML = header() + V.avisoClienteHtml(c) + V.tarefasCard(V.tarefasDoCliente(c.id)) + `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" class="${k === tab ? "on" : ""}${k === "orc" ? " hot" : ""}">${l}</button>`).join("")}</div>
+  page.innerHTML = header() + V.avisoClienteHtml(c) + V.tarefasCard(V.tarefasDoCliente(c.id), { tipo: "cliente", id: c.id }) + `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" class="${k === tab ? "on" : ""}${k === "orc" ? " hot" : ""}">${l}</button>`).join("")}</div>
     <div id="tabc">${{ linha: timeline, reunioes, orc: orcamentos, locais, hist: () => V.histHtml([c.lead, c.psp, c.cli, ...V.db.locais.filter(o => o.clientId === c.id).flatMap(o => [o.obr, ...o.projetos.map(p => p.code)])].filter(Boolean)) }[tab]()}</div>`;
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", `?id=${c.id}&tab=${tab}`); render(); });
   page.querySelectorAll("[data-e]").forEach(b => b.onclick = () => V.meetingForm(c.id, V.db.meetings.find(m => m.id === +b.dataset.e), render));

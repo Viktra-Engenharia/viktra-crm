@@ -94,7 +94,7 @@ function render() {
       ${V.contratoHtml(p)}${f("Agendado para", p.agendado ? `${fmtDate(p.agendado)} · ${rel(p.agendado)}` : "")}${f("Concluído em", fmtDate(p.concluido))}
     </div>
   </div>
-  <div style="margin-top:16px">${V.tarefasCard(V.tarefasDe("projeto", p.code))}</div>
+  <div style="margin-top:16px">${V.tarefasCard(V.tarefasDe("projeto", p.code), { tipo: "projeto", id: p.code })}</div>
   <div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
   ${tab === "etapas" ? etapas() : tab === "info" ? info() : tab === "obs" ? obs() : V.contatosProjetoHtml(p) + V.histHtml([p.code])}`;
 

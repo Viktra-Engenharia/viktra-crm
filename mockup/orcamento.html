@@ -93,7 +93,7 @@ function render() {
   </div>
   ${c.cli ? `<div class="warn" style="margin:0 0 16px"><b>${esc(c.nome)} já é cliente (${esc(c.cli)}).</b> Não é o primeiro contato: ${projsCli.length} projeto(s) feitos ou em curso. <a href="cliente.html?id=${c.id}&tab=locais">Ver histórico</a></div>` : ""}
   ${quadro}
-  <div style="margin-bottom:16px">${V.tarefasCard(V.tarefasDe("orcamento", d.id))}</div>
+  <div style="margin-bottom:16px">${V.tarefasCard(V.tarefasDe("orcamento", d.id), { tipo: "orcamento", id: d.id })}</div>
   <div class="card" id="o-info">
     <div class="kv">
       ${f("Prospect / cliente", `${V.L.cliente(c)} <span class="code">${esc(V.code(c))}</span> ${V.clientTag(c)}`)}
