@@ -5,11 +5,13 @@ import pytest
 from django.utils import timezone
 
 from apps.core.audit import StaleObject
+from apps.core.models import TeamMember
 from apps.money import services as money
 from apps.money.models import AdvanceApproval, Installment, Payment, Purchase, QuoteCost
 from apps.money.services import InstallmentInput, MoneyError
 from apps.projects import services as projects
 from apps.projects.models import NoticeKind
+from apps.sales import services as sales
 from apps.sales.models import Status
 from tests.projects.factories import make_project, make_won_quote
 
@@ -54,7 +56,7 @@ def notices(monkeypatch):
     monkeypatch.setattr(projects, "raise_notice",
                         lambda actor, project, kind, text, *, subject="": sent.append((project, kind, text, subject)))
     monkeypatch.setattr(projects, "withdraw_notices",
-                        lambda actor, project, kind: sent.append((project, kind, "retirado", "")))
+                        lambda actor, project, kind, *, subject="": sent.append((project, kind, "retirado", subject)))
     return sent
 
 
@@ -204,7 +206,7 @@ def test_pending_billings_are_overdue_or_due_in_7_days_unbilled_and_open(edu, bi
     lambda who, q: money.save_estimate(who, q, None, estimated=1),
     lambda who, q: money.plan_purchase(who, q, description="Cabos", planned_value=1, planned_on=day()),
     lambda who, q: money.cash_flow(who, q),
-    lambda who, q: money.authorize_advance(who, q, reason="x", seen_shortfall=1),
+    lambda who, q: money.authorize_advance(who, q, reason="x", seen_shortfall=1, seen_shortfall_on=day()),
 ])
 def test_only_diretoria_sees_costs_and_cash(bia, quote, call):
     with refused("Diretoria"):
@@ -289,12 +291,77 @@ def test_cash_flow_runs_the_balance_and_warns_of_the_shortfall(ana, bia, quote, 
 
 def test_advance_is_authorized_against_the_shortfall_the_director_saw(ana, quote, planned):
     with refused("A falta mudou"):
-        money.authorize_advance(ana, quote, reason="Entrada combinada", seen_shortfall=1)
+        money.authorize_advance(ana, quote, reason="Entrada combinada", seen_shortfall=1, seen_shortfall_on=day())
     with refused("justificativa"):
-        money.authorize_advance(ana, quote, reason=" ", seen_shortfall=900_000)
-    advance = money.authorize_advance(ana, quote, reason="Entrada combinada", seen_shortfall=900_000)
+        money.authorize_advance(ana, quote, reason=" ", seen_shortfall=900_000, seen_shortfall_on=day(10))
+    advance = money.authorize_advance(ana, quote, reason="Entrada combinada", seen_shortfall=900_000, seen_shortfall_on=day(10))
     assert (advance.shortfall, advance.authorized_by) == (900_000, ana)
     with refused("já está autorizada"):
-        money.authorize_advance(ana, quote, reason="De novo", seen_shortfall=900_000)
+        money.authorize_advance(ana, quote, reason="De novo", seen_shortfall=900_000, seen_shortfall_on=day(10))
     assert AdvanceApproval.objects.count() == 1
     assert QuoteCost.objects.count() == 0 and Installment.objects.count() == 0  # it blocks and changes nothing
+
+
+def test_compras_concluidas_reopen_on_a_quote_back_in_progress(ana, quote, planned, notices):
+    cost = money.save_estimate(ana, quote, None, estimated=1)
+    money.record_purchase(ana, planned, planned.version, actual_value=1, actual_on=day())
+    done = money.set_purchases_done(ana, cost, cost.version, done=True)
+    type(quote).objects.filter(pk=quote.pk).update(status=Status.OPEN, closed_on=None)
+    assert not money.set_purchases_done(ana, done, done.version, done=False).purchases_done
+
+
+def test_reopening_a_cancelled_sale_clears_the_cobranca_and_keeps_the_history(ana, edu, bia, quote, notices):
+    first, = save_plan(bia, quote, (PRICE, day()))
+    money.record_billing(bia, first, first.version, billed_on=day(), link="https://example.com/b")
+    type(quote).objects.filter(pk=quote.pk).update(status=Status.CANCELLED, status_note="Desistiu")
+    sales.reopen_quote(ana, quote, reload(quote).version, responsible=ana)
+    cleared = reload(first)
+    assert (cleared.billed_on, cleared.billed_by, cleared.billing_link) == (None, None, "")
+    assert cleared.history.filter(billed_on=day()).exists()
+    with refused("só Cobrança e Diretoria"):  # a cobrança was once recorded: the forma stays locked
+        save_plan(edu, quote, (PRICE, day(5), first))
+    type(quote).objects.filter(pk=quote.pk).update(status=Status.WON, closed_on=day(), contract_signed_on=day(),
+                                                    contract_signed_by=ana)
+    assert list(money.pending_billings(bia)) == [first]
+
+
+def authorize(actor, quote):
+    seen = money.cash_flow(actor, quote)
+    return money.authorize_advance(actor, quote, reason="x", seen_shortfall=seen.shortfall,
+                                   seen_shortfall_on=seen.shortfall_on)
+
+
+def test_advance_of_a_cancelled_sale_does_not_count_for_the_new_one(ana, quote, planned):
+    old = make_project(quote)
+    authorize(ana, quote)
+    old.archive("Venda cancelada")
+    make_project(quote)
+    authorize(ana, quote)
+    assert AdvanceApproval.objects.count() == 2
+
+
+def test_advance_is_refused_when_the_shortfall_moved_to_another_date(ana, quote, planned):
+    with refused("A falta mudou"):
+        money.authorize_advance(ana, quote, reason="x", seen_shortfall=900_000, seen_shortfall_on=day(20))
+
+
+def test_undoing_one_purchase_withdraws_its_own_notice(ana, quote, planned):
+    project = make_project(quote)
+    other = money.plan_purchase(ana, quote, description="Cabos", planned_value=1, planned_on=day())
+    money.record_purchase(ana, other, other.version, actual_value=1, actual_on=day())
+    bought = money.record_purchase(ana, planned, planned.version, actual_value=1, actual_on=day())
+    money.undo_purchase(ana, bought, bought.version, reason="engano")
+    pending = projects.pending_notices(ana).filter(project=project, kind=NoticeKind.PURCHASE)
+    assert [event.subject for event in pending] == [f"purchase:{other.pk}"]
+
+
+def test_permissions_come_from_the_member_as_stored_now(ana, bia, quote):
+    first, = save_plan(bia, quote, (PRICE, day()))
+    TeamMember.objects.filter(pk=bia.pk).update(active=False)
+    TeamMember.objects.filter(pk=ana.pk).update(is_diretoria=False)
+    with refused("Só Cobrança e Diretoria"):
+        pay(bia, first, 1)
+    with refused("Diretoria"):
+        money.cash_flow(ana, quote)
+    assert not money.installments_of(bia, quote)
+    assert not money.pending_billings(bia)

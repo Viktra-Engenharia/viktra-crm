@@ -690,10 +690,11 @@ def raise_notice(actor: TeamMember, project: Project, kind: str, text: str, *, s
 
 
 @_operation
-def withdraw_notices(actor: TeamMember, project: Project, kind: str) -> None:
-    """§4.6: the marking was undone; archive the pending events of that kind."""
+def withdraw_notices(actor: TeamMember, project: Project, kind: str, *, subject: str = "") -> None:
+    """§4.6: the marking was undone; archive the pending events of that kind, or only that subject's."""
     _lock_project(project.pk)
-    for event in NoticeEvent.objects.filter(project_id=project.pk, kind=kind, resolved_at__isnull=True):
+    events = NoticeEvent.objects.filter(project_id=project.pk, kind=kind, resolved_at__isnull=True)
+    for event in events.filter(subject=subject) if subject else events:
         event.archive("Marcação desfeita")
 
 

@@ -14,7 +14,7 @@ from django.utils import timezone
 from apps.core.audit import StaleObject, save_checked, use_actor
 from apps.core.models import TeamMember
 from apps.core.permissions import can_cancel_sale
-from apps.money.services import MoneyError, plan_total
+from apps.money.services import MoneyError, clear_billing, plan_total
 from apps.people.models import Client, Lead
 from apps.people.services import (PeopleError, acting_member, check_fields, convert_lead, ensure_client_code,
                                   release_client_code)
@@ -255,6 +255,7 @@ def reopen_quote(actor: TeamMember, quote: Quote, expected_version: int, *, resp
         raise SalesError("Um orçamento ganho não se reabre: use Cancelar venda.")
     if quote.status == Status.CANCELLED:
         quote.contract_signed_on = quote.contract_signed_by = None
+        clear_billing(actor, quote)
     quote.status, quote.loss_class, quote.status_note = Status.OPEN, "", ""
     quote.resume_on = quote.closed_on = None
     quote.responsible = _responsible(responsible)

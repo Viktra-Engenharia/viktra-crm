@@ -5,6 +5,7 @@ raises StaleObject. Cobrança and Diretoria handle payments and cobranças; only
 """
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from functools import wraps
 
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
@@ -80,9 +81,18 @@ def _require(condition, message: str) -> None:
         raise MoneyError(message)
 
 
+def _as_stored(rule):
+    """The permissions are those of the member as stored now; someone deactivated counts as nobody."""
+    @wraps(rule)
+    def run(actor, *args, **kwargs):
+        member = actor and TeamMember.objects.filter(pk=actor.pk, active=True).first()
+        return rule(member, *args, **kwargs)
+    return run
+
+
 def _lock_quote(pk: int) -> Quote:
     """Every change to the money of a quote takes this lock first, so two people go one at a time."""
-    return Quote.all_objects.select_for_update().get(pk=pk)
+    return Quote.all_objects.select_for_update(no_key=True).get(pk=pk)
 
 
 def _lock_fresh(manager, obj, expected_version: int):
@@ -100,8 +110,9 @@ def _paid(installment: Installment) -> int:
 
 def _money_moved(quote: Quote) -> bool:
     """A payment or a cobrança was ever recorded, even if the sale was cancelled and reopened."""
-    return Installment.all_objects.filter(Q(billed_on__isnull=False) | Q(payments__isnull=False),
-                                          quote=quote).exists()
+    # Reopening clears the cobrança, so it is looked up in the history.
+    return (Installment.history.filter(quote_id=quote.pk, billed_on__isnull=False).exists()
+            or Payment.objects.filter(installment__quote_id=quote.pk).exists())
 
 
 def _notify(actor, quote: Quote, kind: str, text: str, subject: str) -> None:
@@ -112,13 +123,14 @@ def _notify(actor, quote: Quote, kind: str, text: str, subject: str) -> None:
         projects.raise_notice(actor, project, kind, text, subject=subject)
 
 
+@_as_stored
 def installments_of(actor: TeamMember, quote: Quote) -> QuerySet[Installment]:
     """§4.7 and §4.8: the parcelas the actor may see."""
     installments = Installment.objects.filter(quote=quote)
     if can_collect(actor):
         return installments
     # Who only informs the forma sees it while they may still change it.
-    informing = (actor is not None and actor.active
+    informing = (actor is not None
                  and Quote.objects.filter(pk=quote.pk, status=Status.OPEN).exists() and not _money_moved(quote))
     return installments if informing else installments.none()
 
@@ -132,13 +144,14 @@ def split_value(total: int, times: int) -> list[int]:
 
 
 @transaction.atomic
+@_as_stored
 def save_payment_plan(actor: TeamMember, quote: Quote, expected_version: int,
                       installments: list[InstallmentInput]) -> list[Installment]:
     """§4.7: parcelas adding up to the quote value; after winning with them, only Cobrança and Diretoria.
 
     expected_version is the quote's, and saving bumps it.
     """
-    _require(actor is not None and actor.active, "Entre com a sua conta para continuar.")
+    _require(actor, "Entre com a sua conta para continuar.")
     with use_actor(actor):
         quote = _lock_quote(quote.pk)
         if quote.version != expected_version:
@@ -194,6 +207,7 @@ def plan_total(quote: Quote) -> int:
 
 
 @transaction.atomic
+@_as_stored
 def register_payment(actor: TeamMember, installment: Installment, expected_version: int, *, value: int,
                      paid_on: date, method: str) -> Payment:
     """§4.7: only on won quotes, partial allowed, never above the balance nor in the future."""
@@ -220,6 +234,7 @@ def register_payment(actor: TeamMember, installment: Installment, expected_versi
 
 
 @transaction.atomic
+@_as_stored
 def reverse_payment(actor: TeamMember, payment: Payment, expected_version: int) -> Payment:
     """§4.7: estornar; the payment stays and its value is open again."""
     _require(can_collect(actor), "Só Cobrança e Diretoria registram recebimentos.")
@@ -245,6 +260,7 @@ def outstanding_balance(quote: Quote) -> int:
 
 
 @transaction.atomic
+@_as_stored
 def record_billing(actor: TeamMember, installment: Installment, expected_version: int, *, billed_on: date,
                    link: str = "") -> Installment:
     """§4.6 and §4.7: record the cobrança of an open parcela of a won quote and raise the notice."""
@@ -272,6 +288,19 @@ def record_billing(actor: TeamMember, installment: Installment, expected_version
     return fresh
 
 
+@transaction.atomic
+@_as_stored
+def clear_billing(actor: TeamMember, quote: Quote) -> None:
+    """§4.3: a reopened cancelled sale is billed again when won; the history keeps the old cobranças."""
+    _require(actor, "Entre com a sua conta para continuar.")
+    with use_actor(actor):
+        _lock_quote(quote.pk)
+        for p in Installment.objects.select_for_update().filter(quote=quote, billed_on__isnull=False):
+            p.billed_on, p.billed_by, p.billing_link = None, None, ""
+            p.save()
+
+
+@_as_stored
 def pending_billings(actor: TeamMember) -> QuerySet[Installment]:
     """§4.4 and §4.10: overdue or due within 7 days, with balance and not yet billed."""
     if not can_collect(actor):
@@ -317,6 +346,7 @@ def _planned_fields(description: str, planned_value: int, planned_on: date) -> d
 
 
 @transaction.atomic
+@_as_stored
 def save_estimate(actor: TeamMember, quote: Quote, expected_version: int | None, *,
                   estimated: int | None) -> QuoteCost:
     """§4.7: the estimated material cost; None is not informed (version None when no record exists)."""
@@ -342,12 +372,13 @@ def save_estimate(actor: TeamMember, quote: Quote, expected_version: int | None,
 
 
 @transaction.atomic
+@_as_stored
 def set_purchases_done(actor: TeamMember, cost: QuoteCost, expected_version: int, *, done: bool) -> QuoteCost:
     """§4.7: compras concluídas of a won quote, with no planned purchase left; or reopen them."""
     with use_actor(actor):
         quote = _open_costs(actor, cost.quote_id)
         fresh = _lock_fresh(QuoteCost.objects, cost, expected_version)
-        _require(quote.status == Status.WON, "Só orçamento ganho tem compras concluídas.")
+        _require(not done or quote.status == Status.WON, "Só orçamento ganho tem compras concluídas.")
         if fresh.purchases_done == done:
             return fresh
         if done:
@@ -363,6 +394,7 @@ def set_purchases_done(actor: TeamMember, cost: QuoteCost, expected_version: int
 
 
 @transaction.atomic
+@_as_stored
 def plan_purchase(actor: TeamMember, quote: Quote, *, description: str, planned_value: int,
                   planned_on: date) -> Purchase:
     """§4.7: register a planned purchase."""
@@ -373,6 +405,7 @@ def plan_purchase(actor: TeamMember, quote: Quote, *, description: str, planned_
 
 
 @transaction.atomic
+@_as_stored
 def update_purchase(actor: TeamMember, purchase: Purchase, expected_version: int, *, description: str,
                     planned_value: int, planned_on: date) -> Purchase:
     """§4.7: edit a purchase still planned."""
@@ -387,6 +420,7 @@ def update_purchase(actor: TeamMember, purchase: Purchase, expected_version: int
 
 
 @transaction.atomic
+@_as_stored
 def record_purchase(actor: TeamMember, purchase: Purchase, expected_version: int, *, actual_value: int,
                     actual_on: date) -> Purchase:
     """§4.6 and §4.7: a planned purchase of a won quote becomes actual and raises the notice."""
@@ -405,6 +439,7 @@ def record_purchase(actor: TeamMember, purchase: Purchase, expected_version: int
 
 
 @transaction.atomic
+@_as_stored
 def undo_purchase(actor: TeamMember, purchase: Purchase, expected_version: int, *, reason: str) -> Purchase:
     """§4.7: back to planned, keeping the reason in the history."""
     with use_actor(actor):
@@ -417,14 +452,15 @@ def undo_purchase(actor: TeamMember, purchase: Purchase, expected_version: int, 
         fresh._change_reason = reason
         save_checked(fresh, expected_version)
         project = Project.objects.filter(quote=quote).first()
-        if project and not Purchase.objects.filter(quote=quote, actual_on__isnull=False).exists():
+        if project:
             from apps.projects import services as projects
 
-            projects.withdraw_notices(actor, project, NoticeKind.PURCHASE)
+            projects.withdraw_notices(actor, project, NoticeKind.PURCHASE, subject=f"purchase:{fresh.pk}")
     return fresh
 
 
 @transaction.atomic
+@_as_stored
 def archive_purchase(actor: TeamMember, purchase: Purchase, expected_version: int, *, reason: str) -> Purchase:
     """§4.7: drop a planned purchase from the accounts without deleting it."""
     with use_actor(actor):
@@ -490,6 +526,7 @@ def _flow(quote: Quote) -> CashFlow:
     return CashFlow(tuple(lines), shortfall, lowest_on if shortfall else None, overdue, tuple(incomplete))
 
 
+@_as_stored
 def cash_flow(actor: TeamMember, quote: Quote) -> CashFlow:
     """§4.7: entries and exits by date with the running balance and the falta de caixa."""
     _require(can_see_costs(actor), COSTS_RESTRICTED)
@@ -497,7 +534,9 @@ def cash_flow(actor: TeamMember, quote: Quote) -> CashFlow:
 
 
 @transaction.atomic
-def authorize_advance(actor: TeamMember, quote: Quote, *, reason: str, seen_shortfall: int) -> AdvanceApproval:
+@_as_stored
+def authorize_advance(actor: TeamMember, quote: Quote, *, reason: str, seen_shortfall: int,
+                      seen_shortfall_on: date) -> AdvanceApproval:
     """§4.7: avanço autorizado by a director, refused if the falta changed since seen; blocks nothing."""
     _require(can_see_costs(actor), "Só a Diretoria autoriza o avanço.")
     with use_actor(actor):
@@ -506,13 +545,17 @@ def authorize_advance(actor: TeamMember, quote: Quote, *, reason: str, seen_shor
                  "Só orçamento ganho e não arquivado tem avanço autorizado.")
         flow = _flow(quote)
         _require(flow.shortfall, "Não há falta de caixa prevista: não é preciso autorizar.")
-        _require(seen_shortfall == flow.shortfall,
+        _require((seen_shortfall, seen_shortfall_on) == (flow.shortfall, flow.shortfall_on),
                  f"A falta mudou para {_brl(flow.shortfall)} em {flow.shortfall_on:%d/%m/%Y} "
                  "enquanto esta janela estava aberta. Confira e autorize de novo.")
         reason = (reason or "").strip()
         _require(reason, "Escreva a justificativa para avançar mesmo com a falta de caixa.")
         _require(len(reason) <= 500, "A justificativa pode ter até 500 caracteres.")
-        last = AdvanceApproval.objects.filter(quote=quote).order_by("-created_at", "-pk").first()
+        approvals = AdvanceApproval.objects.filter(quote=quote)
+        project = Project.objects.filter(quote=quote).first()
+        if project:  # those of a cancelled sale do not count for the new one
+            approvals = approvals.filter(created_at__gt=project.created_at)
+        last = approvals.order_by("-created_at", "-pk").first()
         _require(last is None or flow.shortfall > last.shortfall, "Essa falta de caixa já está autorizada.")
         return AdvanceApproval.objects.create(quote=quote, reason=reason, shortfall=flow.shortfall,
                                               authorized_by=actor)
