@@ -1,0 +1,38 @@
+# Copy to .github/workflows/backup.yml of the PRIVATE backup repository (see LEIA-ME.md).
+name: backup
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # 03:00 in Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
+      PSQL: /usr/lib/postgresql/17/bin/psql
+      RCLONE_REMOTE: gdrive:viktra-crm-backup
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common age rclone
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+      - name: Backup
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          RCLONE_CONF_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+        run: |
+          export RCLONE_CONFIG="$RUNNER_TEMP/rclone.conf"
+          (umask 077 && printf '%s\n' "$RCLONE_CONF_CONTENT" > "$RCLONE_CONFIG")
+          bash scripts/backup/backup.sh

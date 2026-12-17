@@ -1,0 +1,44 @@
+name: backup-tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: viktra_crm
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/viktra_crm
+      CRM_DEBUG: "1"
+      BACKUP_TESTS_REQUIRED: "1" # a missing tool fails the job instead of skipping
+      PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
+      PG_RESTORE: /usr/lib/postgresql/17/bin/pg_restore
+      PSQL: /usr/lib/postgresql/17/bin/psql
+      RCLONE: /usr/bin/rclone # the real one, with a local folder as the remote
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common age rclone
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest tests/ops -v
