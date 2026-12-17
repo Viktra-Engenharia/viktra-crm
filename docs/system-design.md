@@ -159,6 +159,7 @@ People are foreign keys, never names copied into records.
 - The contract is recorded on the quote before winning (a preparar → preparado → enviado → assinado; model, `https` link, dates never future and in order) and may be corrected while the quote is open. A won quote cannot lose its forma de pagamento or its signature.
 - **Winning** (one transaction): closed value + site → quote `ganha`; site gets `OBR` if it has none; client gets `CLI` if it has none; a project is created with the contract etapa already done and the six etapas open; a "venda fechada" notice is raised. Double click or two people → one project.
 - **A project is born only from a won quote.** Work from before the CRM is entered as a won quote.
+- A missing CPF/CNPJ does **not** block winning (owner's decision, 17/12/2026); the prototype still asks for it.
 - **Cancelar venda** (Admin or Diretoria, reason required): quote `cancelada`; its project is archived; parcelas stop being collected; recorded payments and purchases stay, and received money keeps counting; if the client has no other won quote and no active project, the CLI code is removed. Reopening the quote clears the signature (a new contract is needed) and allows winning again, which creates a new project.
 - Archiving a won quote or its project only hides it, and the dialog says so.
 
