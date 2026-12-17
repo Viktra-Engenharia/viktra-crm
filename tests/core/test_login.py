@@ -249,3 +249,19 @@ def test_deactivation_ends_an_open_session(login_as, make_member):
 def test_next_url_is_local_only(client, make_member, next_url, target):
     make_member("maria")
     assert sign_in(client, "maria", next_url=next_url).url == target
+
+
+def test_new_password_cannot_resemble_the_username(login_as, make_member):
+    member = make_member("mariasilva", must_change_password=True)
+    response = change_password(login_as(member), "mariasilva12")
+    assert response.status_code == 200
+    assert 'role="alert"' in response.content.decode()
+
+
+def test_five_wrong_current_passwords_sign_out(login_as, make_member):
+    client = login_as(make_member("maria"))
+    for _ in range(4):
+        assert change_password(client, old="errada").status_code == 200
+    assert signed_in(client)
+    assert change_password(client, old="errada").url == reverse("login")
+    assert not signed_in(client)

@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.views import LoginView
 from django.db import DatabaseError, connection, transaction
 from django.http import JsonResponse
@@ -52,6 +52,9 @@ def locked_out(request, response=None, credentials=None):
     return render(request, "login.html", {"form": LoginForm(request), "locked": True}, status=429)
 
 
+WRONG_PASSWORD_LIMIT = 5
+
+
 def password(request):
     member = request.member
     forced = member.must_change_password
@@ -65,7 +68,15 @@ def password(request):
                 member.save(update_fields=["must_change_password"])
         # Stays signed in here, with the same session length; other devices are signed out.
         update_session_auth_hash(request, form.user)
+        request.session.pop("wrong_passwords", None)
         return redirect("home")
+    if not forced and form.is_bound and form.has_error("old_password", "password_incorrect"):
+        # An open session must not be a place to guess the password without limit.
+        wrong = request.session.get("wrong_passwords", 0) + 1
+        if wrong >= WRONG_PASSWORD_LIMIT:
+            logout(request)
+            return redirect("login")
+        request.session["wrong_passwords"] = wrong
     return render(request, "password.html", {"form": form, "forced": forced})
 
 

@@ -336,6 +336,10 @@ label.check input{width:auto}
   .lnk{min-height:40px}
   label.inline{min-height:40px}
   td a,.row a,.kv a{display:inline-block;padding:3px 0}
+  table.cartoes .more summary.btn{min-height:44px}
+  .more .menu a{display:flex;align-items:center;min-height:44px}
+  label.check{min-height:44px}
+  .pagehead .crumb a{display:inline-flex;align-items:center;min-height:44px}
 
   .kanban{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(84%,320px);scroll-snap-type:x mandatory}
   .col{scroll-snap-align:start;min-height:0}

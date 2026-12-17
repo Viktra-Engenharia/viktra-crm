@@ -4,14 +4,16 @@ from io import StringIO
 from threading import Barrier, Thread
 
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied
 from django.core.management import CommandError, call_command
-from django.db import connection
+from django.db import OperationalError, connection
 from django.urls import reverse
 
 from apps.core import accounts
+from apps.core.management.commands import create_first_admin
 from apps.core.models import TeamMember
 from tests.conftest import PASSWORD
 from tests.core.test_login import sign_in
@@ -285,3 +287,26 @@ def test_create_first_admin_validates(make_member):
     with pytest.raises(CommandError, match="já existe"):
         first_admin(name="Outra", username="maria")
     assert User.objects.count() == 1
+
+
+def test_reactivation_does_not_bring_an_old_session_back(client, login_as, make_member):
+    admin = make_member("ana", profile="admin")
+    person = make_member("joao")
+    sign_in(client, "joao")
+    old = client.cookies[settings.SESSION_COOKIE_NAME].value
+    accounts.set_active(admin, person.pk, False)
+    accounts.set_active(admin, person.pk, True)
+    assert not Session.objects.filter(session_key=old).exists()
+    assert client.get("/").url.startswith(reverse("login"))
+
+
+@pytest.mark.django_db
+def test_create_first_admin_explains_a_database_failure(monkeypatch):
+    def unreachable(name, username):
+        raise OperationalError("connection to postgres://dono:segredo@servidor failed")
+
+    monkeypatch.setattr(create_first_admin, "create_first_director", unreachable)
+    with pytest.raises(CommandError, match="banco de dados") as refused:
+        first_admin(name="Dora Lima", username="dora")
+    assert "segredo" not in str(refused.value)
+    assert refused.value.__suppress_context__

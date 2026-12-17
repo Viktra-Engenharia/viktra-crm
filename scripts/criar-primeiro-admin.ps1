@@ -1,5 +1,7 @@
 ﻿# Cria o primeiro usuário da Diretoria, a partir do computador do dono.
 # A conexão com o banco é digitada escondida, vale só para esta execução e não fica no histórico.
+# Se o Windows bloquear scripts (política Restricted), rode assim:
+#   powershell -ExecutionPolicy Bypass -File scripts\criar-primeiro-admin.ps1
 $ErrorActionPreference = 'Stop'
 
 $raiz = Split-Path -Parent $PSScriptRoot
@@ -17,23 +19,28 @@ if (-not $nome -or -not $usuario) {
 }
 
 $conexao = Read-Host 'Endereço de conexão do banco (não aparece na tela)' -AsSecureString
-if ($conexao.Length -eq 0) {
-    Write-Host 'Sem o endereço do banco não há o que fazer.' -ForegroundColor Red
+$ponteiro = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($conexao)
+try {
+    $endereco = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ponteiro).Trim()
+}
+finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ponteiro)
+}
+# Vazio ou só com espaços faria o Django cair no banco local do .env.
+if ($endereco -notmatch '^postgres(ql)?://') {
+    Write-Host 'O endereço do banco precisa começar com postgres:// ou postgresql://.' -ForegroundColor Red
     exit 1
 }
 
 $anterior = $env:DATABASE_URL
 $codigo = 1
 try {
-    $ponteiro = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($conexao)
-    try {
-        $env:DATABASE_URL = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ponteiro).Trim()
-    }
-    finally {
-        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ponteiro)
-    }
+    $env:DATABASE_URL = $endereco
     & $python (Join-Path $raiz 'manage.py') create_first_admin "--name=$nome" "--username=$usuario"
     $codigo = $LASTEXITCODE
+    if ($codigo -ne 0) {
+        Write-Host 'Não deu certo. Confira se o endereço é o mesmo usado no Render. Na senha, símbolos como # ? / precisam estar codificados com % (percent-encoding).' -ForegroundColor Yellow
+    }
 }
 finally {
     if ($null -eq $anterior) {

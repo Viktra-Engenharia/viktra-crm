@@ -10,6 +10,7 @@ from axes.models import AccessAttempt
 from axes.utils import reset as clear_lockout
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.http import Http404
@@ -181,6 +182,13 @@ def reset_password(actor, pk):
     return target, password
 
 
+def _delete_sessions(user):
+    """So that reactivating does not bring back a session from before."""
+    keys = [session.pk for session in Session.objects.iterator()
+            if session.get_decoded().get("_auth_user_id") == str(user.pk)]
+    Session.objects.filter(pk__in=keys).delete()
+
+
 def set_active(actor, pk, active):
     """Deactivate or reactivate. Nothing is deleted."""
     with transaction.atomic():
@@ -195,6 +203,8 @@ def set_active(actor, pk, active):
         target.active = bool(active)
         target.user.is_active = bool(active)
         target.user.save(update_fields=["is_active"])
+        if not active:
+            _delete_sessions(target.user)
         with use_actor(me):
             target.save()
     return target
