@@ -5,7 +5,7 @@ or whose obra is archived, has its etapas, schedule, delivery meeting and conclu
 """
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, time
 from typing import Any
 
 from django.db.models import QuerySet
@@ -13,6 +13,7 @@ from django.db.models import QuerySet
 from apps.core.models import TeamMember
 from apps.projects.models import ConferenceTemplate, NoticeEvent, Project, ProjectNote, ProjectStage, StageActivity
 from apps.sales.models import Quote
+from apps.work.models import Contact
 
 
 class ProjectError(Exception):
@@ -92,6 +93,24 @@ def save_material_dates(actor: TeamMember, stage: ProjectStage, expected_version
 
 def late_stages() -> QuerySet[ProjectStage]:
     """§4.4: etapas past their prazo and not closed, in live projects not concluded."""
+    raise NotImplementedError
+
+
+def book_delivery_meeting(actor: TeamMember, project: Project, *, happens_on: date, happens_at: time,
+                          team: Iterable[TeamMember], client_participants: str = "") -> Contact:
+    """§4.5: one open reunião de entrega per project, with a Viktra participant; raises a notice."""
+    raise NotImplementedError
+
+
+def reschedule_delivery_meeting(actor: TeamMember, meeting: Contact, expected_version: int, *, happens_on: date,
+                                happens_at: time) -> Contact:
+    """§4.5 and §4.6: move a meeting not yet held, raising a notice."""
+    raise NotImplementedError
+
+
+def hold_delivery_meeting(actor: TeamMember, meeting: Contact, expected_version: int, *, notes: str,
+                          satisfaction: str) -> Contact:
+    """§4.5: needs notes and satisfaction, never before the booked day; marks Entrega ao cliente done."""
     raise NotImplementedError
 
 
