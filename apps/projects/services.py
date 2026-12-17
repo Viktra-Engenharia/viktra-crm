@@ -25,12 +25,13 @@ from apps.projects.models import (ConferenceTemplate, NoticeEvent, NoticeKind, P
 from apps.sales.catalogs import Sector, ServiceType
 from apps.sales.models import Quote
 from apps.sales.models import Status as QuoteStatus
-from apps.work.models import Contact, ContactKind, TaskStatus
+from apps.work.models import Contact, ContactKind, Satisfaction, TaskStatus
 
 NOT_SIGNED_IN = "Entre de novo para continuar."
 INACTIVE_PERSON = "O responsável precisa ser uma pessoa ativa da equipe. Escolha outra pessoa em Responsável."
 # Subjects of the notices that have one pending event at a time.
 SCHEDULE, MATERIALS, INSTALLATION = "schedule", "materials", "installation"
+DELIVERY = "delivery_meeting"
 MONTHS = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 TECHNICAL_FIELDS = ("consumer_unit", "utility", "service_entrance", "roof", "site_contact", "capacity",
                     "equipment", "warranty", "photos_link", "art_link", "homologation_link")
@@ -468,22 +469,95 @@ def late_stages() -> QuerySet[ProjectStage]:
             .order_by("deadline", "project__code", "pk"))
 
 
+@_operation
 def book_delivery_meeting(actor: TeamMember, project: Project, *, happens_on: date, happens_at: time,
                           team: Iterable[TeamMember], client_participants: str = "") -> Contact:
     """§4.5: one open reunião de entrega per project, with a Viktra participant; raises a notice."""
-    raise NotImplementedError
+    project = _lock_project(project.pk, "mexer na reunião de entrega")
+    if happens_on is None or happens_at is None:
+        raise ProjectError("Informe a data e a hora da reunião de entrega.")
+    wanted = {person.pk for person in team}
+    people = list(TeamMember.objects.filter(pk__in=wanted, active=True))
+    if not wanted:
+        raise ProjectError("Escolha pelo menos uma pessoa da Viktra para a reunião.")
+    if len(people) != len(wanted):
+        raise ProjectError("A equipe da reunião só pode ter pessoas ativas. "
+                           "Tire da lista a pessoa que não está ativa.")
+    client_participants = client_participants.strip()
+    if len(client_participants) > 120:
+        raise ProjectError("Os participantes do cliente podem ter no máximo 120 caracteres. Escreva menos.")
+    booked = project.contacts.filter(kind=ContactKind.DELIVERY_MEETING, satisfaction="").first()
+    if booked:
+        raise ProjectError(f"Este projeto já tem uma reunião de entrega marcada para {_day(booked.happens_on)}. "
+                           "Para mudar a data, reagende a reunião.")
+    meeting = Contact.objects.create(
+        client=project.site.client, project=project, kind=ContactKind.DELIVERY_MEETING, area="posvenda",
+        happens_on=happens_on, happens_at=happens_at, client_participants=client_participants, registered_by=actor)
+    for person in people:
+        meeting.participants.create(member=person)
+    raise_notice(actor, project, NoticeKind.DELIVERY_MEETING,
+                 f"Reunião de entrega marcada para {_meeting_time(happens_on, happens_at)}", subject=DELIVERY)
+    return meeting
 
 
+def _meeting_time(happens_on, happens_at):
+    return f"{happens_on:%d/%m}" + (f" às {happens_at:%H:%M}" if happens_at else "")
+
+
+def _open_meeting(meeting, expected_version):
+    """The project and the meeting, locked, provided it can still change."""
+    found = Contact.all_objects.filter(pk=meeting.pk, kind=ContactKind.DELIVERY_MEETING).first()
+    if found is None:
+        raise ProjectError("Reunião de entrega não encontrada neste projeto.")
+    project = _lock_project(found.project_id, "mexer na reunião de entrega")
+    current = _current(Contact, meeting.pk, expected_version)
+    if current.is_archived:
+        raise ProjectError("Esta reunião de entrega está arquivada.")
+    return project, current
+
+
+@_operation
 def reschedule_delivery_meeting(actor: TeamMember, meeting: Contact, expected_version: int, *, happens_on: date,
                                 happens_at: time) -> Contact:
     """§4.5 and §4.6: move a meeting not yet held, raising a notice."""
-    raise NotImplementedError
+    project, meeting = _open_meeting(meeting, expected_version)
+    if meeting.satisfaction:
+        raise ProjectError("Esta reunião de entrega já foi realizada: não dá para reagendar.")
+    if happens_on is None or happens_at is None:
+        raise ProjectError("Informe a data e a hora da reunião de entrega.")
+    if (meeting.happens_on, meeting.happens_at) == (happens_on, happens_at):
+        raise ProjectError("A reunião já está marcada para essa data e hora. Escolha outra.")
+    meeting.happens_on, meeting.happens_at = happens_on, happens_at
+    meeting.save()
+    raise_notice(actor, project, NoticeKind.DEADLINE,
+                 f"Reunião de entrega reagendada para {_meeting_time(happens_on, happens_at)}", subject=DELIVERY)
+    return meeting
 
 
+@_operation
 def hold_delivery_meeting(actor: TeamMember, meeting: Contact, expected_version: int, *, notes: str,
                           satisfaction: str) -> Contact:
     """§4.5: needs notes and satisfaction, never before the booked day; marks Entrega ao cliente done."""
-    raise NotImplementedError
+    project, meeting = _open_meeting(meeting, expected_version)
+    if meeting.satisfaction:
+        raise ProjectError("Esta reunião de entrega já foi realizada.")
+    if meeting.happens_on > timezone.localdate():
+        raise ProjectError(f"A reunião está marcada para {_day(meeting.happens_on)}, depois de hoje. Se ela já "
+                           "aconteceu, reagende para a data em que aconteceu e depois registre.")
+    notes = notes.strip()
+    if not notes:
+        raise ProjectError("Escreva as anotações da reunião de entrega: o que foi conferido e combinado "
+                           "com o cliente.")
+    if len(notes) > 2000:
+        raise ProjectError("As anotações podem ter no máximo 2000 caracteres. Escreva menos.")
+    if satisfaction not in Satisfaction.values:
+        raise ProjectError("Escolha como o cliente ficou: Satisfeito, Satisfeito com ressalvas ou Insatisfeito.")
+    meeting.text, meeting.satisfaction = notes, satisfaction
+    meeting.save()
+    stage = project.stages.get(kind=StageKind.HANDOVER)
+    if not stage.done and not stage.na_reason:
+        mark_stage(actor, stage, stage.version, done=True)
+    return meeting
 
 
 @_operation
