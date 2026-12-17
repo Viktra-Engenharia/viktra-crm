@@ -25,6 +25,7 @@ ROUTES = {
     "logout": "member",
     "password": "member",
     "team": "team",
+    "team_rows": "team",
     "team_new": "team",
     "team_edit": "team",
     "team_reset": "team",

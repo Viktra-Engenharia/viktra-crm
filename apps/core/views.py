@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from apps.core import accounts
 from apps.core.backup_status import last_backup_info
 from apps.core.forms import ChangePasswordForm, FirstPasswordForm, LoginForm
+from apps.core.live import current_version, live_response
 from apps.core.models import TeamMember
 
 
@@ -87,19 +88,29 @@ def password(request):
     return render(request, "password.html", {"form": form, "forced": forced})
 
 
-def team_page(request, **shown):
-    """The list. `shown` carries a temporary password, rendered here and kept nowhere else."""
+def team_list(request):
     me = request.member
     locked = accounts.locked_usernames()
     rows = [{"person": person, "you": person.pk == me.pk, "locked": person.user.username in locked,
              "edit": accounts.can_edit(me, person), "reset": accounts.can_reset(me, person),
              "toggle": accounts.can_toggle(me, person)}
             for person in TeamMember.objects.select_related("user")]
-    return render(request, "core/team.html", {"rows": rows, **shown})
+    return {"rows": rows}
+
+
+def team_page(request, **shown):
+    """The list. `shown` carries a temporary password, rendered here and kept nowhere else."""
+    version = current_version()  # before the rows are read
+    return render(request, "core/team.html", {"live_version": version, **team_list(request), **shown})
 
 
 def team(request):
     return team_page(request)
+
+
+def team_rows(request):
+    """The list alone, for its refresh: no password, notice or form is ever part of it."""
+    return live_response(request, "core/_team_rows.html", lambda: team_list(request))
 
 
 def posted_flag(request, name, shown):

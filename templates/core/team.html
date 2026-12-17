@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load live %}
 {% block title %}Equipe e acessos{% endblock %}
 {% block content %}
 <div class="pagehead">
@@ -16,28 +17,10 @@
 </div>
 {% endif %}
 <div class="card">
+  {% url "team_rows" as rows_url %}
   <table class="cartoes">
     <tr class="cab"><th>Pessoa</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th></th></tr>
-    {% for row in rows %}{% with t=row.person %}
-    <tr>
-      <td data-l="Pessoa"><b>{{ t.name }}</b>{% if row.you %} <span class="tag">você</span>{% endif %}</td>
-      <td data-l="Usuário" class="code">{{ t.user.username }}</td>
-      <td data-l="Perfil">{{ t.profile_label }}</td>
-      <td data-l="Situação">{% if not t.active %}<span class="tag">Desativada</span>{% elif t.must_change_password %}<span class="tag">Aguardando primeiro acesso</span>{% else %}Ativa{% endif %}{% if row.locked %} <span class="tag">Bloqueada por tentativas</span>{% endif %}</td>
-      <td data-l="Último acesso" class="small">{{ t.user.last_login|date:"d/m/Y H:i"|default:"—" }}</td>
-      <td class="right">
-        {% if row.edit %}
-        <details class="more"><summary class="btn ghost sm">Ações ▾</summary>
-          <div class="menu">
-            <a href="{% url 'team_edit' t.pk %}">Editar</a>
-            {% if row.reset %}<form method="post" action="{% url 'team_reset' t.pk %}" data-confirm="Criar uma nova senha provisória para {{ t.name }}? A senha atual deixa de funcionar e a pessoa sai de todos os aparelhos.">{% csrf_token %}<button>Redefinir senha</button></form>{% endif %}
-            {% if row.toggle %}<form method="post" action="{% url 'team_access' t.pk %}"{% if t.active %} data-confirm="Desativar {{ t.name }}? A pessoa não consegue mais entrar. O histórico e os cadastros dela continuam."{% endif %}>{% csrf_token %}<input type="hidden" name="active" value="{% if t.active %}0{% else %}1{% endif %}"><button>{% if t.active %}Desativar{% else %}Reativar{% endif %}</button></form>{% endif %}
-          </div>
-        </details>
-        {% else %}<span class="small muted">Só a Diretoria</span>{% endif %}
-      </td>
-    </tr>
-    {% endwith %}{% endfor %}
+    <tbody {% live_region rows_url %}>{% include "core/_team_rows.html" %}</tbody>
   </table>
   <p class="small muted">Todos usam as duas áreas, <b>Comercial</b> e <b>Pós-venda</b>, e veem e editam os mesmos cadastros; ao entrar, abre a última área que a pessoa usou. <b>Equipe</b> é o uso do dia a dia. <b>Cobrança</b> também vê e registra cobranças e recebimentos. <b>Admin</b> cuida das contas da equipe, menos as dos diretores, e não redefine a senha de quem tem Cobrança. <b>Diretoria</b> vê tudo, define as metas, concede Diretoria e Cobrança, cuida das contas dos diretores e redefine a senha de quem tem Cobrança. Sempre há ao menos um diretor ativo. Ninguém é apagado: quem sai é desativado e o histórico continua com o nome da pessoa.</p>
 </div>
