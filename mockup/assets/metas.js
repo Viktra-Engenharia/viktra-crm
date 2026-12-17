@@ -8,15 +8,15 @@
   const IND = {
     leads: { nome: "Novos leads", grupo: "Prospecção", credito: "Responsável pelo lead", filtros: ["origem"], como: "Leads cadastrados no período, inclusive os que já viraram prospect." },
     conversoes: { nome: "Leads que viraram prospect", grupo: "Prospecção", credito: "Responsável pelo prospect", filtros: ["origem"], como: "Leads convertidos em prospect no período." },
-    contatos: { nome: "Contatos registrados", grupo: "Prospecção", credito: "Quem registrou", filtros: [], como: "Ligações, mensagens, e-mails e visitas registrados em leads, prospects e orçamentos." },
-    followups: { nome: "Follow-ups realizados (parte dos contatos)", grupo: "Prospecção", credito: "Quem registrou", filtros: [], como: "Contatos de orçamentos que já tinham um contato anterior registrado no mesmo orçamento. O primeiro contato de cada orçamento e os contatos de leads ou sem orçamento não entram. Já estão contados em Contatos registrados." },
-    visitas: { nome: "Visitas técnicas feitas", grupo: "Prospecção", credito: "Quem participou", filtros: [], como: "Reuniões do tipo Visita técnica já realizadas no período." },
+    contatos: { nome: "Contatos registrados", grupo: "Prospecção", credito: "Quem registrou", filtros: [], como: "Ligações, mensagens, e-mails, reuniões e visitas registrados em leads, prospects e orçamentos, com data até hoje." },
+    followups: { nome: "Follow-ups realizados (parte dos contatos)", grupo: "Prospecção", credito: "Quem registrou", filtros: [], como: "Contatos ligados a um orçamento que já tinha um contato anterior. Cada contato conta uma vez, mesmo ligado a vários orçamentos. O primeiro contato de cada orçamento e os contatos de leads ou sem orçamento não entram. Já estão contados em Contatos registrados." },
+    visitas: { nome: "Visitas técnicas feitas", grupo: "Prospecção", credito: "Quem participou", filtros: [], como: "Contatos do tipo Visita técnica já realizados no período." },
     enviados: { nome: "Orçamentos enviados", grupo: "Funil", credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Orçamentos com data de envio ao cliente dentro do período." },
     valorEnviado: { nome: "Valor orçado enviado", grupo: "Funil", rs: true, credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Soma do valor dos orçamentos enviados ao cliente no período." },
     valorFechado: { nome: "Valor fechado", grupo: "Fechamento", rs: true, credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Soma do valor fechado dos orçamentos ganhos no período, pela data em que foram ganhos." },
     ganhos: { nome: "Vendas fechadas", grupo: "Fechamento", credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Número de orçamentos ganhos no período." },
     valorRecebido: { nome: "Valor recebido", grupo: "Financeiro", rs: true, credito: "Responsável pelo orçamento", filtros: ["setor", "origem"], como: "Soma dos pagamentos registrados no período, pela data em que o dinheiro entrou. Pagamento estornado não conta." },
-    pvReunioes: { nome: "Reuniões de pós-venda", grupo: "Pós-venda", credito: "Quem participou", filtros: [], como: "Reuniões de pós-venda já realizadas no período." },
+    pvReunioes: { nome: "Reuniões de pós-venda", grupo: "Pós-venda", credito: "Quem participou", filtros: [], como: "Reuniões e visitas de pós-venda já realizadas no período. Ligação, WhatsApp e e-mail não contam." },
     concluidos: { nome: "Projetos concluídos", grupo: "Pós-venda", credito: "Responsável técnico do projeto", filtros: ["setor"], como: "Projetos com a situação Concluída no período." },
   };
   /* Valor recebido só existe para quem vê recebimentos (Cobrança e Diretoria) */
@@ -41,19 +41,22 @@
     const db = V.db, r = perRange(m.per), quem = m.quem === "empresa" ? null : m.quem;
     const ok = (resp, setor, origem) => (!quem || resp === quem) && (!m.setor || setor === m.setor) && (!m.origem || origem === m.origem);
     const feita = s => daysFromToday(s) <= 0;
+    const houve = x => feita(x.at) && (x.kind !== "Reunião de entrega" || !!x.satisfacao); /* entrega só agendada ainda não é um contato */
     const cli = id => V.client(id) || { nome: "—" };
+    const itemContato = x => ({ at: x.at.slice(0, 10), txt: `${x.kind} · ${cli(x.clientId).nome}${x.dealIds.length ? ` (${x.dealIds.join(", ")})` : ""}`, href: x.dealIds.length ? `orcamento.html?id=${x.dealIds[0]}` : `cliente.html?id=${x.clientId}` });
     switch (m.ind) {
       case "leads": return db.leads.filter(l => V.ativo(l) && inRange(l.criado, r) && ok(l.resp, null, l.origem)).map(l => ({ at: l.criado, txt: `${l.id} · ${l.nome}`, href: "leads.html" }))
         .concat(db.clients.filter(c => c.lead && inRange(c.leadDesde, r) && ok(c.resp, null, c.origem)).map(c => ({ at: c.leadDesde, txt: `${c.lead} · ${c.nome} (hoje ${c.psp})`, href: `cliente.html?id=${c.id}` })));
       case "conversoes": return db.clients.filter(c => c.lead && inRange(c.desde, r) && ok(c.resp, null, c.origem)).map(c => ({ at: c.desde, txt: `${c.lead} → ${c.psp} · ${c.nome}`, href: `cliente.html?id=${c.id}` }));
-      case "contatos": return db.interactions.filter(i => inRange(i.at, r) && (!quem || i.by === quem)).map(i => ({ at: i.at, txt: `${i.kind} · ${cli(i.clientId).nome}${i.dealId ? ` (${i.dealId})` : ""}`, href: i.dealId ? `orcamento.html?id=${i.dealId}` : `cliente.html?id=${i.clientId}` }))
+      case "contatos": return db.contatos.filter(x => V.ativo(x) && houve(x) && inRange(x.at, r) && (!quem || x.by === quem)).map(itemContato)
         .concat(db.leads.filter(V.ativo).flatMap(l => (l.contatos || []).filter(x => inRange(x.at, r) && (!quem || x.by === quem)).map(x => ({ at: x.at, txt: `${x.kind} · ${l.nome} (${l.id})`, href: "leads.html" }))));
       case "followups": { /* contato com orçamento que tem outro anterior (dia menor, ou mesmo dia e id menor), mesmo fora do período */
         const antes = (x, y) => x.at.slice(0, 10) < y.at.slice(0, 10) || (x.at.slice(0, 10) === y.at.slice(0, 10) && x.id < y.id);
-        return db.interactions.filter(i => i.dealId && inRange(i.at, r) && (!quem || i.by === quem) && db.interactions.some(o => o !== i && o.dealId === i.dealId && antes(o, i)))
-          .map(i => ({ at: i.at, txt: `${i.kind} · ${cli(i.clientId).nome} (${i.dealId})`, href: `orcamento.html?id=${i.dealId}` })); }
-      case "visitas": case "pvReunioes": return db.meetings.filter(x => V.ativo(x) && (m.ind === "visitas" ? x.kind === "Visita técnica" : x.area === "posvenda" && (x.kind !== "Reunião de entrega" || (!!x.satisfacao && !!(x.notes || "").trim()))) && inRange(x.at, r) && feita(x.at) && (!quem || x.team.includes(quem)))
-        .map(x => ({ at: x.at.slice(0, 10), txt: `${x.kind} · ${cli(x.clientId).nome}`, href: `cliente.html?id=${x.clientId}&tab=reunioes` }));
+        const feitos = db.contatos.filter(x => V.ativo(x) && houve(x));
+        return feitos.filter(x => inRange(x.at, r) && (!quem || x.by === quem) && x.dealIds.some(id => feitos.some(o => o !== x && o.dealIds.includes(id) && antes(o, x))))
+          .map(itemContato); }
+      case "visitas": case "pvReunioes": return db.contatos.filter(x => V.ativo(x) && (m.ind === "visitas" ? x.kind === "Visita técnica" : x.area === "posvenda" && V.ehReuniao(x) && (x.kind !== "Reunião de entrega" || (!!x.satisfacao && !!(x.text || "").trim()))) && inRange(x.at, r) && feita(x.at) && (!quem || x.team.includes(quem)))
+        .map(x => ({ at: x.at.slice(0, 10), txt: `${x.kind} · ${cli(x.clientId).nome}`, href: `cliente.html?id=${x.clientId}&tab=contatos` }));
       case "enviados": case "valorEnviado": return db.deals.filter(d => V.ativo(d) && inRange(d.orcEnviado, r) && ok(d.resp, d.setor, d.origem)).map(d => ({ at: d.orcEnviado, v: d.valor, txt: `${d.id} · ${d.titulo}`, href: `orcamento.html?id=${d.id}` }));
       case "valorFechado": case "ganhos": return db.deals.filter(d => V.ativo(d) && d.status === "ganha" && inRange(d.fechado, r) && ok(d.resp, d.setor, d.origem)).map(d => ({ at: d.fechado, v: d.valor, d, txt: `${d.id} · ${d.titulo}`, href: `orcamento.html?id=${d.id}` }));
       case "valorRecebido": return V.recebimentos().filter(({ d, b }) => inRange(b.em, r) && ok(d.resp, d.setor, d.origem)).map(({ d, p, b }) => ({ at: b.em, v: b.valor, txt: `${d.id}/P${p.n} · ${b.forma} · ${d.titulo}`, href: `orcamento.html?id=${d.id}&tab=pag` }));

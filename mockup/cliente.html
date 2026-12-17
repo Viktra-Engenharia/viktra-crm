@@ -15,9 +15,9 @@ let tab = V.qs("tab") || "orc", busca = "", verArq = false;
 /* no comercial a pessoa fica em Prospects (mesmo se já for cliente); no pós-venda, em Clientes */
 const active = V.lastArea() === "posvenda" && V.isClient(c) ? "clientes.html" : "prospects.html";
 const page = V.layout(active, c.nome, "",
-  `<button class="btn ghost" id="ed">Editar dados</button> <button class="btn" id="nm">+ Reunião</button> <button class="btn sec" id="nd">+ Orçamento</button> <button class="btn ghost" id="arq"></button>`);
+  `<button class="btn ghost" id="ed">Editar dados</button> <button class="btn" id="nm">+ Contato</button> <button class="btn sec" id="nd">+ Orçamento</button> <button class="btn ghost" id="arq"></button>`);
 document.getElementById("ed").onclick = () => V.clientForm(c, () => { document.querySelector("h1").textContent = c.nome; render(); });
-document.getElementById("nm").onclick = () => V.meetingForm(c.id, null, () => { tab = "reunioes"; render(); });
+document.getElementById("nm").onclick = () => V.contatoForm(c.id, null, () => { tab = "contatos"; render(); });
 document.getElementById("nd").onclick = () => V.dealForm(c.id, null, d => { location.href = "orcamento.html?id=" + d.id; });
 const ref = () => V.code(c);
 document.getElementById("arq").onclick = () => c.arq ? V.desarquivar(c, ref(), render) : V.arquivar(c, ref(), c.nome, render);
@@ -43,8 +43,8 @@ function header() {
 const satisfacao = m => m.satisfacao ? `<div class="small"><b>Satisfação do cliente: ${esc(m.satisfacao)}</b></div>` : "";
 function timeline() {
   const ev = [];
-  V.db.interactions.filter(i => i.clientId === c.id).forEach(i => ev.push({ at: i.at, html: `<b>${esc(i.kind)}</b> · ${esc(i.by)} ${i.dealId ? `<a class="code small" href="orcamento.html?id=${i.dealId}">${i.dealId}</a>` : ""}${i.projeto ? `<a class="code small" href="projeto.html?id=${i.projeto}">${i.projeto}</a>` : ""}<div>${esc(i.text)}</div>` }));
-  V.db.meetings.filter(m => m.clientId === c.id && V.ativo(m)).forEach(m => ev.push({ at: m.at, mt: 1, html: `<b>Reunião · ${esc(m.kind)}</b> <span class="code small">${esc(m.code)}</span> · ${esc(m.team.join(", "))}${satisfacao(m)}${m.notes.trim() ? `<div class="notes">${esc(m.notes.length > 220 ? m.notes.slice(0, 220) + "…" : m.notes)}</div>` : daysFromToday(m.at) < 0 ? `<div><span class="tag alta">sem anotações</span></div>` : `<div><span class="tag cold">agendada</span></div>`}` }));
+  V.db.contatos.filter(x => x.clientId === c.id && V.ativo(x)).forEach(x => { const t = x.text.length > 220 ? x.text.slice(0, 220) + "…" : x.text;
+    ev.push({ at: x.at, mt: V.ehReuniao(x), html: `<b>${esc(x.kind)}</b> <span class="code small">${esc(x.code)}</span> · ${esc(x.team.join(", ") || x.by)} ${V.contatoOrcsHtml(x.dealIds)}${x.projeto ? ` <a class="code small" href="projeto.html?id=${x.projeto}">${x.projeto}</a>` : ""}${satisfacao(x)}${x.text.trim() ? `<div class="notes">${esc(t)}</div>` : daysFromToday(x.at) < 0 ? `<div><span class="tag alta">sem anotações</span></div>` : `<div><span class="tag cold">agendada</span></div>`}` }); });
   V.db.deals.filter(d => d.clientId === c.id && d.fechado).forEach(d => ev.push({ at: d.fechado, html: d.status === "ganha" ? `<b>Orçamento ganho 🎉</b> ${V.L.orc(d)} · ${esc(d.titulo)} · ${money(d.valor)}${d.projeto ? ` · gerou o projeto <a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a>` : ""}`
     : `<b>Orçamento ${d.status === "perdida" ? "perdido" : "congelado"}</b> ${V.L.orc(d)} · ${esc(d.titulo)}${d.motivo ? `<div class="muted small">${esc(d.motivo)}${d.motivoTxt ? " · " + esc(d.motivoTxt) : ""}</div>` : ""}` }));
   V.allProjects().filter(p => p.obra.clientId === c.id && p.concluido).forEach(p => ev.push({ at: p.concluido, html: `<b>Serviço concluído</b> ${V.L.proj(p)} · ${esc(p.tipo)}` }));
@@ -54,31 +54,32 @@ function timeline() {
   return `<div class="card"><div class="tl">${ev.map(e => `<div class="it ${e.mt ? "mt" : ""}"><div class="when">${fmtDateTime(e.at)} · ${rel(e.at)}</div>${e.html}</div>`).join("")}</div></div>`;
 }
 
-function reunioes() {
+function contatos() {
   const nb = fold(busca);
-  const all = V.db.meetings.filter(m => m.clientId === c.id && (verArq || V.ativo(m)));
-  const ms = all.filter(m => !busca || fold(m.notes + " " + m.kind + " " + m.cliPart + " " + V.tarefasDaReuniao(m.code).map(t => t.t).join(" ")).includes(nb)).sort((a, b) => b.at.localeCompare(a.at));
-  const nArq = V.db.meetings.filter(m => m.clientId === c.id && m.arq).length;
+  const all = V.db.contatos.filter(m => m.clientId === c.id && (verArq || V.ativo(m)));
+  const ms = all.filter(m => !busca || fold([m.text, m.kind, m.cliPart, ...m.dealIds.map(id => `${id} ${(V.deal(id) || {}).titulo || ""}`), ...V.tarefasDoContato(m.code).map(t => t.t)].join(" ")).includes(nb)).sort((a, b) => b.at.localeCompare(a.at));
+  const nArq = V.db.contatos.filter(m => m.clientId === c.id && m.arq).length;
   return `<div class="noprint" style="display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
-      <input id="busca" placeholder="Buscar nas anotações (ex.: financiamento)" value="${esc(busca)}" style="max-width:380px">
-      <span class="muted small">${ms.length} de ${all.length} reuniões</span>${nArq ? `<label class="inline small"><input type="checkbox" id="verarq" ${verArq ? "checked" : ""}> mostrar ${nArq} arquivada(s)</label>` : ""}<span style="flex:1"></span>
+      <input id="busca" placeholder="Buscar nos contatos (ex.: financiamento)" value="${esc(busca)}" style="max-width:380px">
+      <span class="muted small">${ms.length} de ${all.length} contatos</span>${nArq ? `<label class="inline small"><input type="checkbox" id="verarq" ${verArq ? "checked" : ""}> mostrar ${nArq} arquivado(s)</label>` : ""}<span style="flex:1"></span>
       <button class="btn ghost" id="print">Imprimir histórico</button></div>
-    ${ms.map(m => { const past = daysFromToday(m.at) < 0; const pend = past && !m.notes.trim() && !m.arq; const entrega = m.kind === "Reunião de entrega" && m.projeto;
+    ${ms.map(m => { const past = daysFromToday(m.at) < 0; const pend = V.ehReuniao(m) && past && !m.text.trim() && !m.arq; const entrega = m.kind === "Reunião de entrega" && m.projeto;
       return `<div class="mtg ${pend ? "pending" : ""}" style="overflow-wrap:anywhere">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><span class="code">${esc(m.code)}</span> · <b>${esc(m.kind)}</b> · ${fmtDateTime(m.at)} <span class="muted small">(${rel(m.at)})</span> <span class="tag cold">${m.area === "posvenda" ? "Pós-venda" : "Comercial"}</span> ${V.arqTag(m)}
-        <div class="small muted">Viktra: ${esc(m.team.join(", ") || "—")} · Cliente: ${esc(m.cliPart || "—")} · registrado por ${esc(m.by)}${m.editedBy ? `, editado por ${esc(m.editedBy)}` : ""}</div></div>
+        <div class="small muted">Viktra: ${esc(m.team.join(", ") || "—")} · Cliente: ${esc(m.cliPart || "—")} · registrado por ${esc(m.by)}${m.editedBy ? `, editado por ${esc(m.editedBy)}` : ""}</div>
+        ${m.dealIds.length ? `<div class="small">Orçamentos: ${V.contatoOrcsHtml(m.dealIds)}</div>` : ""}</div>
         <span class="noprint">${entrega ? `<a class="btn ${pend ? "" : "ghost"} sm" href="projeto.html?id=${esc(m.projeto)}">${pend ? "Registrar no projeto" : "Abrir o projeto"}</a>` : `<button class="btn ${pend ? "" : "ghost"} sm" data-e="${m.id}">${pend ? "Anotar agora" : "Editar"}</button>`} <button class="btn ghost sm" data-marq="${m.id}">${m.arq ? "Desarquivar" : "Arquivar"}</button></span></div>
-        ${entrega ? `<div class="small muted">Projeto ${esc(m.projeto)}</div>` : ""}${satisfacao(m)}
-        ${m.notes.trim() ? `<div class="notes">${esc(m.notes)}</div>` : `<p class="empty">${past ? "Reunião já aconteceu e ainda não tem anotações." : "Reunião agendada."}</p>`}
-        ${(ts => ts.length ? `<div class="small"><b>Itens de ação</b> <span class="muted">(tarefas ligadas a esta reunião)</span>${V.tarefasHtml(ts, { aqui: { tipo: "cliente", id: c.id } })}</div>` : "")(V.tarefasDaReuniao(m.code))}
-      </div>`; }).join("") || `<p class="empty">${busca ? "Nenhuma reunião com esse termo." : "Nenhuma reunião registrada. Use “+ Reunião”."}</p>`}`;
+        ${m.projeto ? `<div class="small muted">Projeto ${esc(m.projeto)}</div>` : ""}${satisfacao(m)}
+        ${m.text.trim() ? `<div class="notes">${esc(m.text)}</div>` : `<p class="empty">${past ? "Reunião já aconteceu e ainda não tem anotações." : "Reunião agendada."}</p>`}
+        ${(ts => ts.length ? `<div class="small"><b>Itens de ação</b> <span class="muted">(tarefas ligadas a este contato)</span>${V.tarefasHtml(ts, { aqui: { tipo: "cliente", id: c.id } })}</div>` : "")(V.tarefasDoContato(m.code))}
+      </div>`; }).join("") || `<p class="empty">${busca ? "Nenhum contato com esse termo." : "Nenhum contato registrado. Use “+ Contato”."}</p>`}`;
 }
 
 function orcamentos() {
   const ds = V.db.deals.filter(d => d.clientId === c.id);
-  return `<div class="card"><table><tr><th>Orçamento</th><th>Título</th><th>Local</th><th>Etapa</th><th>Status</th><th class="right">Valor</th><th>Próximo contato</th></tr>
+  return `<div class="card"><table><tr><th>Orçamento</th><th>Título</th><th>Local</th><th>Etapa</th><th>Status</th><th class="right">Valor</th><th>Retomar em</th></tr>
     ${ds.map(d => { const o = d.local && V.local(d.local); return `<tr class="click" data-href="orcamento.html?id=${d.id}"><td>${V.L.orc(d)} ${V.arqTag(d)}</td><td>${esc(d.titulo)}<div class="small muted">${esc(d.setor)} · ${esc(d.tipo)}${d.link ? ` · ${V.driveLink(d, "orçamento no Drive ↗")}` : ""}</div></td><td>${o ? V.L.local(o) : `<span class="muted">a definir</span>`}</td><td>${esc(d.stage)}</td>
-    <td>${V.statusTag(d.status)}${d.status === "ganha" && d.projeto ? `<div class="small">gerou <a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a></div>` : ""}</td><td class="right">${money(d.valor)}</td><td class="small">${d.prox ? fmtDate(d.prox) + `<br><span class="muted">${rel(d.prox)}</span>` : d.retomar ? "retomar " + fmtDate(d.retomar) : "—"}</td></tr>`; }).join("") || `<tr><td colspan="7" class="empty">Nenhum orçamento.</td></tr>`}</table></div>`;
+    <td>${V.statusTag(d.status)}${d.status === "ganha" && d.projeto ? `<div class="small">gerou <a class="code" href="projeto.html?id=${d.projeto}">${d.projeto}</a></div>` : ""}</td><td class="right">${money(d.valor)}</td><td class="small">${d.status !== "aberta" && d.retomar ? fmtDate(d.retomar) : "—"}</td></tr>`; }).join("") || `<tr><td colspan="7" class="empty">Nenhum orçamento.</td></tr>`}</table></div>`;
 }
 
 function locais() {
@@ -92,14 +93,14 @@ function locais() {
 
 function render() {
   document.getElementById("arq").textContent = c.arq ? "Desarquivar" : "Arquivar";
-  const nM = V.db.meetings.filter(m => m.clientId === c.id && V.ativo(m)).length;
+  const nC = V.db.contatos.filter(m => m.clientId === c.id && V.ativo(m)).length;
   const nL = V.db.locais.filter(o => o.clientId === c.id && V.ativo(o)).length;
-  const tabs = [["orc", "Orçamentos"], ["reunioes", `Reuniões (${nM})`], ["locais", `Empreendimentos (${nL})`], ["hist", "Evolução"], ["linha", "Linha do tempo"]];
+  const tabs = [["orc", "Orçamentos"], ["contatos", `Contatos (${nC})`], ["locais", `Empreendimentos (${nL})`], ["hist", "Evolução"], ["linha", "Linha do tempo"]];
   page.innerHTML = header() + V.avisoClienteHtml(c) + V.tarefasCard(V.tarefasDoCliente(c.id), { tipo: "cliente", id: c.id }) + `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-tab="${k}" class="${k === tab ? "on" : ""}${k === "orc" ? " hot" : ""}">${l}</button>`).join("")}</div>
-    <div id="tabc">${{ linha: timeline, reunioes, orc: orcamentos, locais, hist: () => V.histHtml([c.lead, c.psp, c.cli, ...V.db.locais.filter(o => o.clientId === c.id).flatMap(o => [o.obr, ...o.projetos.map(p => p.code)])].filter(Boolean)) }[tab]()}</div>`;
+    <div id="tabc">${{ linha: timeline, contatos, orc: orcamentos, locais, hist: () => V.histHtml([c.lead, c.psp, c.cli, ...V.db.locais.filter(o => o.clientId === c.id).flatMap(o => [o.obr, ...o.projetos.map(p => p.code)])].filter(Boolean)) }[tab]()}</div>`;
   page.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", `?id=${c.id}&tab=${tab}`); render(); });
-  page.querySelectorAll("[data-e]").forEach(b => b.onclick = () => V.meetingForm(c.id, V.db.meetings.find(m => m.id === +b.dataset.e), render));
-  page.querySelectorAll("[data-marq]").forEach(b => b.onclick = () => { const m = V.db.meetings.find(x => x.id === +b.dataset.marq); m.arq ? V.desarquivar(m, ref(), render) : V.arquivar(m, ref(), `a reunião ${m.code}`, render); });
+  page.querySelectorAll("[data-e]").forEach(b => b.onclick = () => V.contatoForm(c.id, V.db.contatos.find(m => m.id === +b.dataset.e), render));
+  page.querySelectorAll("[data-marq]").forEach(b => b.onclick = () => { const m = V.db.contatos.find(x => x.id === +b.dataset.marq); m.arq ? V.desarquivar(m, ref(), render) : V.arquivar(m, ref(), `o contato ${m.code}`, render); });
   page.querySelector("#nt").onclick = () => V.tarefaForm({ ref: { tipo: "cliente", id: c.id } }, render);
   V.bindTarefas(page, render);
   V.bindAvisos(page, render);
@@ -113,15 +114,15 @@ function render() {
 render();
 V.live(render, true);
 const abaTour = k => () => { if (tab !== k) { tab = k; render(); } };
-V.tutorial("cliente-v6", [
+V.tutorial("cliente-v7", [
   { title: "Página do prospect / cliente", text: "Um cadastro só para a pessoa ou empresa. Normalmente começa como <b>lead</b>; ao virar prospect ganha o código PSP (o lead deixa de existir) e, quando fecha o primeiro serviço, ganha também o código de cliente (CLI)." },
   { sel: "#c-resumo", title: "Códigos, marca e alertas", text: "Os dois códigos (PSP → CLI), a marca <b>JÁ É CLIENTE</b> (não é o primeiro contato), os dados de contato, o responsável e os <b>alertas</b>." },
   { sel: "#c-avisar", title: "Avisar o cliente", text: "Aparece enquanto algum projeto desta pessoa tem uma novidade que ela ainda não ficou sabendo (venda, contrato, compra, previsão ou prazo, agendamento, instalação). <b>Registrar contato</b> guarda a conversa na <b>Linha do tempo</b> e tira o aviso. O sistema <b>não envia nada</b>." },
   { sel: "#ed", title: "Editar dados", text: "Altera qualquer informação, inclusive o <b>responsável</b>. Cada mudança fica registrada na aba <b>Evolução</b>." },
-  { sel: ".tabs", title: "Abas", text: "<b>Orçamentos</b>: o que está em venda e o que já foi fechado. <b>Reuniões</b>. <b>Empreendimentos</b>: os locais desta pessoa e os projetos feitos neles. <b>Evolução</b>: quem mudou o quê, no cadastro, nas obras e nos projetos desta pessoa. <b>Linha do tempo</b>: tudo o que aconteceu." },
-  { sel: "#nm", title: "Nova reunião", text: "Depois de cada reunião, registre as <b>anotações</b> e os <b>itens de ação</b>. Cada item vira uma tarefa comum, que aparece na tela Hoje de quem vai fazer. A <b>Reunião de entrega</b> é agendada e registrada na página do projeto; aqui ela aparece com a satisfação do cliente." },
-  { sel: "#busca", before: abaTour("reunioes"), title: "Buscar nas reuniões", text: "Procure qualquer palavra nas anotações, por exemplo “financiamento”. <b>Imprimir histórico</b> gera uma versão para papel ou PDF." },
-  { sel: "#nd", title: "Novo orçamento", text: "Abre uma nova venda para esta pessoa, mesmo que ela já seja cliente. Ela entra no quadro de Orçamentos." },
+  { sel: ".tabs", title: "Abas", text: "<b>Orçamentos</b>: o que está em venda e o que já foi fechado. <b>Contatos</b>: cada conversa com a pessoa (ligação, mensagem, e-mail, reunião, visita). <b>Empreendimentos</b>: os locais desta pessoa e os projetos feitos neles. <b>Evolução</b>: quem mudou o quê, no cadastro, nas obras e nos projetos desta pessoa. <b>Linha do tempo</b>: tudo o que aconteceu." },
+  { sel: "#nm", title: "Novo contato", text: "Depois de cada conversa (ligação, mensagem, e-mail, reunião ou visita), registre <b>o que foi conversado</b>, marque os <b>orçamentos ligados</b> e anote os <b>itens de ação</b>. Reuniões e visitas podem ficar agendadas, ainda sem anotações. Cada item vira uma tarefa comum, que aparece na tela Hoje de quem vai fazer. A <b>Reunião de entrega</b> é agendada e registrada na página do projeto; aqui ela aparece com a satisfação do cliente." },
+  { sel: "#busca", before: abaTour("contatos"), title: "Buscar nos contatos", text: "Procure qualquer palavra do que foi conversado, por exemplo “financiamento”. <b>Imprimir histórico</b> gera uma versão para papel ou PDF." },
+  { sel: "#nd", title: "Novo orçamento", text: "Abre uma nova venda para esta pessoa, mesmo que ela já seja cliente. Ela entra na lista de Orçamentos." },
   { sel: "#tk-card", title: "Tarefas", text: "O que foi pedido ligado a esta pessoa, aos orçamentos e aos projetos dela. <b>+ Tarefa</b> pede algo a você mesmo ou a um colega; aparece na tela Hoje de quem vai fazer." },
   { sel: "#arq", title: "Arquivar", text: "Nada é apagado de verdade. <b>Arquivar</b> tira o cadastro das listas e dos painéis; o histórico continua guardado e dá para desarquivar." },
 ]);

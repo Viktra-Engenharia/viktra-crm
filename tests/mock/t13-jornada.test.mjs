@@ -20,7 +20,6 @@ test("jornada: gerar orçamento, combinar, enviar, ganhar, receber, ver a meta s
     await p.fill("input[name=l_end]", "Rua Exemplo, 10");
     await p.fill("input[name=titulo]", "Solar padaria nova");
     await p.fill("input[name=valor]", "10000");
-    await p.selectOption("select[name=temp]", "Quente"); await p.fill("input[name=acao]", "Enviar a proposta");
     await ok();
     await p.waitForURL(/orcamento\.html\?id=ORC-225/);
 
@@ -38,8 +37,9 @@ test("jornada: gerar orçamento, combinar, enviar, ganhar, receber, ver a meta s
 
     await p.click("#nv");
     await p.fill(".modal input[name=link]", "https://drive.google.com/exemplo");
+    await p.selectOption(".modal select[name=temp]", "Quente");
     await ok();
-    assert.equal(await p.evaluate(() => V.deal("ORC-225").stage), "Orçamento enviado");
+    assert.equal(await p.evaluate(() => V.deal("ORC-225").stage), "Em negociação");
 
     await p.click("#win");
     await ok();
@@ -52,7 +52,9 @@ test("jornada: gerar orçamento, combinar, enviar, ganhar, receber, ver a meta s
 
     await t.ir("index.html");
     assert.equal(await recebido(), antes + 600.5);
-    assert.match(await txt("#w-metas"), /Valor recebido/);
+    assert.match(await txt("#w-metas"), /Valor fechado/);
+    await t.ir("metas.html");
+    assert.match(await txt("#m-quadro"), /Valor recebido/);
 
     const proj = await p.evaluate(() => V.deal("ORC-225").projeto);
     await t.ir("projeto.html?id=" + proj);

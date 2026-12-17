@@ -32,7 +32,7 @@ Todos os exemplos são fictícios. As decisões abaixo foram confirmadas pela en
 
 | Área | Menu |
 |---|---|
-| **Comercial** | Painel · Hoje · Leads · Orçamentos · Prospects · Empreendimentos · Metas |
+| **Comercial** | Painel · Hoje · Orçamentos · Leads · Prospects · Empreendimentos · Metas |
 | **Pós-venda** | Painel · Hoje · Clientes · Projetos · Obras |
 
 ---
@@ -138,12 +138,12 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 **O que guarda:**
 - serviço (setor e tipo);
 - valor e link do arquivo no Drive;
-- etapa da venda: Novo → Contato feito → Visita técnica → Orçamento enviado → Negociação;
+- etapa da venda: Novo → Aguardando informações → Aguardando orçamento → Aguardando envio → Em negociação. Marcar o orçamento como enviado ao cliente leva a **Em negociação**;
 - **forma de pagamento**: as parcelas combinadas, que podem ser definidas com o orçamento em andamento ou ganho;
 - **checklist**: o que falta reunir para este tipo de orçamento;
 - **prioridade**;
-- **temperatura**;
-- responsável, próxima ação e prazo;
+- **temperatura**, só na etapa **Em negociação**;
+- responsável;
 - estratégia de fechamento;
 - **local**: um empreendimento ou uma obra. Pode ficar "a definir" no começo, mas é obrigatório para ganhar.
 
@@ -153,23 +153,12 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - **Congelado:** exige uma data para retomar. O **prospect** aparece em **Leads → Congelados**.
 
 **Onde aparece:**
-- em Comercial → Orçamentos, no quadro (só os em andamento) e na lista de ganhos;
+- em Comercial → Orçamentos, na lista dos em andamento e na lista de ganhos;
+- no Painel comercial, no Kanban por etapa (arrastar o cartão muda a etapa);
 - na página do prospect, inclusive os perdidos e congelados (a tela Leads lista os **prospects**, não os orçamentos);
 - na página do orçamento.
 
 **Nome no código:** `Quote` (campos `value`, `drive_link`, `sent_on`).
-
-## Próxima ação
-
-**O que é:** o que a Viktra vai fazer em seguida naquele orçamento, com prazo. Todo orçamento em andamento precisa ter uma. Ao registrar um contato, informa-se a nova ação e o novo prazo.
-
-**Prazo:** passou do prazo, aparece como **atrasada**. Orçamento antigo sem ação aparece como **sem próxima ação**.
-
-**Quando não há:** ganho, perdido e congelado não têm próxima ação. Orçamento arquivado sai das listas.
-
-**O que não é:** não é uma tarefa. A próxima ação é do responsável pela venda; a tarefa é um pedido entre pessoas. Uma não cria a outra.
-
-**Nome no código:** `acao` (o que fazer) e `prox` (o prazo).
 
 ## Estratégia de fechamento
 
@@ -177,41 +166,41 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 
 **Onde fica:** junto da temperatura. As mudanças ficam na aba **Evolução**.
 
-**O que não é:** não é a próxima ação, que tem prazo.
+**O que não é:** não é uma tarefa. O que fazer e até quando é pedido como **Tarefa**.
 
 **Nome no código:** `estrategia`.
 
 ## Contato e follow-up
 
-**Contato:** todo registro de conversa (ligações, mensagens, e-mails e visitas) feito em lead, prospect ou orçamento.
+**Contato:** o registro de cada conversa com um lead, prospect ou cliente: Ligação, WhatsApp, E-mail, Reunião, Visita técnica, Apresentação de orçamento, Pós-venda ou Outro (e a Reunião de entrega, que nasce no projeto). Substitui o antigo cadastro separado de reuniões.
 
-**Follow-up:** o contato num orçamento que já tinha um contato anterior. O primeiro contato de cada orçamento não é follow-up.
+**Orçamentos ligados:** um contato pode citar **vários** orçamentos do mesmo prospect, ou nenhum. Aparece na página de cada um.
+
+**Anotações:** ligação, WhatsApp, e-mail e "Outro" exigem o que foi conversado e não têm data no futuro. Reuniões e visitas (inclusive Apresentação de orçamento e Pós-venda) podem ficar agendadas, ainda sem anotações.
+
+**Código:** o código do prospect ou cliente e o número do contato, por exemplo `PSP-150/C1`.
+
+**Follow-up:** o contato ligado a um orçamento que já tinha um contato anterior. O primeiro contato de cada orçamento não é follow-up. Cada contato conta uma vez, mesmo ligado a vários orçamentos.
 
 Follow-up faz parte dos contatos. Os dois números nunca são somados.
 
+**Nome no código:** `Contact` (`DB.contatos`; campos `kind`, `at`, `text`, `dealIds`).
+
 ## Tarefa
 
-**O que é:** um pedido de uma pessoa a outra (ou a si mesma), com prazo e um registro ligado: lead, prospect ou cliente, orçamento ou projeto.
+**O que é:** um pedido de uma pessoa a outra (ou a si mesma), com prazo. **Pode não ter vínculo.** O vínculo é opcional (prospect ou cliente e/ou orçamento; também lead ou projeto) e só acrescenta os links na tarefa.
 
 **Situação:** A fazer, Em andamento ou Concluída. Passou do prazo, aparece como **Atrasada**.
 
-**Na Hoje:** **Para mim**, **Pedi para outros** e **Da equipe** (esta última com o filtro Todos).
+**Na Hoje do comercial:** só as tarefas de quem está logado, em **Atividades de cliente** (com vínculo) e **Atividades pessoais** (sem vínculo), cada uma com **Para mim** e **Pedi para outros**. Na Hoje do pós-venda: **Para mim** e **Pedi para outros**.
 
 **O número ao lado de Hoje no menu** conta tarefas novas, atrasadas ou concluídas que a pessoa pediu e ainda não viu.
 
 **Ok, vi:** quem pediu confirma que viu a conclusão. **Reabrir** pede um motivo.
 
-**Reunião:** os itens de ação de uma reunião são tarefas. Tudo fica no histórico do registro ligado.
+**Contato:** os itens de ação de um contato são tarefas. Tudo fica no histórico do registro ligado; tarefa sem vínculo não grava histórico em registro nenhum.
 
-**O que não é:** não é a próxima ação de um orçamento. Uma não cria a outra.
-
-## Precisa de intervenção
-
-**O que é:** o cartão do Painel com as negociações em andamento que têm problema. Cada uma mostra o motivo escrito. Os quatro motivos:
-- quente e atrasado;
-- enviado sem retorno;
-- sem estratégia depois de enviado;
-- tarefa atrasada.
+**O que não é:** não é o próximo contato do **lead**, que é um campo do próprio lead.
 
 ## Projeto
 
@@ -265,7 +254,7 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 
 **Código:** `ORC-203/P3` (a parcela 3 do orçamento 203). As parcelas são numeradas pela ordem de vencimento.
 
-**Situação (escrita na tela):** A vencer, Paga em parte, Paga ou **Vencida** (passou do vencimento e ainda falta receber). Parcela vencida de orçamento ganho gera um alerta **Alto** no Painel, só para **Cobrança e Diretoria**.
+**Situação (escrita na tela):** A vencer, Paga em parte, Paga ou **Vencida** (passou do vencimento e ainda falta receber). Parcela vencida de orçamento ganho gera um alerta **Alto** na página do prospect ou cliente, só para **Cobrança e Diretoria**.
 
 ## Baixa
 
@@ -359,7 +348,7 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 
 **Materiais:** a etapa 2 registra só **datas** (pedido, previsão de entrega e recebimento), nunca valores.
 
-**O que não é:** não é a tarefa nem a próxima ação. A atividade é um item de trabalho dentro de uma etapa.
+**O que não é:** não é a tarefa. A atividade é um item de trabalho dentro de uma etapa.
 
 **Nome no código:** `etapas`.
 
@@ -383,9 +372,9 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 
 **Quem vê:** o aviso de cobrança só aparece para **Cobrança** e **Diretoria**; o de compra, só para a **Diretoria**.
 
-**Quando sai:** quando alguém **registra o contato** (ligação, WhatsApp, e-mail ou visita, com o que foi conversado). Um contato resolve todos os avisos do projeto, e fica no histórico do cliente.
+**Quando sai:** quando alguém **registra o contato** (ligação, WhatsApp, e-mail ou reunião, com o que foi conversado). Um contato resolve todos os avisos do projeto, e fica no histórico do cliente.
 
-**O que não é:** não é tarefa nem próxima ação.
+**O que não é:** não é uma tarefa.
 
 ## Reunião de entrega
 
@@ -406,20 +395,20 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
   - **Congelados:** **prospects** com pelo menos um orçamento congelado.
   - **Perdidos:** **prospects** cujos orçamentos foram todos perdidos.
 
-  As duas últimas guardam prospects, e não orçamentos. Reabrir um orçamento o devolve ao quadro, e o prospect sai da aba.
+  As duas últimas guardam prospects, e não orçamentos. Reabrir um orçamento o devolve ao andamento, e o prospect sai da aba.
 - **Prioridade:** Alta, Média ou Baixa. Diz o quanto o negócio importa **para a Viktra**: valor, cliente estratégico, prazo.
-- **Temperatura:** Quente, Morno ou Frio. Diz o quanto **o cliente** está interessado. É diferente da prioridade. É escolhida à mão e não muda sozinha.
+- **Temperatura:** Quente, Morno ou Frio. Diz o quanto **o cliente** está interessado. É diferente da prioridade. Só existe na etapa **Em negociação**: é pedida ao entrar nela e apagada ao sair.
 - **Meta:** o que a empresa ou uma pessoa se propõe a fazer num **período** (mês, trimestre ou ano). Junta um **indicador**, **de quem** é (a empresa ou uma pessoa), o **alvo** e, se quiser, um **filtro** (setor ou origem). O CRM conta o realizado sozinho; ninguém digita. Código: `Goal` (`indicador`, `periodo`, `alvo`, `setor`, `origem`; pessoa vazia = empresa).
 - **Indicadores de meta:** *Prospecção*: novos leads, leads que viraram prospect, contatos registrados, follow-ups realizados (parte dos contatos), visitas técnicas feitas. *Funil*: orçamentos enviados, valor orçado enviado. *Fechamento*: valor fechado (soma dos orçamentos **ganhos**, pelo **valor fechado**), vendas fechadas. *Financeiro*: **valor recebido** (soma das baixas do período, pela data em que o dinheiro entrou; estorno não conta). *Pós-venda*: reuniões de pós-venda, projetos concluídos. Não são metas: taxa de conversão e ticket médio.
   - **Fechado, recebido e previsto:** *fechado* é o que se vendeu. *Recebido* é o que já entrou. *Previsto* é o que ainda deve entrar até o fim do período (parcelas que vencem nele; no período atual, também as já vencidas). O alvo da meta é fixo e só a Diretoria muda; o realizado sobe a cada baixa e desce no estorno.
-- **Crédito da meta:** quem leva o número. Venda e orçamento enviado: o responsável pelo orçamento. Lead: o responsável pelo lead. Contato: quem registrou. Visita e reunião: quem participou. Projeto concluído: o responsável técnico.
+- **Crédito da meta:** quem leva o número. Venda e orçamento enviado: o responsável pelo orçamento. Lead: o responsável pelo lead. Contato: quem registrou (um contato conta uma vez, mesmo com vários orçamentos). Visita e reunião: quem participou. Projeto concluído: o responsável técnico.
 - **Ritmo:** onde a barra da meta deveria estar hoje para bater no fim do período, contando dias úteis. *No ritmo*, *Abaixo do ritmo*, *Meta batida*, *Não batida* (período encerrado).
 - **Etapa:** a palavra vale para duas coisas.
-  - No **orçamento**, é a fase da venda (Novo … Negociação).
+  - No **orçamento**, é a fase da venda (Novo … Em negociação).
   - No **projeto**, é um passo da execução (veja Etapa do projeto).
   - Quando houver risco de confusão, diga "etapa da venda" ou "etapa da obra".
 - **Responsável:** a pessoa da Viktra que cuida daquele cadastro ou daquela venda. Não é o contato do cliente.
-- **Arquivar:** nada é apagado de verdade. Arquivar tira o registro das listas e dos painéis, guarda quem arquivou e por quê, e pode ser desfeito. Vale para prospects/clientes, orçamentos, empreendimentos/obras, projetos, reuniões e tarefas. Com a obra arquivada, os projetos dela ficam com etapas, contrato, agendamento e reunião de entrega parados até desarquivar.
+- **Arquivar:** nada é apagado de verdade. Arquivar tira o registro das listas e dos painéis, guarda quem arquivou e por quê, e pode ser desfeito. Vale para prospects/clientes, orçamentos, empreendimentos/obras, projetos, contatos e tarefas. Com a obra arquivada, os projetos dela ficam com etapas, contrato, agendamento e reunião de entrega parados até desarquivar.
 - **Filtros:** os filtros das listas **se somam** (responsável **e** setor **e** prioridade…).
 - **Usuário:** a conta com que cada pessoa da equipe **entra** no CRM. Tudo o que ela registra sai com o nome dela. Só **Admin** ou **Diretoria** cria contas; não existe cadastro aberto.
 - **Área (Comercial / Pós-venda):** os dois lados do CRM, trocados pelos botões no topo do menu. **Todos usam as duas áreas** e veem e editam os mesmos cadastros; a conta não fica presa a uma área. Ao entrar, abre a última área que a pessoa usou.
@@ -448,5 +437,5 @@ Orçamento (ORC, v1, v2…) ── ganho ── gera ──────▶ Proje
         │                                            └ contrato → agendamento → etapas → concluído
         ├── congelado ──▶ o prospect aparece em Leads → Congelados
         └── perdido ────▶ se todos foram perdidos, o prospect aparece em Leads → Perdidos
-                          (reabrir o orçamento devolve ao quadro)
+                          (reabrir o orçamento devolve ao andamento)
 ```

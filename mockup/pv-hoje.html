@@ -25,7 +25,7 @@ function render() {
   const atrasadas = V.etapasAtrasadas().filter(x => mine(x.e.resp || x.p.resp));
   V.verNovasTarefas().forEach(id => novas.add(id));
   const cobrar = V.podeCobrar() ? V.cobrancasPendentes() : null; /* dado restrito: só existe para Cobrança e Diretoria */
-  const reunioes = db.meetings.filter(m => V.ativo(m) && m.area === "posvenda" && daysFromToday(m.at) === 0);
+  const reunioes = db.contatos.filter(m => V.ativo(m) && V.ehReuniao(m) && m.area === "posvenda" && daysFromToday(m.at) === 0);
   page.innerHTML = `
   <div class="grid g2">
     <div>
@@ -54,9 +54,9 @@ function render() {
       </div>
     </div>
     <div>
-      <div id="h-tarefas">${V.tarefasHoje("posvenda", { todos: mine(null), novas })}</div>
+      <div id="h-tarefas">${V.tarefasHoje("posvenda", { novas })}</div>
       <div class="card"><h2>Reuniões de hoje</h2>
-        ${reunioes.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=reunioes">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)} · ${V.fmtDateTime(m.at)}</div></div></div>`).join("") || `<p class="empty">Nenhuma reunião de pós-venda hoje.</p>`}
+        ${reunioes.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=contatos">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)} · ${V.fmtDateTime(m.at)}</div></div></div>`).join("") || `<p class="empty">Nenhuma reunião de pós-venda hoje.</p>`}
       </div>
     </div>
   </div>`;

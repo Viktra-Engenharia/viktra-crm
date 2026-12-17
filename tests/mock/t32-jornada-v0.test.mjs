@@ -65,8 +65,8 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
     };
     const abrirProjeto = async () => { await menu("Pós-venda", "projetos.html"); await clicarLink(`projeto.html?id=${PRO}`); };
     let orc = "";
-    /* ainda em andamento: o cartão do quadro; ganho: a aba Ganhos da lista */
-    const abrirOrcamento = async ({ ganho = false } = {}) => { await menu("Comercial", "orcamentos.html"); if (ganho) await page.locator('[data-ver="ganha"]').click(); await page.locator(ganho ? `#page td a[href="orcamento.html?id=${orc}"]` : `a.dcard[data-id="${orc}"]`).click(); await page.waitForURL(new RegExp("orcamento\\.html\\?id=" + orc)); await page.locator("#o-info").waitFor(); };
+    /* ainda em andamento: a linha da lista; ganho: a aba Ganhos */
+    const abrirOrcamento = async ({ ganho = false } = {}) => { await menu("Comercial", "orcamentos.html"); if (ganho) await page.locator('[data-ver="ganha"]').click(); await page.locator(`#page td a[href="orcamento.html?id=${orc}"]`).click(); await page.waitForURL(new RegExp("orcamento\\.html\\?id=" + orc)); await page.locator("#o-info").waitFor(); };
     /* a tela de agora não pode ter nada de cobrança, recebimento, custo ou caixa */
     const semRestrito = async onde => { const html = await corpo(); assert.deepEqual(PROIBIDO.filter(x => html.includes(x)).map(x => `${onde}: aparece "${x}"`), []); };
     const contaSecao = () => page.locator("#p-etapas h2").textContent().then(lim);
@@ -77,7 +77,7 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       assert.equal(await abertas.count(), 0);
     };
 
-    await tc.test("32.01 01.01.1 01.02 01.03.2 01.04.1 João: lead, prospect, orçamento de Energia Solar, etapas, contato, próxima ação e tarefa ao Andrey", async () => {
+    await tc.test("32.01 01.01.1 01.02 01.03.2 01.04.1 João: lead, prospect, orçamento de Energia Solar, etapas, contato e tarefa ao Andrey", async () => {
       await entrar("joao");
       await menu("Comercial", "leads.html");
       await page.locator("#novo").click();
@@ -99,8 +99,6 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       await campo("titulo").fill("Solar 8 kWp Exemplo");
       await campo("setor").selectOption("Energia Solar");
       await campo("tipo").selectOption("Fotovoltaico residencial");
-      await campo("temp").selectOption("Quente");
-      await campo("acao").fill("Combinar a visita (Exemplo)");
       await campo("valor").fill("36000");
       await campo("local").selectOption("__novo");
       await campo("l_end").fill("Rua Exemplo das Acácias, 500");
@@ -110,25 +108,24 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       assert.match(await txt("#o-info"), new RegExp(`${NOME}.*R\\$ 36\\.000.*${EMP}`));
       assert.match(await txt("#o-etapas .st.cur"), /Novo/);
 
+      await page.locator("#acts summary").click();
+      await page.locator("#ed").click();
+      await campo("stage").selectOption("Aguardando envio");
+      await salvar();
+      assert.match(await txt("#o-etapas .st.cur"), /Aguardando envio/);
+
       await page.locator("#nv").click();
       await campo("link").fill("https://drive.google.com/drive/folders/exemplo-jornada");
       assert.equal(await campo("foi").isChecked(), true);
+      await campo("temp").selectOption("Quente");
       await salvar();
-      assert.match(await txt("#o-etapas .st.cur"), /Orçamento enviado/);
-      await page.locator("#acts summary").click();
-      await page.locator("#ed").click();
-      await campo("stage").selectOption("Negociação");
-      await salvar();
-      assert.match(await txt("#o-etapas .st.cur"), /Negociação/);
+      assert.match(await txt("#o-etapas .st.cur"), /Em negociação/);
 
       await page.locator("#ct").click();
-      await campo("kind").selectOption("Visita");
+      await campo("kind").selectOption("Visita técnica");
       await campo("text").fill("Visita feita: o cliente pediu condição especial (Exemplo)");
-      await campo("acao").fill("Levar a condição de pagamento (Exemplo)");
-      await campo("prox").fill(await off(2));
       await salvar();
-      assert.match(await txt("#o-acao"), /Levar a condição de pagamento \(Exemplo\)/);
-      assert.match(await txt(".tl"), /Visita · João.*pediu condição especial/);
+      assert.match(await txt("#o-contatos"), /Visita técnica .*João.*pediu condição especial/);
 
       await page.locator("#nt").click();
       await campo("t").fill("Aprovar a condição especial (Exemplo)");
@@ -143,7 +140,7 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
     await tc.test("32.02 01.04.3 02.02.1 02.02.2 Andrey: conclui a tarefa, informa o custo estimado e uma compra prevista", async () => {
       await entrar("andrey");
       await menu("Comercial", "hoje.html");
-      const linha = page.locator("#h-para-mim .tk", { hasText: "Aprovar a condição especial (Exemplo)" });
+      const linha = page.locator("#h-cliente .tk", { hasText: "Aprovar a condição especial (Exemplo)" });
       assert.match(lim(await linha.textContent()), new RegExp(`Orçamento: ${orc} · Solar 8 kWp Exemplo`));
       await linha.locator('[data-ta="concluir"]').click();
       assert.match(await toast(), /Tarefa concluída/);
@@ -162,16 +159,19 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       assert.equal(await txt("#c-v-prev"), "R$ " + PREVISTO);
     });
 
-    await tc.test("32.03 01.01.4 01.05 02.01.6 03.03.2 João: combina as parcelas e ganha; meta e Painel sobem, projeto com contrato + seis etapas e aviso", async () => {
+    await tc.test("32.03 01.01.4 01.05 02.01.6 03.03.2 João: combina as parcelas e ganha; meta, Ganhos e Painel acompanham, projeto com contrato + seis etapas e aviso", async () => {
       await entrar("joao");
       const numeros = async () => {
+        await menu("Comercial", "orcamentos.html");
+        await page.locator('[data-ver="ganha"]').click();
+        const qtd = await page.locator('#page tr[data-href^="orcamento.html"]').count(), soma = reais(await txt("#g-resumo .num"));
         await menu("Comercial", "index.html");
-        const qtd = Number(await txt("#k-ganhos .num")), soma = reais(await txt("#k-ganhos .sub"));
+        const noKanban = orc ? await page.locator(`#w-kanban .dcard[data-id="${orc}"]`).count() : 0;
         await menu("Comercial", "metas.html");
         const meta = page.locator("#m-quadro .card", { has: page.locator("h2", { hasText: /^João/ }) }).locator(".meta", { hasText: "Valor fechado" });
         const feito = reais(await meta.locator(".meta-foot .muted").textContent());
         await semRestrito("joao em metas.html");
-        return { qtd, soma, feito };
+        return { qtd, soma, feito, noKanban };
       };
       const antes = await numeros();
 
@@ -207,7 +207,8 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       await semRestrito("joao em projeto.html novo");
 
       const depois = await numeros();
-      assert.deepEqual([depois.qtd - antes.qtd, depois.soma - antes.soma, depois.feito - antes.feito], [1, 3600000, 3600000], "Painel e meta sobem 1 venda e R$ 36.000");
+      assert.deepEqual([depois.qtd - antes.qtd, depois.soma - antes.soma, depois.feito - antes.feito], [1, 3600000, 3600000], "Ganhos e meta sobem 1 venda e R$ 36.000");
+      assert.deepEqual([antes.noKanban, depois.noKanban], [1, 0], "o orçamento ganho sai do Kanban do Painel");
       await menu("Pós-venda", "pv-hoje.html");
       assert.match(await txt("#h-contratos"), new RegExp(`${PRO}.*${NOME}.*Contrato: a preparar`));
       await semRestrito("joao em pv-hoje.html");
@@ -312,7 +313,7 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
         await entrar(usuario);
         for (const [area, tela] of [["Pós-venda", "pv-hoje.html"], ["Comercial", "hoje.html"]]) {
           await menu(area, tela);
-          assert.ok(!(await txt("#h-avisar")).includes(PRO), `${usuario} em ${tela}: projeto só com aviso de compra não aparece`);
+          if (tela === "pv-hoje.html") assert.ok(!(await txt("#h-avisar")).includes(PRO), `${usuario} em ${tela}: projeto só com aviso de compra não aparece`);
           assert.ok(!(await corpo()).includes("Material do projeto comprado"), `${usuario} em ${tela}`);
           if (usuario === "joao") await semRestrito("joao em " + tela);
         }

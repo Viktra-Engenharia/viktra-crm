@@ -5,13 +5,12 @@
 <body>
 <script src="assets/app.js"></script>
 <script src="assets/tarefas.js"></script>
-<script src="assets/graficos.js"></script>
 <script>
-const { esc, money, fmtDate, rel, daysFromToday, fold } = V;
+const { esc, money, fmtDate, fold } = V;
 const cobra = V.podeCobrar(); /* recebido, a receber, vencido e situação do pagamento só aparecem para Cobrança e Diretoria */
 const PAGS = [["sem", "Sem forma de pagamento"], ["nada", "Nada pago"], ["parcial", "Pago parcialmente"], ["total", "Pago"], ["atrasado", "Com parcela vencida"]];
 const st = { ver: V.qs("ver") === "ganha" ? "ganha" : "aberta", q: "", resp: "", setor: "", temp: "", prio: "", quem: "", pag: cobra && PAGS.some(([k]) => k === V.qs("pag")) ? V.qs("pag") : "" };
-const page = V.layout("orcamentos.html", "Orçamentos", "Do primeiro contato ao fechamento. Arraste os cartões entre as etapas; clique para abrir o orçamento.", `<button class="btn" id="gerar">Gerar Orçamento</button>`);
+const page = V.layout("orcamentos.html", "Orçamentos", "Do primeiro contato ao fechamento. Mude a etapa direto na lista; clique na linha para abrir o orçamento.", `<button class="btn" id="gerar">Gerar Orçamento</button>`);
 document.getElementById("gerar").onclick = () => V.dealForm(null, null, d => { location.href = "orcamento.html?id=" + d.id; });
 const VER = [["aberta", "Em andamento"], ["ganha", "Ganhos"]];
 
@@ -25,17 +24,16 @@ function filtered(status) {
     .filter(d => { if (!st.q) return true; const c = V.client(d.clientId); const o = d.local && V.local(d.local); return fold(`${d.id} ${d.titulo} ${c.nome} ${c.psp} ${c.cli || ""} ${o ? o.id + " " + (o.obr || "") + " " + o.end : ""}`).includes(nq); });
 }
 function pagOk(d) { const g = V.pgto(d); return st.pag === "atrasado" ? g.atrasadas.length > 0 : g.status === st.pag; }
-function card(d) {
-  const c = V.client(d.clientId); const late = d.prox && daysFromToday(d.prox) < 0; const o = d.local && V.local(d.local);
-  return `<a class="dcard ${late ? "late" : d.temp === "Quente" ? "quente" : ""}" draggable="true" data-id="${d.id}" href="orcamento.html?id=${d.id}">
-    <div class="nm">${esc(c.nome)}</div><div class="small"><span class="code">${d.id}</span>${d.link ? ` <span title="Orçamento no Drive">📎</span>` : ""} · <span class="code">${esc(c.psp)}</span> ${V.clientTag(c)}</div>
-    <div>${esc(d.titulo)}</div><div class="small muted">${o ? `📍 ${esc(V.lcode(o))} · ${esc(o.end)}` : "📍 local a definir"}</div>
-    <div class="small" style="display:flex;justify-content:space-between;gap:6px;margin-top:4px;flex-wrap:wrap"><b>${d.valor ? money(d.valor) : "sem valor"}</b><span>${V.prioTag(d.prio)} ${V.tempTag(d.temp)}</span></div>
-    <div class="small">${String(d.acao || "").trim() ? `Ação: ${esc(d.acao)}` : `<span class="tag alta">sem próxima ação</span>`}</div>
-    <div class="small ${late ? "" : "muted"}" style="${late ? "color:var(--danger);font-weight:700" : ""}">Prazo: ${d.prox ? (late ? "atrasado · " : "") + rel(d.prox) : String(d.acao || "").trim() ? `<span class="tag alta">sem prazo</span>` : "—"}</div>
-    <div class="small muted">${esc(d.resp)}</div></a>`;
-}
 V.live(render);
+function linha(d) {
+  const c = V.client(d.clientId); const o = d.local && V.local(d.local);
+  return `<tr class="click" data-href="orcamento.html?id=${d.id}" data-id="${d.id}"><td class="nowrap-wide">${V.L.orc(d)}${d.link ? ` <span title="Orçamento no Drive">📎</span>` : ""}</td>
+    <td><b>${esc(c.nome)}</b><div class="small"><span class="code">${esc(c.psp)}</span> ${V.clientTag(c)}</div></td><td>${esc(d.titulo)}</td>
+    <td class="small">${o ? `<span class="code">${esc(V.lcode(o))}</span><div class="muted">${esc(o.end)}</div>` : `<span class="muted">a definir</span>`}</td>
+    <td class="right">${d.valor ? money(d.valor) : `<span class="muted small">sem valor</span>`}</td>
+    <td><select class="etapa" aria-label="Etapa de ${d.id}">${V.opts(V.STAGES, d.stage)}</select></td>
+    <td>${V.tempTag(d.temp) || `<span class="muted">—</span>`}</td><td>${V.prioTag(d.prio) || `<span class="muted">—</span>`}</td><td class="small">${esc(d.resp)}</td></tr>`;
+}
 function render() {
   const list = filtered(st.ver);
   const total = V.db.deals.filter(d => d.status === st.ver && V.ativo(d)).length;
@@ -55,8 +53,9 @@ function render() {
     </div>`;
   let body;
   if (st.ver === "aberta") {
-    body = `<div style="margin-bottom:12px">${V.funilHtml(list)}</div><div class="kanban">${V.STAGES.map(s => { const ds = list.filter(d => d.stage === s);
-      return `<div class="col" data-stage="${esc(s)}"><h3><span>${esc(s)}</span><span>${ds.length}</span></h3><div class="sum">${money(ds.reduce((t, d) => t + d.valor, 0))}</div>${ds.map(card).join("")}</div>`; }).join("")}</div>`;
+    const ordem = d => V.STAGES.indexOf(d.stage);
+    body = `<div class="card" style="overflow-x:auto"><table class="lista-orc" id="lista"><tr><th>Orçamento</th><th>Cliente</th><th>Título</th><th>Local</th><th class="right">Valor</th><th>Etapa</th><th>Temperatura</th><th>Prioridade</th><th>Responsável</th></tr>
+      ${[...list].sort((a, b) => ordem(a) - ordem(b) || b.valor - a.valor).map(linha).join("") || `<tr><td colspan="9" class="empty">Nenhum orçamento em andamento.</td></tr>`}</table></div>`;
   } else {
     const soma = f => list.reduce((t, d) => t + f(d, cobra ? V.pgto(d) : null), 0);
     const fechado = soma(d => V.cents(d.valor)), recebido = cobra ? soma((d, g) => V.cents(g.pago)) : 0, aReceber = cobra ? soma((d, g) => V.cents(g.saldo)) : 0, vencido = cobra ? soma((d, g) => g.atrasadas.reduce((t, a) => t + V.cents(a.saldo), 0)) : 0;
@@ -74,27 +73,22 @@ function render() {
   [["f-resp", "resp"], ["f-setor", "setor"], ["f-prio", "prio"], ["f-temp", "temp"], ["f-quem", "quem"]].forEach(([id, k]) => page.querySelector("#" + id).onchange = e => { st[k] = e.target.value; render(); });
   if (st.ver === "ganha" && cobra) page.querySelector("#f-pag").onchange = e => { st.pag = e.target.value; render(); };
   const lp = page.querySelector("#limpar"); if (lp) lp.onclick = e => { e.preventDefault(); Object.assign(st, { q: "", resp: "", setor: "", temp: "", prio: "", quem: "", pag: "" }); render(); };
-  page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a")) location.href = tr.dataset.href; });
-  page.querySelectorAll(".dcard").forEach(el => { el.ondragstart = e => { document.body.dataset.dragging = "1"; e.dataTransfer.setData("text/plain", el.dataset.id); e.dataTransfer.effectAllowed = "move"; }; el.ondragend = () => { document.body.dataset.dragging = ""; }; });
-  page.querySelectorAll(".col").forEach(col => {
-    col.ondragover = e => { e.preventDefault(); col.classList.add("over"); };
-    col.ondragleave = () => col.classList.remove("over");
-    col.ondrop = e => { e.preventDefault(); col.classList.remove("over");
-      const d = V.deal(e.dataTransfer.getData("text/plain")); if (!d || d.stage === col.dataset.stage) return;
-      if (!V.needActor()) return;
-      if (col.dataset.stage === "Orçamento enviado" && !d.orcEnviado) d.orcEnviado = V.off(0);
-      V.track(d.id, "Etapa", d.stage, col.dataset.stage); d.stage = col.dataset.stage; V.save(); V.toast(`${d.id} movido para “${d.stage}”.`); render(); };
+  page.querySelectorAll("tr[data-href]").forEach(tr => tr.onclick = e => { if (!e.target.closest("a, select")) location.href = tr.dataset.href; });
+  /* o select volta à etapa atual antes de mover: se a janela da temperatura for cancelada, a lista continua dizendo a verdade */
+  page.querySelectorAll("select.etapa").forEach(sel => sel.onchange = () => {
+    const d = V.deal(sel.closest("tr").dataset.id), etapa = sel.value;
+    sel.value = d.stage;
+    V.moverEtapa(d, etapa, render);
   });
 }
 render();
-V.tutorial("orcamentos-v7", [
-  { title: "Orçamentos", text: "Cada cartão é um orçamento: nasce no primeiro contato e guarda o valor e o link do arquivo no Drive (📎). As colunas são as etapas da venda." },
+V.tutorial("orcamentos-v9", [
+  { title: "Orçamentos", text: "Cada linha é um orçamento: nasce no primeiro contato e guarda o valor e o link do arquivo no Drive (📎). A coluna <b>Etapa</b> mostra em que ponto da venda ele está." },
   { sel: "#gerar", title: "Gerar Orçamento", text: "Escolha o prospect ou cadastre um novo aqui mesmo, depois o empreendimento (ou cadastre um novo) e preencha o orçamento. Tudo é criado de uma vez só: se algo estiver errado, nada é salvo." },
-  { sel: "#ver", title: "Em andamento e ganhos", text: "O quadro mostra só o que está <b>em andamento</b>. Os <b>ganhos</b> ficam na outra lista, cada um com o projeto que gerou" + (cobra ? ", quanto já foi pago e a situação do pagamento. A faixa de cima soma o fechado, o recebido, o que falta receber e o vencido. O filtro <b>Pagamento</b> mostra, por exemplo, só as parcelas vencidas." : ". A faixa de cima soma o valor fechado.") },
+  { sel: "#ver", title: "Em andamento e ganhos", text: "A lista mostra só o que está <b>em andamento</b>. Os <b>ganhos</b> ficam na outra lista, cada um com o projeto que gerou" + (cobra ? ", quanto já foi pago e a situação do pagamento. A faixa de cima soma o fechado, o recebido, o que falta receber e o vencido. O filtro <b>Pagamento</b> mostra, por exemplo, só as parcelas vencidas." : ". A faixa de cima soma o valor fechado.") },
   { sel: "#lk-leads", title: "Congelados e perdidos", text: "Quem tem orçamento congelado ou perdeu todos os orçamentos aparece na tela <b>Leads</b>, nas abas <b>Congelados</b> e <b>Perdidos</b>, com a data para retomar." },
   { sel: ".filters", title: "Filtros", text: "Os filtros <b>se somam</b>: por exemplo, responsável João <b>e</b> prioridade alta <b>e</b> só quem já é cliente. “Limpar filtros” volta a mostrar tudo." },
-  { sel: "#w-funil", title: "Funil por etapa", text: "Quantos orçamentos há em cada etapa e quanto vale cada uma. O funil <b>segue os filtros</b>: com um responsável escolhido, mostra só o dele. Não aparece em Ganhos." },
-  { sel: ".dcard", title: "Cartão", text: "<b>Prioridade</b> = quanto o negócio importa para a Viktra. <b>Temperatura</b> = interesse do cliente. A marca <b>JÁ É CLIENTE</b> avisa que não é o primeiro contato. Cada cartão mostra a <b>próxima ação</b> e o prazo; borda vermelha = prazo vencido; <b>sem próxima ação</b> = orçamento antigo a completar. <b>Arraste</b> para mudar de etapa; <b>clique</b> para abrir." },
+  { sel: "#lista", title: "Lista", text: "Os orçamentos aparecem na ordem das etapas e, dentro de cada uma, do maior valor para o menor. <b>Prioridade</b> = quanto o negócio importa para a Viktra. <b>Temperatura</b> = interesse do cliente. A marca <b>JÁ É CLIENTE</b> avisa que não é o primeiro contato. Troque a <b>Etapa</b> na própria linha (ao escolher Em negociação, o sistema pede a temperatura; ao sair dela, ela é apagada); <b>clique</b> na linha para abrir." },
 ]);
 </script>
 </body>
