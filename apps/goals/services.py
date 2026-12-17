@@ -2,7 +2,8 @@
 
 Money targets are in centavos. expected_version is the version the person saw: anything newer raises StaleObject.
 Only Diretoria creates, edits, copies and archives goals (§4.8).
-The CRM counts what was done from the records; archived ones do not count.
+The CRM counts what was done from the records; archived ones do not count, except a won quote and its
+project, which archiving only hides (§4.3).
 """
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -198,6 +199,11 @@ def _store(save):
         raise GoalError(REPEATED) from None
 
 
+def _counted(prefix=""):
+    """Quotes that count: the live ones and the won ones, even archived."""
+    return Q(**{f"{prefix}archived_at": None}) | Q(**{f"{prefix}status": Status.WON})
+
+
 def _business_days(start, end):
     """Monday to Friday from start up to, not including, end."""
     return sum((start + timedelta(days=i)).weekday() < 5 for i in range((end - start).days))
@@ -223,7 +229,7 @@ def _count(goal, first, last, today):
         return records.filter(**{field: value for field, value in filters.items() if value})
 
     def quotes(date_field):
-        return only(Quote.objects.filter(**{f"{date_field}__range": period}),
+        return only(Quote.all_objects.filter(_counted(), **{f"{date_field}__range": period}),
                     responsible=member, sector=goal.sector, origin=goal.origin)
 
     def total(records, field):
@@ -246,13 +252,17 @@ def _count(goal, first, last, today):
             return total(quotes("closed_on").filter(status=Status.WON), "value")
         case Indicator.VALUE_RECEIVED:
             # Whatever the status: money received before a cancelled sale keeps counting (§4.3).
-            payments = Payment.objects.filter(reversed_on=None, paid_on__range=period,
-                                              installment__quote__archived_at=None)
+            payments = Payment.objects.filter(_counted("installment__quote__"), reversed_on=None,
+                                              paid_on__range=period)
             return total(only(payments, installment__quote__responsible=member,
                               installment__quote__sector=goal.sector,
                               installment__quote__origin=goal.origin), "value")
         case Indicator.COMPLETED_PROJECTS:
-            projects = Project.objects.filter(status=ProjectStatus.DONE, completed_on__range=period)
+            # A won quote's latest project counts even archived; earlier ones belong to cancelled sales.
+            newer = Project.all_objects.filter(quote=OuterRef("quote"), pk__gt=OuterRef("pk"))
+            projects = Project.all_objects.filter(
+                Q(archived_at=None) | (Q(quote__status=Status.WON) & ~Exists(newer)),
+                status=ProjectStatus.DONE, completed_on__range=period)
             return only(projects, technical_responsible=member, sector=goal.sector).count()
 
     # The rest counts contacts that already happened: a delivery meeting only booked is not one yet.

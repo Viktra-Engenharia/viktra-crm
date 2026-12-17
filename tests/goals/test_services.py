@@ -232,3 +232,33 @@ def test_received_value_counts_payments_by_date_without_reversed_ones(ana, bia):
                                reversed_by=bia if reversed_on else None)
 
     assert goals.goal_progress(bia, goal(ana, Indicator.VALUE_RECEIVED), TODAY).done == 100
+
+
+def test_archiving_a_won_quote_or_its_project_only_hides_it(ana):
+    sold = make_won_quote(ana, sent_on=date(2026, 3, 5))
+    project = make_project(sold, status=ProjectStatus.DONE, completed_on=date(2026, 3, 12))
+    installment = Installment.objects.create(quote=sold, method=PaymentMethod.PIX, value=sold.value,
+                                             due_date=date(2026, 3, 12))
+    Payment.objects.create(installment=installment, value=1_000, paid_on=date(2026, 3, 12),
+                           method=PaymentMethod.PIX, registered_by=ana)
+    # A cancelled sale and an archived quote never won stay out, with their projects.
+    cancelled = make_won_quote(ana, status=Status.CANCELLED, status_note="desistiu", sent_on=None)
+    dropped = make_project(cancelled, status=ProjectStatus.DONE, completed_on=date(2026, 3, 12))
+    lost = make_won_quote(ana, status=Status.LOST, loss_class="price", sent_on=date(2026, 3, 5))
+    for record in (sold, project, cancelled, dropped, lost):
+        record.archive("limpeza")
+
+    counted = {indicator: done(ana, indicator) for indicator in (
+        Indicator.SALES, Indicator.VALUE_WON, Indicator.QUOTES_SENT, Indicator.VALUE_SENT,
+        Indicator.VALUE_RECEIVED, Indicator.COMPLETED_PROJECTS)}
+
+    assert list(counted.values()) == [1, sold.value, 1, sold.value, 1_000, 1]
+
+
+def test_the_project_of_a_cancelled_sale_stays_out_after_winning_again(ana):
+    quote = make_won_quote(ana)
+    first = make_project(quote, status=ProjectStatus.DONE, completed_on=date(2026, 3, 12))
+    first.archive("Venda cancelada: exemplo")
+    make_project(quote)
+
+    assert done(ana, Indicator.COMPLETED_PROJECTS) == 0

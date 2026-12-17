@@ -9,8 +9,8 @@ from apps.money import services as money
 from apps.people.models import Client
 from apps.projects.models import NoticeEvent, NoticeKind, Project, StageKind
 from apps.sales import services
-from apps.sales.catalogs import Sector, ServiceType
-from apps.sales.models import LossClass, Quote, Stage, Status, Temperature
+from apps.sales.catalogs import GENERIC_CHECKLIST, Sector, ServiceType
+from apps.sales.models import ChecklistTemplate, LossClass, Quote, Stage, Status, Temperature
 from apps.sales.services import SalesError
 from apps.sites.models import Site, SiteType
 from tests.people.factories import make_client, make_lead
@@ -325,3 +325,16 @@ def test_a_cancelled_sale_is_won_again_with_a_new_signature(ana, chefe, quote, s
     sign(ana, quote)
     win(ana, quote, site)
     assert (Project.objects.count(), Project.all_objects.count()) == (1, 2)
+
+
+# --- the checklist follows the quote (§3.3) ---
+
+def test_a_new_quote_gets_its_checklist_and_a_new_type_changes_it(ana, quote):
+    def names():
+        return [item.name for item in quote.checklist.filter(archived_at=None)]
+
+    assert names() == list(GENERIC_CHECKLIST)
+
+    ChecklistTemplate.objects.create(service_type=ServiceType.SOLAR_RURAL, items=["Conta de luz rural"])
+    act(services.update_quote, ana, quote, service_type=ServiceType.SOLAR_RURAL)
+    assert names() == ["Conta de luz rural"]

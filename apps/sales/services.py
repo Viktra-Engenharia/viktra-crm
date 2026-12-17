@@ -21,6 +21,7 @@ from apps.people.services import (PeopleError, acting_member, check_fields, conv
 from apps.projects.models import Project
 from apps.projects.services import ProjectError, archive_cancelled_project, create_project
 from apps.sales.catalogs import SECTOR_TYPES
+from apps.sales.checklists import create_items
 from apps.sales.models import LossClass, Priority, Quote, Stage, Status, Temperature
 from apps.sites.models import Site
 from apps.sites.services import ensure_work_code
@@ -47,7 +48,7 @@ def _operation(rule):
 
 def _lock(quote: Quote, expected_version: int) -> Quote:
     """The quote as it is now, locked, provided the person saw this version of it."""
-    current = Quote.all_objects.select_for_update().get(pk=quote.pk)
+    current = Quote.all_objects.select_for_update(no_key=True).get(pk=quote.pk)
     if current.version != expected_version:
         raise StaleObject()
     if current.is_archived:
@@ -163,6 +164,7 @@ def create_quote(actor: TeamMember, *, title: str, sector: str, service_type: st
     _set_stage(quote, stage, temperature, sent_on)
     _check(quote)
     quote.save()
+    create_items(actor, quote)
     return quote
 
 
@@ -172,6 +174,7 @@ def update_quote(actor: TeamMember, quote: Quote, expected_version: int, **chang
     if changes.keys() - EDITABLE:
         raise SalesError("Este campo não pode ser alterado por aqui.")
     quote = _lock(quote, expected_version)
+    service_type = quote.service_type
     responsible = changes.pop("responsible", quote.responsible)
     # A closed quote may keep someone who has left.
     if quote.status == Status.OPEN or getattr(responsible, "pk", None) != quote.responsible_id:
@@ -186,7 +189,10 @@ def update_quote(actor: TeamMember, quote: Quote, expected_version: int, **chang
                changes.pop("sent_on", None))
     for name, new in changes.items():
         setattr(quote, name, new.strip() if isinstance(new, str) else new)
-    return _save(quote, expected_version)
+    _save(quote, expected_version)
+    if quote.service_type != service_type:
+        create_items(actor, quote)
+    return quote
 
 
 @_operation
