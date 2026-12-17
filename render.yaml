@@ -1,0 +1,17 @@
+# Render Blueprint. No value of any secret belongs in this file.
+services:
+  - type: web
+    name: viktra-crm
+    runtime: python
+    plan: free
+    region: virginia
+    branch: main
+    healthCheckPath: /health
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn config.wsgi --workers 2 --timeout 60
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: CRM_SECRET_KEY
+        generateValue: true

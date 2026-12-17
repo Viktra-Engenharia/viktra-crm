@@ -61,9 +61,9 @@ Order inside phases 1–3: models and rules with tests first, then screens, then
 | Service | What | State |
 |---|---|---|
 | Supabase | project in `us-east-1`, free | created |
-| Render | account linked to the `Viktra-Engenharia` GitHub organisation | to create |
+| Render | account linked to the `Viktra-Engenharia` GitHub organisation | account created; GitHub link pending |
 | GitHub | private repository `viktra-crm-backup` | to create |
-| Google Drive | backup folder, authorised once for `rclone` | to create |
+| Google Drive | backup folder, authorised once for `rclone` | folder created; authorisation pending |
 
 **First deploy (Task 7):** Supabase → turn the Data API off, copy the *session pooler* string → Render Blueprint from `render.yaml` → paste `DATABASE_URL?sslmode=require` in Render → deploy → `create_first_admin` run from the developer PC with `DATABASE_URL` set for that one command → log in from a phone.
 
@@ -91,11 +91,16 @@ File map: `config/` (settings, urls) · `apps/core/` (codes, accounts, audit, ac
 
 **Produces:** environment `DATABASE_URL` (required), `CRM_SECRET_KEY`, `CRM_DEBUG`, `CRM_ALLOWED_HOSTS`, `CRM_CSRF_TRUSTED_ORIGINS`; `GET /health` → `{"status": "ok", "db": true, "last_backup_age_hours": null}`, `503` without database.
 
-- [ ] Install Python 3.14 (`py install 3.14`), create `.venv`; start PostgreSQL with Docker using the Supabase major version; write `.env`.
-- [ ] Write tests: `test_postgres_engine`, `test_locale`, `test_no_secret_in_settings_file`, `test_health_ok`, `test_health_503_when_db_down`, `test_local_date_after_21h` (clock at 2026-12-31 23:30 São Paulo → `localdate()` is 31/12), `test_guard_refuses_remote_database_host`.
-- [ ] Run `python -m pytest` → FAIL. Implement. Run → PASS.
-- [ ] Add the CI job `unit` with a PostgreSQL service; pin every dependency version.
-- [ ] Commit `chore: django skeleton, ci and health`; push; Actions green.
+- [x] Install Python 3.14, create `.venv`; start PostgreSQL with Docker using the Supabase major version; write `.env`.
+- [x] Write tests: `test_postgres_engine`, `test_locale`, `test_no_secret_in_settings_file`, `test_health_ok`, `test_health_503_when_db_down`, `test_local_date_after_21h` (clock at 2026-12-31 23:30 São Paulo → `localdate()` is 31/12), `test_guard_refuses_remote_database_host`.
+- [x] Run `python -m pytest` → FAIL. Implement. Run → PASS.
+- [x] Add the CI job `unit` with a PostgreSQL service; pin every dependency version.
+- [x] Commit `chore: django skeleton, ci and health`; push; Actions green.
+
+**Done 2026-12-17.** Differences from the text above: the Python version is pinned in `.python-version`;
+a database host that is not local gets `sslmode=require` from the settings; `RENDER_EXTERNAL_HOSTNAME`
+fills the allowed host and CSRF origin, so Render only asks for `DATABASE_URL`. `render.yaml` and
+`tests/core/test_deploy_settings.py` (Task 7) were written now, so the Render service can be created early.
 
 ### Task 2: Theme, phone layout and PWA
 
