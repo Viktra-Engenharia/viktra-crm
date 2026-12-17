@@ -1,0 +1,78 @@
+# Viktra CRM — Plano de execução em ondas
+
+> **Para os agentes:** cada fatia é uma ordem de serviço fechada. Leia este arquivo, a especificação citada e faça só a sua fatia.
+
+**Objetivo:** entregar o CRM real (Fases 0 a 3 e o fechamento) em ondas paralelas, cada onda testada, revisada e publicada.
+
+**Especificação:** `docs/system-design.md` (regras) · `mockup/` (telas) · `mockup/GLOSSARIO.md` (palavras) · `2026-12-17-desenvolvimento-e-deploy.md` (infraestrutura e testes da Fase 0). Onde protótipo e especificação divergirem, pare e reporte.
+
+**Já no ar:** Django 6.1 em Python 3.14, Supabase (PostgreSQL 17), Render com deploy automático após o CI, visual e menu.
+
+## Regras de todo agente
+
+- Repositório público: nenhum segredo, endereço de banco de produção ou dado real. Testes e seeds com dados inventados.
+- Só banco local (`127.0.0.1:5433`). Cada agente paralelo usa o seu nome de banco (`DATABASE_URL=postgres://postgres@127.0.0.1:5433/viktra_<fatia>`).
+- Código e identificadores em inglês; todo texto visível em pt-BR, com as palavras do glossário.
+- Regras de negócio em `apps/<app>/services.py`, verificadas no servidor; views finas; nada é apagado (arquivar e restaurar); pessoas são chaves estrangeiras; dinheiro em centavos inteiros.
+- Teste primeiro (ver falhar, implementar, ver passar). Poucos testes, um por regra.
+- Sem upload de arquivo; documentos são links `https`.
+- Commits em português, **sem nenhuma atribuição a IA**. Ninguém faz push: só o orquestrador.
+- Não editar arquivos fora da sua fatia. Se precisar (modelo novo, dependência, `settings.py`), reporte em vez de editar.
+
+## Convenções que permitem trabalhar em paralelo
+
+| Assunto | Regra |
+|---|---|
+| Apps | `core` (contas, códigos, auditoria, acesso, listas vivas, backup), `people` (Lead, Client), `sites`, `sales` (Quote, checklists), `projects` (Project, Etapa, avisos), `money`, `work` (Contact, Task), `goals` |
+| Rotas | cada app tem `urls.py` já incluído; nome da rota = item do menu (`hoje`, `orcamentos`, `leads`, `prospects`, `empreendimentos`, `metas`, `pv_painel`, `pv_hoje`, `clientes`, `projetos`, `obras`, `fluxo`) |
+| Acesso | cada app declara `ROUTES = {nome: nível}` em `access.py`; rota não declarada é negada |
+| Telas | `apps/<app>/templates/<app>/`; CSS novo em `static/css/<app>.css` |
+| Migrações | modelos de domínio criados uma única vez (onda 1); depois, só o orquestrador autoriza migração |
+| Contratos | a onda 1 fixa as assinaturas dos serviços entre apps (com `NotImplementedError`), para as regras serem escritas em paralelo |
+
+## Ondas
+
+| Onda | Fatia | Entrega | Modelo |
+|---|---|---|---|
+| **0 Fundação** | F1 | Tarefas 3 e 4 do plano de infraestrutura (códigos, auditoria, arquivo, login, perfis, tabela de acesso), esqueleto dos apps, `DataVersion` e `BackupRun` | Opus, médio |
+| **1 Base** | A | modelos e migrações de todo o domínio (§3) e assinaturas dos serviços | Opus, médio |
+| | B | listas vivas (Tarefa 6) | Sonnet, alto |
+| | C | jornadas no navegador (Tarefa 5) | Sonnet, médio |
+| | D | backup, aviso de atraso e scripts de restauração (Tarefa 8, parte de código) | Sonnet, médio |
+| **2 Regras** | R1 | leads, prospects, empreendimentos (§3.1, §4.1) | Sonnet, médio |
+| | R2 | orçamentos, contrato, ganhar e cancelar venda, projetos e etapas (§4.2, §4.3, §4.5) | Opus, médio |
+| | R3 | parcelas, baixas, estornos, cobranças, custos, fluxo de caixa (§4.7) | Sonnet, alto |
+| | R4 | contatos, tarefas, Retomar contato, avisos, checklists, metas (§4.4, §4.6, §4.9) | Sonnet, alto |
+| **3 Comercial** | S1 | Leads, Prospects, Empreendimentos | Sonnet, médio |
+| | S2 | Orçamentos: lista, Kanban, página do orçamento | Sonnet, alto |
+| | S3 | Hoje e registro de contatos | Sonnet, médio |
+| | S4 | Painel e Metas | Sonnet, médio |
+| **4 Pós-venda** | P1 | Clientes e Obras | Sonnet, médio |
+| | P2 | Projetos: lista, etapas, contrato, reunião de entrega, avisos | Sonnet, alto |
+| | P3 | Hoje e Painel do pós-venda | Sonnet, médio |
+| **5 Dinheiro** | M1 | telas de pagamentos e cobranças | Sonnet, alto |
+| | M2 | custos, fluxo de caixa, avanço autorizado, alertas restritos | Sonnet, alto |
+| **6 Fechamento** | X | exportar e anonimizar pessoa, aviso de privacidade, `RUNBOOK.md`, revisão geral de segurança | Sonnet; revisão Opus |
+
+Dependências: cada onda parte da anterior já integrada. Dentro da onda as fatias correm juntas, em cópias separadas do repositório (worktrees).
+
+## Porta de saída de cada onda
+
+1. Integrar as fatias na `main` local.
+2. O orquestrador roda `python -m pytest` e as jornadas; não vale o relato do agente.
+3. Um revisor (Sonnet, alto) lê o diff da onda contra a especificação: regras, permissões por perfil, telefone a 375 px.
+4. Corrigir, fazer push, esperar o CI verde e conferir `/health` no Render.
+5. Falhou: uma nova tentativa no mesmo modelo com o erro; falhou de novo, sobe um nível.
+
+## Depende do dono (não trava o código)
+
+| Quando | O quê |
+|---|---|
+| após a onda 0 | criar o primeiro usuário Diretoria (um comando no computador, com a conexão do banco) |
+| onda 1 (D) | repositório privado de backup, chave `age` guardada, autorização do `rclone` |
+| antes de dado real | restauração testada e aviso de privacidade |
+| após a onda 4 | migração manual dos registros abertos e duas semanas em paralelo |
+
+## Fora deste plano
+
+Geração de documentos, lembretes de manutenção, notificações no celular, upload de arquivos.
