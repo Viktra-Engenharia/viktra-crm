@@ -1,0 +1,5 @@
+{# title, help (one line), and optionally action_label + action_url (a dialog route). #}
+<div class="pagehead">
+  <div><div class="crumb">{{ area_label }}</div><h1>{{ title }}</h1>{% if help %}<p class="muted">{{ help }}</p>{% endif %}</div>
+  {% if action_url %}<div class="actions"><button type="button" class="btn" hx-get="{{ action_url }}" hx-target="#ui-dialog">{{ action_label }}</button></div>{% endif %}
+</div>

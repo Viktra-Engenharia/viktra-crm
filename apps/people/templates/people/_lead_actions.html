@@ -1,0 +1,14 @@
+{# The actions of one row (`lead`); later slices add theirs here. #}
+<div class="acoes">
+  {% if lead.archived_at %}
+  <button type="button" class="btn ghost sm" hx-post="{% url 'lead_restore' lead.pk %}" hx-vals='{"version": {{ lead.version }}}' hx-target="#ui-dialog">Desarquivar</button>
+  {% else %}
+  <button type="button" class="btn sm" hx-get="{% url 'lead_convert' lead.pk %}" hx-target="#ui-dialog">Virar prospect</button>
+  {% endif %}
+  <details class="more"><summary class="btn ghost sm">Mais ▾</summary>
+    <div class="menu">
+      <button type="button" hx-get="{% url 'lead_history' lead.pk %}" hx-target="#ui-dialog">Histórico</button>
+      {% if not lead.archived_at %}<button type="button" hx-get="{% url 'lead_archive' lead.pk %}" hx-target="#ui-dialog">Arquivar</button>{% endif %}
+    </div>
+  </details>
+</div>

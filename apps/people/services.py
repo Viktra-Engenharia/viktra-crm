@@ -221,3 +221,45 @@ def release_client_code(actor: TeamMember, client: Client) -> None:
             with use_actor(me):
                 stored.save()
     client.refresh_from_db(fields=["cli_code", "version", "updated_by", "updated_at"])
+
+
+def _locked_lead(lead, expected_version):
+    """The lead as it is now, locked: still a lead, and in the version the person saw."""
+    stored = Lead.all_objects.select_for_update(no_key=True).get(pk=lead.pk)
+    converted = Client.all_objects.filter(lead=stored).first()
+    if converted is not None:
+        raise PeopleError(f"Este lead já virou o prospect {converted.psp_code}.")
+    if stored.version != expected_version:
+        raise StaleObject()
+    return stored
+
+
+def archive_lead(actor: TeamMember, lead: Lead, expected_version: int, *, reason: str) -> Lead:
+    """§0 and §3.2: archive, never delete."""
+    with transaction.atomic():
+        me = acting_member(actor)
+        stored = _locked_lead(lead, expected_version)
+        if stored.is_archived:
+            raise PeopleError("Este lead já está arquivado.")
+        if not reason.strip():
+            raise PeopleError("Informe o motivo para arquivar.")
+        with use_actor(me):
+            stored.archive(reason)
+    return stored
+
+
+def restore_lead(actor: TeamMember, lead: Lead, expected_version: int, *,
+                 responsible: TeamMember | None = None) -> Lead:
+    """§0: bring an archived lead back, with someone active to look after it."""
+    with transaction.atomic():
+        me = acting_member(actor)
+        stored = _locked_lead(lead, expected_version)
+        if not stored.is_archived:
+            raise PeopleError("Este lead não está arquivado.")
+        if responsible is not None:
+            stored.responsible = _active_responsible(responsible)
+        elif not stored.responsible.active:
+            raise PeopleError(f"{stored.responsible.name} não está mais na equipe. Escolha quem assume o lead.")
+        with use_actor(me):
+            stored.restore()
+    return stored

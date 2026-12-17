@@ -1,0 +1,19 @@
+{# title, and rows = apps.core.screens.history_rows(...) #}
+{% load fmt %}
+<h2 id="ui-dialog-title">{{ title }}</h2>
+{% if rows %}
+<table class="cartoes">
+  <tr class="cab"><th>Quando</th><th>Quem</th><th>Campo</th><th>De</th><th>Para</th></tr>
+  {% for row in rows %}
+  <tr>
+    <td data-l="Quando" class="small">{{ row.at|date_br }} {{ row.at|time:"H:i" }}</td>
+    <td data-l="Quem">{{ row.who.name|default:"—" }}</td>
+    <td data-l="Campo">{{ row.field }}</td>
+    <td data-l="De" class="muted">{{ row.before }}</td>
+    <td data-l="Para">{{ row.after }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<p class="empty">Nenhuma alteração registrada ainda.</p>{% endif %}
+<p class="small muted">Cada mudança fica guardada com o nome de quem fez. Nada se perde.</p>
+<div class="foot"><button type="button" class="btn ghost" data-close>Fechar</button></div>

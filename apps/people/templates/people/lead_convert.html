@@ -1,0 +1,5 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p>O lead <span class="code">{{ lead.code }}</span> vira prospect e <b>sai da lista de Leads</b>. Os dados e os {{ contacts }} contato(s) registrados passam para o prospect.</p>
+{% endblock %}
+{% block submit_label %}Virar prospect{% endblock %}

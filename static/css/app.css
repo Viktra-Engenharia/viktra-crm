@@ -328,12 +328,12 @@ label.check input{width:auto}
   input[type=checkbox],input[type=radio]{width:22px;height:22px}
   .etapa input{transform:none}
   .btn{min-height:44px}
-  .btn.sm{min-height:40px}
+  .btn.sm{min-height:44px}
   a.btn{display:inline-flex;align-items:center;justify-content:center}
   summary.btn{display:flex;align-items:center}
   .seg button,.tabs button{min-height:44px}
   .more .menu button{min-height:44px}
-  .lnk{min-height:40px}
+  .lnk{min-height:44px}
   label.inline{min-height:40px}
   td a,.row a,.kv a{display:inline-block;padding:3px 0}
   table.cartoes .more summary.btn{min-height:44px}
@@ -416,3 +416,29 @@ label.check input{width:auto}
 
 /* aviso de backup atrasado: usa a faixa de erro (.notice.error); só fica um pouco mais afastado da tela */
 .banner{margin:0 0 12px}
+
+/* peças comuns das telas (templates/ui): a janela única, erros de campo, contagem e ações de cada linha */
+dialog.modal{border:0;border-top:6px solid var(--orange);color:var(--text);max-height:calc(100% - 32px);overflow:auto;overscroll-behavior:contain}
+dialog.modal::backdrop{background:#0e1e48cc}
+body:has(dialog.modal[open]){overflow:hidden}
+.modal>h2{margin-bottom:10px;overflow-wrap:anywhere}
+.modal .grid{gap:0 16px}
+.modal textarea{min-height:80px}
+.modal .foot{display:flex;gap:10px;justify-content:flex-end}
+.field-error{color:var(--danger);font-size:.82rem;font-weight:600;margin:4px 0 0}
+.lnk.nome{font-size:inherit;font-weight:600;text-align:left}
+.acoes{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
+p.count{text-align:right;margin:0 0 4px}
+/* o botão de confirmar fica sempre à vista, também no computador (no telefone, a regra já existe acima) */
+@media screen and (min-width:701px){
+  dialog.modal{padding-bottom:0}
+  .modal .foot{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);margin:18px -22px 0;padding:12px 22px}
+}
+@media screen and (max-width:900px){
+  .card div:has(> table.mais){overflow-x:auto}
+}
+@media screen and (max-width:700px){
+  dialog.modal{width:100%;max-width:100%;height:100%;max-height:100%;margin:0}
+  table.cartoes td.larga{grid-column:1/-1}
+  p.count{text-align:left}
+}

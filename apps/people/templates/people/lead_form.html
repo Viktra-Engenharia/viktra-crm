@@ -1,0 +1,19 @@
+{% extends "ui/dialog_form.html" %}
+{% block warning %}
+{% if duplicates %}
+<div class="warn" role="alert"><b>Possível duplicado.</b> Confira antes de salvar (você pode salvar mesmo assim):
+  {% for d in duplicates %}<div>· {{ d.name }} <span class="code">{{ d.code }}</span> ({{ d.kind }}): {{ d.reasons }}{% if d.phone %} · {{ d.phone }}{% endif %}</div>{% endfor %}
+</div>
+{% endif %}
+{% if seen %}<input type="hidden" name="seen" value="{{ seen }}">{% endif %}
+{% endblock %}
+{% block fields %}
+{% if not lead %}<p class="small muted">Lead é um contato que ainda não foi qualificado. Basta o nome e um jeito de falar com ele.</p>{% endif %}
+{% include "ui/field.html" with field=form.name %}
+<div class="grid g2">{% include "ui/field.html" with field=form.person_type %}{% include "ui/field.html" with field=form.phone %}</div>
+<div class="grid g2">{% include "ui/field.html" with field=form.email %}{% include "ui/field.html" with field=form.city %}</div>
+<div class="grid g3">{% include "ui/field.html" with field=form.origin %}{% include "ui/field.html" with field=form.interest %}{% include "ui/field.html" with field=form.responsible %}</div>
+{% include "ui/field.html" with field=form.next_contact %}
+{% include "ui/field.html" with field=form.note %}
+{% endblock %}
+{% block submit_label %}{% if duplicates %}Salvar mesmo assim{% elif lead %}Salvar alterações{% else %}Cadastrar lead{% endif %}{% endblock %}

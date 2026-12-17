@@ -176,3 +176,38 @@ def test_a_lead_and_a_prospect_can_be_edited(ana, bia):
         services.update_lead(ana, lead, lead.version - 1, note="x")
     with pytest.raises(services.PeopleError, match="não pode ser alterado"):
         services.update_prospect(ana, client, client.version, cli_code="CLI-999")
+
+
+def test_archive_and_restore_a_lead(ana):
+    lead = make_lead(ana)
+    with pytest.raises(services.PeopleError, match="motivo"):
+        services.archive_lead(ana, lead, lead.version, reason="  ")
+    archived = services.archive_lead(ana, lead, lead.version, reason="Cadastro duplicado")
+    assert (archived.is_archived, archived.archived_by, archived.archive_reason) == (True, ana, "Cadastro duplicado")
+    assert lead not in services.open_leads()
+    with pytest.raises(StaleObject):
+        services.restore_lead(ana, lead, lead.version)
+    with pytest.raises(services.PeopleError, match="já está arquivado"):
+        services.archive_lead(ana, lead, archived.version, reason="De novo")
+    restored = services.restore_lead(ana, lead, archived.version)
+    assert not restored.is_archived and lead in services.open_leads()
+    with pytest.raises(services.PeopleError, match="não está arquivado"):
+        services.restore_lead(ana, lead, restored.version)
+
+
+def test_restoring_the_lead_of_someone_gone_asks_who_takes_over(ana, bia):
+    lead = services.archive_lead(ana, make_lead(bia), 1, reason="Sem retorno")
+    bia.active = False
+    bia.save()
+    with pytest.raises(services.PeopleError, match="Escolha quem assume"):
+        services.restore_lead(ana, lead, lead.version)
+    restored = services.restore_lead(ana, lead, lead.version, responsible=ana)
+    assert (restored.responsible, restored.is_archived) == (ana, False)
+
+
+def test_a_converted_lead_is_not_archived(ana, carried):
+    lead = make_lead(ana)
+    services.convert_lead(ana, lead, lead.version)
+    lead.refresh_from_db()
+    with pytest.raises(services.PeopleError, match="já virou o prospect"):
+        services.archive_lead(ana, lead, lead.version, reason="Sem retorno")

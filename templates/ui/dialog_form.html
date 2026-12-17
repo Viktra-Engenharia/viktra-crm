@@ -1,0 +1,13 @@
+<h2 id="ui-dialog-title">{{ title }}</h2>
+<form method="post" action="{{ request.path }}" hx-post="{{ request.path }}" hx-target="#ui-dialog" hx-sync="this:drop" hx-disable="find button[type=submit]">
+  {% csrf_token %}
+  {% if version %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
+  {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+  {% if form.errors %}<div class="notice error" role="alert">Confira os campos marcados.</div>{% endif %}
+  {% block warning %}{% endblock %}
+  {% block fields %}{% endblock %}
+  <div class="foot">
+    <button type="button" class="btn ghost" data-close>Cancelar</button>
+    <button type="submit" class="btn">{% block submit_label %}Salvar{% endblock %}</button>
+  </div>
+</form>

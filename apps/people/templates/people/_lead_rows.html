@@ -1,0 +1,38 @@
+{% load fmt %}
+<p class="count muted small">{{ leads|length }} de {{ total }}</p>
+{% if leads %}
+<table class="cartoes mais">
+  <tr class="cab"><th>Lead</th><th>Nome</th><th>Interesse</th><th>Origem</th><th>Próximo contato</th><th>Último contato</th><th>Resp.</th><th></th></tr>
+  {% for lead in leads %}
+  <tr>
+    <td data-l="Lead"><span class="code">{{ lead.code }}</span>{% if lead.archived_at %} <span class="tag cold">arquivado</span>{% endif %}<div class="small muted">entrou {{ lead.created_at|relative_day }}</div></td>
+    <td data-l="Nome" class="larga">
+      {% if lead.archived_at %}<b>{{ lead.name }}</b>{% else %}<button type="button" class="lnk nome" hx-get="{% url 'lead_edit' lead.pk %}" hx-target="#ui-dialog">{{ lead.name }}</button>{% endif %}
+      <div class="small muted">{{ lead.phone }}{% if lead.phone and lead.city %} · {% endif %}{{ lead.city }}</div>
+      {% if lead.note %}<div class="small muted">{{ lead.note }}</div>{% endif %}
+    </td>
+    <td data-l="Interesse">{{ lead.get_interest_display|default:"—" }}</td>
+    <td data-l="Origem">{{ lead.get_origin_display }}</td>
+    <td data-l="Próximo contato">
+      {% if not lead.next_contact %}<span class="tag media">sem data</span>
+      {% else %}
+        {% if lead.next_contact < today %}<span class="tag alta">Atrasado {{ lead.next_contact|relative_day }}</span>
+        {% elif lead.next_contact == today %}<span class="tag media">Hoje</span>
+        {% else %}<span class="tag cold">{{ lead.next_contact|relative_day }}</span>{% endif %}
+        <div class="small muted">{{ lead.next_contact|date_br }}</div>
+      {% endif %}
+    </td>
+    <td data-l="Último contato" class="small">
+      {% with talk=lead.talks.0 %}
+        {% if talk %}{{ talk.get_kind_display }} · {{ talk.happens_on|relative_day }}<div class="muted">{{ talk.text|truncatechars:120 }}</div>
+        {% else %}<span class="muted">nenhum</span>{% endif %}
+      {% endwith %}
+    </td>
+    <td data-l="Responsável">{{ lead.responsible.name }}</td>
+    <td>{% include "people/_lead_actions.html" %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="empty">{% if total %}Nenhum lead com esses filtros.{% else %}Nenhum lead aqui ainda.{% endif %}</p>
+{% endif %}

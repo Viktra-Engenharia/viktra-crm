@@ -1,0 +1,12 @@
+{# q, search_placeholder and selects = [{name, label, empty, value, options: [(value, label)]}]. Keep it outside the live region. #}
+<form id="filtros" class="filters" method="get" action="{{ request.path }}" autocomplete="off">
+  <div class="grow"><label for="filter-q">Buscar</label><input id="filter-q" type="search" name="q" value="{{ q }}" placeholder="{{ search_placeholder }}"></div>
+  {% for select in selects %}
+  <div><label for="filter-{{ select.name }}">{{ select.label }}</label>
+    <select id="filter-{{ select.name }}" name="{{ select.name }}">
+      <option value="">{{ select.empty }}</option>
+      {% for value, label in select.options %}<option value="{{ value }}"{% if value|stringformat:"s" == select.value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  {% endfor %}
+  <button type="button" class="btn ghost sm filtrar" data-filtrar aria-expanded="false">Filtros</button>
+</form>

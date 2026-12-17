@@ -35,11 +35,11 @@ def new_page(live_server, new_context):
 
 @pytest.fixture
 def as_member(new_page, live_server):
-    """`as_member(member)` is a page already signed in as that member (computer screen)."""
-    def make(member) -> Page:
+    """`as_member(member)` is a page already signed in as that member; `**PHONE` for a phone."""
+    def make(member, **options) -> Page:
         client = Client()
         client.force_login(member.user)
-        page = new_page()
+        page = new_page(**options)
         page.context.add_cookies([{
             "name": settings.SESSION_COOKIE_NAME,
             "value": client.cookies[settings.SESSION_COOKIE_NAME].value,

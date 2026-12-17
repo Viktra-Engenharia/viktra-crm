@@ -1,0 +1,12 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p>O lead <span class="code">{{ lead.code }}</span> volta para a lista.</p>
+{% if not lead.responsible.active %}
+<label for="responsible">Responsável</label>
+<select id="responsible" name="responsible" required>
+  <option value="">Escolha quem assume</option>
+  {% for person in people %}<option value="{{ person.pk }}">{{ person.name }}</option>{% endfor %}
+</select>
+{% endif %}
+{% endblock %}
+{% block submit_label %}Desarquivar{% endblock %}
