@@ -13,9 +13,12 @@
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'js/app.js' %}"></script>
+  <script src="{% static 'js/vendor/htmx.min.js' %}"></script>
+  <script src="{% static 'js/live.js' %}"></script>
   {% block head %}{% endblock %}
 </head>
-<body>
+{# The CSRF token of every htmx request, set once: ":inherited" is how htmx 4 hands it to the elements. #}
+<body hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% block body %}{% endblock %}
 {% block scripts %}{% endblock %}
 </body>
