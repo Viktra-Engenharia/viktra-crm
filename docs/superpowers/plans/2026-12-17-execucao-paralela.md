@@ -68,6 +68,18 @@ Dependências: cada onda parte da anterior já integrada. Dentro da onda as fati
 
 **Onda 1, parte pronta** (17/12/2026): A1, A2 e o aviso de backup atrasado, revisados (238 testes). Aguardam liberação do dono para baixar ferramentas: B (htmx), C (Playwright e Chromium) e os scripts de backup de D (age).
 
+**Onda 2 concluída** (17/12/2026): regras de negócio revisadas, 423 testes.
+
+### O que as telas (ondas 3 a 5) precisam saber
+
+- Ganhar venda: o diálogo grava o valor fechado no orçamento antes de `save_payment_plan`; tratar `SalesError`, `MoneyError` e `StaleObject`.
+- `plan_total` e `outstanding_balance` não recebem quem pergunta: só mostrar a Cobrança e Diretoria.
+- Recarregar o projeto depois de `mark_stage` (status e versão mudam).
+- Faltam funções de leitura: "O que contou", previsto e já recebido das metas; previsto ou realizado e "saldo hoje" no fluxo de caixa.
+- Histórico de metas de valor recebido fica escondido de quem não cobra.
+- Ao desativar uma conta, escolher quem assume tarefas, leads, prospects e orçamentos.
+- `restore_task` não troca o responsável desativado; usar `reassign_task` em seguida.
+
 ## Porta de saída de cada onda
 
 1. Integrar as fatias na `main` local.
