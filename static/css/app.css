@@ -413,3 +413,6 @@ label.check input{width:auto}
 
 /* itens do menu cuja tela ainda não existe */
 .side nav a[aria-disabled=true],.tabbar a[aria-disabled=true]{opacity:.55;cursor:default}
+
+/* aviso de backup atrasado: usa a faixa de erro (.notice.error); só fica um pouco mais afastado da tela */
+.banner{margin:0 0 12px}

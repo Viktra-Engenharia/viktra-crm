@@ -2,6 +2,7 @@
 from django.urls import NoReverseMatch, reverse
 
 from apps.core import access
+from apps.core.backup_status import last_backup_info
 from apps.core.models import TeamMember
 from apps.core.permissions import can_manage_team
 
@@ -71,3 +72,8 @@ def nav(request):
         "nav_items": items,
         "shortcuts": [by_key[key] for key in AREAS[area]["shortcuts"] if key in by_key],
     }
+
+
+def backup(request):
+    """The function, not its result: the banner calls it, so pages that never render it skip the query."""
+    return {"backup": last_backup_info}

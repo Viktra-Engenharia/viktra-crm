@@ -10,6 +10,7 @@ from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_POST
 
 from apps.core import accounts
+from apps.core.backup_status import last_backup_info
 from apps.core.forms import ChangePasswordForm, FirstPasswordForm, LoginForm
 from apps.core.models import TeamMember
 
@@ -21,8 +22,14 @@ def health(request):
         database = True
     except DatabaseError:
         database = False
+    age = None
+    if database:
+        try:
+            age = last_backup_info()["age_hours"]
+        except DatabaseError:
+            database = False
     return JsonResponse(
-        {"status": "ok" if database else "error", "db": database, "last_backup_age_hours": None},
+        {"status": "ok" if database else "error", "db": database, "last_backup_age_hours": age},
         status=200 if database else 503,
     )
 

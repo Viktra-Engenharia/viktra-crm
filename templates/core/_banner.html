@@ -1,1 +1,6 @@
-{# Site-wide warning above the content; a later slice fills it. #}
+{# Site-wide warning above the content: the last good backup is missing or older than 26 hours. #}
+{% with info=backup %}{% if info.age_hours is None %}
+<div class="notice error banner" role="alert">Nenhum backup registrado ainda.</div>
+{% elif info.age_hours > 26 %}
+<div class="notice error banner" role="alert">Backup atrasado: avise a Diretoria. Último backup bem-sucedido há {{ info.age_hours|floatformat:1 }} horas.</div>
+{% endif %}{% endwith %}
