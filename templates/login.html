@@ -1,0 +1,17 @@
+{% extends "brand.html" %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<h1>Entrar</h1>
+<p class="muted">Viktra CRM · use o usuário que a empresa criou para você.</p>
+<form method="post" action="">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>{{ form.username }}
+  <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>{{ form.password }}
+  <label class="check">{{ form.keep }} {{ form.keep.label }}</label>
+  {% if locked %}<p class="err" role="alert">Muitas tentativas. O acesso fica bloqueado por 15 minutos.</p>
+  {% elif form.errors %}<p class="err" role="alert">Usuário ou senha incorretos.</p>{% endif %}
+  <button class="btn">Entrar</button>
+</form>
+<p class="small muted">Esqueceu a senha? Peça à Diretoria ou a um Admin para redefinir (a de diretores e da Cobrança, só a Diretoria). Depois de 5 senhas erradas, a conta fica bloqueada por 15 minutos.</p>
+{% endblock %}

@@ -1,5 +1,6 @@
 """Django settings. Everything that differs between machines comes from the environment."""
 import os
+from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
@@ -55,6 +56,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "simple_history",
+    "axes",
     "apps.core",
     "apps.people",
     "apps.sites",
@@ -74,6 +76,9 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.middleware.LoginRequiredMiddleware",
+    # Last: it swaps in the lockout page when a login attempt is refused.
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -101,6 +106,27 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 
+AUTHENTICATION_BACKENDS = [
+    # First, so that a locked username is refused before its password is checked.
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "login"
+
+SESSION_COOKIE_AGE = 12 * 60 * 60
+KEEP_SIGNED_IN_AGE = 30 * 24 * 60 * 60  # "Manter conectado"
+
+# Five wrong passwords lock the username for 15 minutes, from any address.
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_LOCKOUT_PARAMETERS = ["username"]
+AXES_RESET_ON_SUCCESS = True
+AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
+AXES_LOCKOUT_CALLABLE = "apps.core.views.locked_out"
+
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Sao_Paulo"
 USE_I18N = True
@@ -127,5 +153,6 @@ WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
 
 # The health check must answer directly.
 SECURE_REDIRECT_EXEMPT = [r"^health$"]
-# Subdomains and preload belong to onrender.com, not to this service.
-SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+# security.W005/W021: subdomains and preload belong to onrender.com, not to this service.
+# axes.W006: the lock is by username only (system design §5); changing address or browser does not escape it.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021", "axes.W006"]

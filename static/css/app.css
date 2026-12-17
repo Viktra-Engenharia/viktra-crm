@@ -28,6 +28,7 @@ a:hover{color:var(--orange-ink)}
 .side nav a.home.on{background:var(--orange);color:#111}
 .side .who{padding:14px 20px;border-top:1px solid #ffffff22;font-size:.8rem}
 .side .who select{width:100%;margin-top:6px}
+.side .who form{margin:0}
 .main{min-width:0}
 .content{padding:24px;max-width:1400px}
 .pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px;flex-wrap:wrap}
@@ -231,6 +232,11 @@ a.dcard{display:block;color:inherit;text-decoration:none}
 .login .err{color:var(--danger,#b3261e);font-weight:600;margin-top:12px}
 .login .btn{margin-top:18px;width:100%}
 .login .hint{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.login .check{min-height:44px}
+.login .check input{width:auto}
+.login .err p{margin:4px 0}
+.login .hint .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.side .who a.theme-btn:hover{color:#fff}
 .pw-once{font-family:monospace;font-size:1.15rem;background:var(--bg);border:1px dashed var(--orange);padding:10px 12px;margin:8px 0;word-break:break-all;color:var(--text)}
 
 /* telas estreitas: tabelas e abas rolam dentro do próprio bloco, não a página */

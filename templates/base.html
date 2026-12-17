@@ -1,20 +1,6 @@
-{% load static %}<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block title %}Início{% endblock %} · Viktra CRM</title>
-  <meta name="theme-color" content="#0e1e48">
-  <meta name="robots" content="noindex">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
-  <link rel="icon" href="{% static 'img/icon-192.png' %}">
-  <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
-  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <script src="{% static 'js/app.js' %}"></script>
-</head>
-<body>
+{% extends "document.html" %}
+{% load static %}
+{% block body %}
   <div class="shell">
     <header class="topbar"><img src="{% static 'img/logo-branca.svg' %}" alt="Viktra"><span>{{ area_label }}</span></header>
     <aside class="side" id="menu">
@@ -25,7 +11,15 @@
       <nav aria-label="Menu">
         {% for item in nav_items %}<a{% if item.url %} href="{{ item.url }}"{% else %} aria-disabled="true"{% endif %} class="{% if item.home %}home{% endif %}{% if item.active %} on{% endif %}">{{ item.label }}</a>{% endfor %}
       </nav>
-      <div class="who"><button type="button" class="theme-btn" id="theme">Tema</button></div>
+      <div class="who">
+        {% if request.member %}
+        <div class="me-name">{{ request.member.name }}</div>
+        <div class="me-role">{{ request.member.profile_label }}</div>
+        <a class="theme-btn" href="{% url 'password' %}">Trocar senha</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="theme-btn">Sair</button></form>
+        {% endif %}
+        <button type="button" class="theme-btn" id="theme">Tema</button>
+      </div>
     </aside>
     <main class="main">
       <div class="content">{% block content %}{% endblock %}</div>
@@ -35,5 +29,4 @@
       <button type="button" id="menu-btn" aria-controls="menu" aria-expanded="false">Menu</button>
     </nav>
   </div>
-</body>
-</html>
+{% endblock %}

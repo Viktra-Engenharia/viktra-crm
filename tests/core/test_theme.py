@@ -26,6 +26,11 @@ class Tags(HTMLParser):
         self.found.append((tag, dict(attrs)))
 
 
+@pytest.fixture
+def signed_in(login_as, make_member):
+    return login_as(make_member("maria"))
+
+
 def page(client, url="/"):
     response = client.get(url)
     assert response.status_code == 200
@@ -36,10 +41,10 @@ def manifest():
     return json.loads((ROOT / "static/manifest.webmanifest").read_text(encoding="utf-8"))
 
 
-def test_static_references_resolve(client):
+def test_static_references_resolve(signed_in):
     references = [
         value
-        for _, attrs in page(client).found
+        for _, attrs in page(signed_in).found
         for name, value in attrs.items()
         if name in ("href", "src") and (value or "").startswith("/static/")
     ]
@@ -104,8 +109,8 @@ def test_unknown_area_falls_back_to_comercial(rf):
     assert nav(rf.get("/", {"area": "x"}))["area"] == "comercial"
 
 
-def test_menu_button_present(client):
-    tags = page(client).found
+def test_menu_button_present(signed_in):
+    tags = page(signed_in).found
     [button] = [a for t, a in tags if t == "button" and a.get("id") == "menu-btn"]
     assert button["aria-expanded"] == "false"
     assert button["aria-controls"] == "menu"
