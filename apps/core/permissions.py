@@ -22,3 +22,8 @@ def can_manage_team(member):
 
 def can_cancel_sale(member):
     return bool(_active(member) and (member.is_admin or member.is_diretoria))
+
+
+def can_define_goals(member):
+    """Create, edit, copy and archive goals."""
+    return bool(_active(member) and member.is_diretoria)
