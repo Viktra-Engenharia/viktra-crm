@@ -1,5 +1,6 @@
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
+from django.shortcuts import render
 
 
 def health(request):
@@ -13,3 +14,7 @@ def health(request):
         {"status": "ok" if database else "error", "db": database, "last_backup_age_hours": None},
         status=200 if database else 503,
     )
+
+
+def home(request):
+    return render(request, "home.html")

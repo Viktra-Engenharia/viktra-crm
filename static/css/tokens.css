@@ -1,0 +1,38 @@
+/* Colours and fonts (design §7, "Obra em campo"). No rounded corners, shadows or gradients. */
+@font-face{font-family:Oswald;font-weight:400;src:url(../fonts/oswald-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Oswald;font-weight:600;src:url(../fonts/oswald-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Oswald;font-weight:700;src:url(../fonts/oswald-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Montserrat;font-weight:400;src:url(../fonts/montserrat-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Montserrat;font-weight:500;src:url(../fonts/montserrat-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Montserrat;font-weight:600;src:url(../fonts/montserrat-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Montserrat;font-weight:700;src:url(../fonts/montserrat-latin-700-normal.woff2) format("woff2")}
+
+:root{
+  --navy:#0e1e48; --navy2:#0e2855; --orange:#fc6e00; --orange-ink:#b84f00;
+  --paper:#f7f7f7; --white:#fff; --ink:#222; --muted:#5b6275; --muted-dark:#c4cbe0;
+  --danger:#b3261e; --ok:#1f7a4d;
+  /* papéis (modo claro "solarizado"): fundo creme quente em vez de branco puro, para cansar menos a vista.
+     Azul-marinho e laranja da Viktra continuam iguais. O creme é o mais quente possível mantendo
+     o laranja-texto (orange-ink) com contraste 4,5:1 sobre o fundo; não escurecer além disso. */
+  --bg:#f8f2e5; --surface:#fdf9f0; --text:#2b2922; --heading:var(--navy); --link:var(--navy2); --muted:#5a5d6b;
+  --line:#e2d8c3; --rule:var(--navy); --accent-bg:var(--navy); --hover:#f9f4e8; --track:#ebe3d0; --colbg:#eee6d3;
+  --warnbg:#fbe8cf; --field-line:#a59b84; --barfill:var(--navy2); --tag-orange:var(--orange-ink);
+  --t-quente:#c0391b; --t-morno:#e8a200; --t-frio:#2a78d6; --t-sem:#8a857a;
+  --e1:#86b6ef; --e2:#5598e7; --e3:#2a78d6; --e4:#1c5cab; --e5:#0d366b;
+  color-scheme:light;
+}
+/* a impressão sai em papel branco, sem o creme da tela */
+@media print{
+  :root{--bg:#fff; --surface:#fff; --hover:#fff; --line:#ddd; --track:#eceef4; --colbg:#ebedf3; --warnbg:#fff4e8; --field-line:#9aa1b5; --text:var(--ink)}
+}
+/* modo escuro: só na tela; a impressão sai sempre clara */
+@media screen{
+  html[data-theme=dark]{
+    --bg:#0a1533; --surface:#12285a; --text:#e8ebf3; --heading:#fff; --link:#9cb8ff; --muted:#aab3cc;
+    --line:#2a3d6e; --rule:#5d79c0; --accent-bg:#2b4a92; --hover:#173066; --track:#1c3166; --colbg:#0d1b40;
+    --warnbg:#3a2410; --field-line:#4a5f95; --barfill:#7d9be0; --danger:#ff8a7a; --ok:#5fd39a; --tag-orange:var(--orange);
+    --t-quente:#d63f4f; --t-morno:#c98f00; --t-frio:#3987e5; --t-sem:#8b93ab;
+    --e1:#2e6fc4; --e2:#4a8fe0; --e3:#74acee; --e4:#a5ccf6; --e5:#d8e9fd;
+    color-scheme:dark;
+  }
+}

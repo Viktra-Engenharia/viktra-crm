@@ -108,10 +108,15 @@ fills the allowed host and CSRF origin, so Render only asks for `DATABASE_URL`. 
 
 **Consumes:** `mockup/assets/style.css` and logo. **Produces:** `base.html` blocks `title`, `content`; `nav(request) -> {"area": "comercial"|"posvenda", "nav_items": [...], "shortcuts": [...]}` with the menu and the phone shortcuts of `mockup/assets/app.js` (`AREAS`, `ATALHOS`). The phone layer (top bar, bottom bar, card tables, filters button, full-screen dialogs) is the `telefone` section of `style.css`; table cells get `data-l` from the template, not from script.
 
-- [ ] Tests: `test_static_references_resolve`, `test_no_external_urls_in_templates_or_css`, `test_manifest_has_name_icons_192_512_and_standalone`, `test_menu_labels_per_area`, `test_menu_button_present` (`aria-expanded="false"`, controls the menu).
-- [ ] Run → FAIL. Implement from the prototype's style; below 821 px the bottom bar and *Menu* replace the sidebar (system design §7). Run → PASS.
-- [ ] Check by eye at 375 px and 1280 px, light and dark: page title visible without scrolling on the phone.
-- [ ] Commit `feat(core): brand theme, phone menu and pwa manifest`.
+- [x] Tests: `test_static_references_resolve`, `test_no_external_urls_in_templates_or_css`, `test_manifest_has_name_icons_192_512_and_standalone`, `test_menu_labels_per_area`, `test_menu_button_present` (`aria-expanded="false"`, controls the menu).
+- [x] Run → FAIL. Implement from the prototype's style; below 821 px the bottom bar and *Menu* replace the sidebar (system design §7). Run → PASS.
+- [x] Check by eye at 375 px and 1280 px, light and dark: page title visible without scrolling on the phone.
+- [x] Commit `feat(core): brand theme, phone menu and pwa manifest`.
+
+**Done 2026-12-17.** Screens that do not exist yet are in the menu without a link. The area comes from
+`?area=` until Task 4 stores it per person. Table-to-card, filter and dialog rules are already in
+`static/css/app.css`; they get their first use with the Phase 1 screens. No vendored JavaScript yet:
+HTMX, Alpine and SortableJS come in with the first task that needs each.
 
 ### Task 3: Codes, audit and archive
 
