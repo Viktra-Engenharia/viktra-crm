@@ -49,7 +49,7 @@ Agentes: **só Sonnet e Haiku**. Cada fatia é pequena e fechada; se o Sonnet n�
 | | R2a | orçamentos, contrato, ganhar venda (§4.2, §4.3) | Sonnet, alto |
 | | R2b | cancelar venda, projetos e etapas (§4.3, §4.5) | Sonnet, alto |
 | | R3 | parcelas, baixas, estornos, cobranças, custos, fluxo de caixa (§4.7) | Sonnet, alto |
-| | R4a | contatos, tarefas, Retomar contato (§4.4) | Sonnet, médio |
+| | R4a | contatos, tarefas, Retomar contato (§4.4); ao desativar uma conta, escolher quem assume os itens em aberto (como no protótipo) | Sonnet, médio |
 | | R4b | avisos, checklists, metas (§4.6, §4.9) | Sonnet, médio |
 | **3 Comercial** | S1 | Leads, Prospects, Empreendimentos | Sonnet, médio |
 | | S2 | Orçamentos: lista, Kanban, página do orçamento | Sonnet, alto |
@@ -63,6 +63,8 @@ Agentes: **só Sonnet e Haiku**. Cada fatia é pequena e fechada; se o Sonnet n�
 | **6 Fechamento** | X | exportar e anonimizar pessoa, aviso de privacidade, `RUNBOOK.md`, revisão geral de segurança | Sonnet; revisão Sonnet, alto |
 
 Dependências: cada onda parte da anterior já integrada. Dentro da onda as fatias correm juntas, em cópias separadas do repositório (worktrees), salvo onde indicado.
+
+**Onda 0 concluída** (17/12/2026): 109 testes, revisão feita e achados corrigidos.
 
 ## Porta de saída de cada onda
 
