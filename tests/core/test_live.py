@@ -1,10 +1,13 @@
 """Live list regions: the data version and the 204 that keeps an unchanged list still (system design §2.4)."""
+from datetime import date
+
 import pytest
 from django.db import transaction
 from django.template import Context, Template
 from django.test import RequestFactory
+from django.utils import timezone
 
-from apps.core.live import current_version, live_response
+from apps.core.live import current_version, live_response, live_version
 from tests.testapp.models import Widget
 
 NAMES = "{% for widget in widgets %}<li>{{ widget.name }}</li>{% endfor %}"
@@ -38,7 +41,7 @@ def test_rollback_does_not_bump(django_capture_on_commit_callbacks):
 
 @pytest.mark.django_db
 def test_unchanged_is_204_with_one_query(django_assert_num_queries):
-    request = RequestFactory().get("/lista", {"v": current_version()})
+    request = RequestFactory().get("/lista", {"v": live_version()})
 
     def context():
         raise AssertionError("the rows must not be read when nothing changed")
@@ -50,18 +53,18 @@ def test_unchanged_is_204_with_one_query(django_assert_num_queries):
 
 @pytest.mark.django_db
 def test_changed_renders_new_version(names_template, django_capture_on_commit_callbacks):
-    shown = current_version()
+    shown = live_version()
     with django_capture_on_commit_callbacks(execute=True):
         Widget.objects.create(name="Novo")
     request = RequestFactory().get("/lista", {"v": shown})
     response = live_response(request, names_template, {"widgets": Widget.objects.all()})
     assert (response.status_code, response.content) == (200, b"<li>Novo</li>")
-    assert response["X-Live-Version"] == str(shown + 1) == str(current_version())
+    assert response["X-Live-Version"] == live_version() != shown
 
 
 @pytest.mark.django_db
 def test_live_region_tag_output():
-    version = current_version()
+    version = live_version()
     html = Template(
         '{% load live %}<div {% live_region url %}></div><ul {% live_region url interval=60 include="#filtros" %}></ul>'
     ).render(Context({"url": "/lista?a=1&b=2"}))
@@ -73,3 +76,15 @@ def test_live_region_tag_output():
     # A view that read its rows before rendering says which version they are.
     given = Template("{% load live %}{% live_region '/x' %}").render(Context({"live_version": 7}))
     assert 'data-live="7"' in given
+
+
+@pytest.mark.django_db
+def test_a_new_day_renders_again_without_any_write(names_template, monkeypatch):
+    """Rows such as "today" and "overdue" change at midnight although nobody saved anything."""
+    monkeypatch.setattr(timezone, "localdate", lambda: date(2030, 3, 10))
+    shown = live_version()
+    monkeypatch.setattr(timezone, "localdate", lambda: date(2030, 3, 11))
+    request = RequestFactory().get("/lista", {"v": shown})
+    response = live_response(request, names_template, {"widgets": []})
+    assert response.status_code == 200
+    assert response["X-Live-Version"] == live_version() != shown

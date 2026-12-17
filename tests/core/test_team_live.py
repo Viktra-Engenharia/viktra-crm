@@ -2,7 +2,7 @@
 import pytest
 from django.urls import reverse
 
-from apps.core.live import current_version
+from apps.core.live import live_version
 
 
 @pytest.fixture
@@ -11,15 +11,15 @@ def director(make_member):
 
 
 def test_current_version_answers_204(login_as, director):
-    response = login_as(director).get(reverse("team_rows"), {"v": current_version()})
+    response = login_as(director).get(reverse("team_rows"), {"v": live_version()})
     assert (response.status_code, response.content) == (204, b"")
 
 
 def test_stale_version_answers_the_rows_alone(login_as, make_member, director):
     make_member("teo", name="Téo Teste")
-    response = login_as(director).get(reverse("team_rows"), {"v": current_version() - 1})
+    response = login_as(director).get(reverse("team_rows"), {"v": "0"})
     assert response.status_code == 200
-    assert response["X-Live-Version"] == str(current_version())
+    assert response["X-Live-Version"] == live_version()
     html = response.content.decode()
     assert "Téo Teste" in html and "Dora Exemplo" in html
     assert "csrfmiddlewaretoken" in html, "the row actions post forms"
@@ -29,7 +29,7 @@ def test_stale_version_answers_the_rows_alone(login_as, make_member, director):
 def test_the_page_points_its_list_at_the_fragment(login_as, director):
     html = login_as(director).get(reverse("team")).content.decode()
     assert f'hx-get="{reverse("team_rows")}"' in html
-    assert f'data-live="{current_version()}"' in html
+    assert f'data-live="{live_version()}"' in html
 
 
 @pytest.mark.parametrize("profile", ["equipe", "cobranca"])

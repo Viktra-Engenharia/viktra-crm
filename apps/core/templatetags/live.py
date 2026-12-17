@@ -2,7 +2,7 @@
 from django import template
 from django.utils.html import format_html
 
-from apps.core.live import current_version
+from apps.core.live import live_version
 
 register = template.Library()
 
@@ -12,7 +12,7 @@ def live_region(context, url, interval=20, include=""):
     """The attributes that make an element refresh its content from url."""
     version = context.get("live_version")
     if version is None:
-        version = current_version()
+        version = live_version()
     attributes = format_html(
         'hx-get="{}" hx-target="this" hx-swap="innerHTML" hx-sync="queue last" data-live="{}"'
         ' hx-trigger="every {}s, live:refresh"', url, version, int(interval))

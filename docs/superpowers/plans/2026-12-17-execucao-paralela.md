@@ -66,7 +66,7 @@ Dependências: cada onda parte da anterior já integrada. Dentro da onda as fati
 
 **Onda 0 concluída** (17/12/2026): 109 testes, revisão feita e achados corrigidos.
 
-**Onda 1, parte pronta** (17/12/2026): A1, A2 e o aviso de backup atrasado, revisados (238 testes). Aguardam liberação do dono para baixar ferramentas: B (htmx), C (Playwright e Chromium) e os scripts de backup de D (age).
+**Onda 1 concluída** (17/12/2026): listas que se atualizam (já na tela da equipe), jornadas no navegador e scripts de backup, revisados (442 testes e 5 jornadas). O backup só passa a rodar quando o dono seguir `scripts/backup/LEIA-ME.md`.
 
 **Onda 2 concluída** (17/12/2026): regras de negócio revisadas, 423 testes.
 
@@ -79,6 +79,9 @@ Dependências: cada onda parte da anterior já integrada. Dentro da onda as fati
 - Histórico de metas de valor recebido fica escondido de quem não cobra.
 - Ao desativar uma conta, escolher quem assume tarefas, leads, prospects e orçamentos.
 - `restore_task` não troca o responsável desativado; usar `reassign_task` em seguida.
+- Listas vivas: seguir o texto no topo de `apps/core/live.py`; a tela da equipe é o exemplo. `update()` e `bulk_create()` não avisam as outras telas.
+- htmx 4: atributo só vale para os filhos com `:inherited`, e respostas 4xx e 5xx entram na página como as outras.
+- Toda tela nova ganha jornada em `tests/e2e`.
 
 ## Porta de saída de cada onda
 

@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from apps.core import accounts
 from apps.core.backup_status import last_backup_info
 from apps.core.forms import ChangePasswordForm, FirstPasswordForm, LoginForm
-from apps.core.live import current_version, live_response
+from apps.core.live import live_response, live_version
 from apps.core.models import TeamMember
 
 
@@ -100,7 +100,7 @@ def team_list(request):
 
 def team_page(request, **shown):
     """The list. `shown` carries a temporary password, rendered here and kept nowhere else."""
-    version = current_version()  # before the rows are read
+    version = live_version()  # before the rows are read
     return render(request, "core/team.html", {"live_version": version, **team_list(request), **shown})
 
 

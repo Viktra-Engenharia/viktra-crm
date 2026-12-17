@@ -1,6 +1,6 @@
 # Backup diário do Viktra CRM
 
-Todo dia às 03:00 (Brasília) o banco é copiado, criptografado com `age` e enviado ao Google Drive.
+Todo dia pouco depois das 03:00 (Brasília) o banco é copiado, criptografado com `age` e enviado ao Google Drive.
 Ficam guardadas 30 cópias diárias e 12 mensais. Faça os passos abaixo **depois do primeiro deploy**
 (o banco precisa já ter as tabelas do CRM).
 
@@ -35,15 +35,35 @@ age-keygen -o chave-backup.txt
 
 ## 3. Autorizar o rclone no Google Drive
 
+Primeiro crie uma credencial própria da empresa. A credencial padrão do rclone está sendo
+desativada em 2026 ([rclone.org/drive](https://rclone.org/drive/#making-your-own-client-id)).
+Faça isto **antes do primeiro backup** e não troque depois: com o escopo `drive.file`, uma
+credencial nova não enxerga os arquivos criados pela anterior.
+
+1. Entre em <https://console.developers.google.com/> com a conta Google da empresa e crie um
+   projeto chamado `viktra-backup`.
+2. **Enable APIs and services** → procure `Drive` → ative a **Google Drive API**.
+3. **Credentials** (menu da esquerda) → **Configure consent screen** → **Get started**: nome
+   `viktra-backup`, e-mail de suporte, público **External** (se a empresa usa Google Workspace,
+   **Internal**), e-mail de contato → **Create**.
+4. **Data Access** → **Add or remove scopes** → `https://www.googleapis.com/auth/drive.file` → salve.
+5. **Overview** → **Create OAuth client** → tipo **Desktop app**. Guarde o *client ID* e o
+   *client secret* no gerenciador de senhas.
+6. Se escolheu **External**: **Audience** → **Publish app** → confirme. Sem isso a autorização
+   vence a cada 7 dias. Se o botão estiver cinza, preencha antes as URLs pedidas em **Branding**.
+
+Depois, no PowerShell:
+
 ```powershell
 winget install Rclone.Rclone
 # abra um PowerShell novo
 rclone config
 ```
 
-Responda: `n` (novo) → nome `gdrive` → tipo `drive` → `client_id` e `client_secret` em branco →
+Responda: `n` (novo) → nome `gdrive` → tipo `drive` → cole o *client ID* e o *client secret* →
 escopo `drive.file` (o rclone só enxerga o que ele mesmo criar) → demais opções em branco → entre com
-a conta Google da empresa no navegador → não é Shared Drive → confirme.
+a conta Google da empresa no navegador (se aparecer “app não verificado”: **Avançado → continuar**) →
+não é Shared Drive → confirme.
 
 Depois rode `rclone config show gdrive` e copie **tudo**, a partir da linha `[gdrive]`. Isso dá
 acesso ao Drive: cole só no secret do passo 4.

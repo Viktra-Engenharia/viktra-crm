@@ -3,7 +3,7 @@ name: backup
 
 on:
   schedule:
-    - cron: "0 6 * * *" # 03:00 in Brasília
+    - cron: "17 6 * * *" # 03:17 in Brasília; on the hour GitHub delays or drops runs
   workflow_dispatch:
 
 permissions:

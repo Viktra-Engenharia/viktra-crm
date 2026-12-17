@@ -5,8 +5,17 @@
   // Something open or being dragged inside the region: a swap would undo it.
   var OPEN = "dialog[open], details[open], [aria-expanded='true'], .sortable-chosen, .sortable-ghost, [data-live-hold]";
 
+  // Where a swap would take away what is being typed. A link or a button that kept the focus is not.
+  var TYPING = "input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]),"
+    + " select, textarea, [contenteditable]:not([contenteditable='false'])";
+
+  function typing(region) {
+    var field = document.activeElement;
+    return !!field && region.contains(field) && field.matches(TYPING);
+  }
+
   function held(region) {
-    return document.visibilityState !== "visible" || region.contains(document.activeElement)
+    return document.visibilityState !== "visible" || typing(region)
       || region.matches("[data-live-hold]") || !!region.querySelector(OPEN);
   }
 

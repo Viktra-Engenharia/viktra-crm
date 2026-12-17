@@ -65,13 +65,30 @@ def test_j0_3_the_list_holds_still_while_a_menu_is_open(as_member, make_member):
     expect(second.row(NAME)).to_have_count(0)
     expect(edit).to_be_visible()
 
-    # Closed, and the person is elsewhere on the page: the list also holds while it has the focus.
+    # Closed: the focus left on its button does not hold the list, only a menu, a form or typing does.
     own.get_by_text("Ações").click()
     expect(edit).to_be_hidden()
-    second.heading.click()
     second.page.clock.fast_forward(NEXT_REFRESH)
 
     expect(second.row(NAME)).to_be_visible()
+
+
+def test_j0_5_the_list_holds_still_while_the_person_types_in_it(as_member, make_member):
+    first, second = two_directors(as_member, make_member)
+    second.page.evaluate("""() => {
+        const field = document.createElement('input');
+        field.setAttribute('aria-label', 'Campo de teste');
+        document.querySelector('[data-live]').prepend(field);
+    }""")
+    second.page.get_by_label("Campo de teste").fill("ainda escrevendo")
+    asked = refresh_requests(second.page)
+
+    first.create(NAME, USERNAME)
+    second.page.clock.fast_forward(NEXT_REFRESH)
+    second.page.wait_for_timeout(500)
+
+    assert asked == []
+    expect(second.page.get_by_label("Campo de teste")).to_have_value("ainda escrevendo")
 
 
 def test_j0_4_a_lost_session_takes_the_open_list_to_the_login(as_member, make_member):

@@ -18,9 +18,9 @@ How to use it in a screen ("como usar")
    A callable context runs only when something changed. `v` is taken: no filter may have that name.
 
 3. A full-page view that reads the region's rows before rendering (a list, a sum) puts
-   "live_version": current_version() in the context first, so a change made in between is not missed.
+   "live_version": live_version() in the context first, so a change made in between is not missed.
 
-The region holds still while it has the focus, an open <details> or <dialog>, a dragged card or the attribute
+The region holds still while a field in it has the focus, or it has an open <details> or <dialog>, a dragged card or the attribute
 data-live-hold. htmx.trigger(region, "live:refresh") refreshes it now.
 
 Saving or deleting any AuditedModel raises the version. QuerySet.update() and bulk_create() send no signal,
@@ -35,12 +35,18 @@ from django.db.models import F
 from django.db.models.signals import post_delete, post_save
 from django.http import HttpResponse
 from django.shortcuts import render
+from django.utils import timezone
 
 from apps.core.models import AuditedModel, DataVersion
 
 
 def current_version() -> int:
     return DataVersion.objects.filter(pk=1).values_list("version", flat=True).first() or 0
+
+
+def live_version() -> str:
+    """What a region shows: the data version and the day, so "today" and "overdue" turn over at midnight."""
+    return f"{current_version()}-{timezone.localdate():%Y%m%d}"
 
 
 def bump_version():
@@ -67,7 +73,7 @@ def watch_writes():
 def live_response(request, template, context) -> HttpResponse:
     """204 when the request's `v` is the current version; otherwise the partial, with the version it shows."""
     # Read before the rows: a write in between is picked up by the next refresh.
-    version = str(current_version())
+    version = live_version()
     if request.GET.get("v") == version:
         return HttpResponse(status=204)
     response = render(request, template, context() if callable(context) else context)
