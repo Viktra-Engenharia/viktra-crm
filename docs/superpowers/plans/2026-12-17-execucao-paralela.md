@@ -32,17 +32,25 @@
 
 ## Ondas
 
+Agentes: **só Sonnet e Haiku**. Cada fatia é pequena e fechada; se o Sonnet não der conta, divide-se a fatia, sem subir de modelo. Haiku só onde um teste ou comando confere o resultado.
+
 | Onda | Fatia | Entrega | Modelo |
 |---|---|---|---|
-| **0 Fundação** | F1 | Tarefas 3 e 4 do plano de infraestrutura (códigos, auditoria, arquivo, login, perfis, tabela de acesso), esqueleto dos apps, `DataVersion` e `BackupRun` | Opus, médio |
-| **1 Base** | A | modelos e migrações de todo o domínio (§3) e assinaturas dos serviços | Opus, médio |
+| **0 Fundação** (em sequência) | F1a | ligar o que já existe: apps, códigos, auditoria, arquivo, migrações | Haiku, médio |
+| | F1b | entrar, sair, troca de senha, bloqueio após 5 erros, duração da sessão | Sonnet, alto |
+| | F1c | perfis e permissões, tabela de acesso (nega o que não foi declarado), menu | Sonnet, alto |
+| | F1d | tela Equipe e `create_first_admin` | Sonnet, médio |
+| **1 Base** | A1 | modelos, migrações e assinaturas: pessoas, empreendimentos, vendas | Sonnet, alto |
+| | A2 | idem: projetos, dinheiro, trabalho, metas (depois de A1) | Sonnet, alto |
 | | B | listas vivas (Tarefa 6) | Sonnet, alto |
 | | C | jornadas no navegador (Tarefa 5) | Sonnet, médio |
 | | D | backup, aviso de atraso e scripts de restauração (Tarefa 8, parte de código) | Sonnet, médio |
 | **2 Regras** | R1 | leads, prospects, empreendimentos (§3.1, §4.1) | Sonnet, médio |
-| | R2 | orçamentos, contrato, ganhar e cancelar venda, projetos e etapas (§4.2, §4.3, §4.5) | Opus, médio |
+| | R2a | orçamentos, contrato, ganhar venda (§4.2, §4.3) | Sonnet, alto |
+| | R2b | cancelar venda, projetos e etapas (§4.3, §4.5) | Sonnet, alto |
 | | R3 | parcelas, baixas, estornos, cobranças, custos, fluxo de caixa (§4.7) | Sonnet, alto |
-| | R4 | contatos, tarefas, Retomar contato, avisos, checklists, metas (§4.4, §4.6, §4.9) | Sonnet, alto |
+| | R4a | contatos, tarefas, Retomar contato (§4.4) | Sonnet, médio |
+| | R4b | avisos, checklists, metas (§4.6, §4.9) | Sonnet, médio |
 | **3 Comercial** | S1 | Leads, Prospects, Empreendimentos | Sonnet, médio |
 | | S2 | Orçamentos: lista, Kanban, página do orçamento | Sonnet, alto |
 | | S3 | Hoje e registro de contatos | Sonnet, médio |
@@ -52,9 +60,9 @@
 | | P3 | Hoje e Painel do pós-venda | Sonnet, médio |
 | **5 Dinheiro** | M1 | telas de pagamentos e cobranças | Sonnet, alto |
 | | M2 | custos, fluxo de caixa, avanço autorizado, alertas restritos | Sonnet, alto |
-| **6 Fechamento** | X | exportar e anonimizar pessoa, aviso de privacidade, `RUNBOOK.md`, revisão geral de segurança | Sonnet; revisão Opus |
+| **6 Fechamento** | X | exportar e anonimizar pessoa, aviso de privacidade, `RUNBOOK.md`, revisão geral de segurança | Sonnet; revisão Sonnet, alto |
 
-Dependências: cada onda parte da anterior já integrada. Dentro da onda as fatias correm juntas, em cópias separadas do repositório (worktrees).
+Dependências: cada onda parte da anterior já integrada. Dentro da onda as fatias correm juntas, em cópias separadas do repositório (worktrees), salvo onde indicado.
 
 ## Porta de saída de cada onda
 
@@ -62,7 +70,7 @@ Dependências: cada onda parte da anterior já integrada. Dentro da onda as fati
 2. O orquestrador roda `python -m pytest` e as jornadas; não vale o relato do agente.
 3. Um revisor (Sonnet, alto) lê o diff da onda contra a especificação: regras, permissões por perfil, telefone a 375 px.
 4. Corrigir, fazer push, esperar o CI verde e conferir `/health` no Render.
-5. Falhou: uma nova tentativa no mesmo modelo com o erro; falhou de novo, sobe um nível.
+5. Falhou: uma nova tentativa no mesmo modelo com o erro; falhou de novo, divide a fatia ou o orquestrador resolve.
 
 ## Depende do dono (não trava o código)
 
