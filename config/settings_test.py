@@ -2,12 +2,14 @@
 from django.core.exceptions import ImproperlyConfigured
 
 from config.settings import *  # noqa: F401,F403
-from config.settings import DATABASES, LOCAL_HOSTS, STORAGES
+from config.settings import DATABASES, INSTALLED_APPS, LOCAL_HOSTS, STORAGES
 
 if DATABASES["default"]["HOST"] not in LOCAL_HOSTS:
     raise ImproperlyConfigured(
         f"Tests only run against a local database, not {DATABASES['default']['HOST']}"
     )
+
+INSTALLED_APPS = [*INSTALLED_APPS, "tests.testapp"]
 
 ALLOWED_HOSTS = ["testserver"]
 SECURE_SSL_REDIRECT = False
