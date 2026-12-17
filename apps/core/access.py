@@ -24,6 +24,11 @@ ROUTES = {
     "login": "public",
     "logout": "member",
     "password": "member",
+    "team": "team",
+    "team_new": "team",
+    "team_edit": "team",
+    "team_reset": "team",
+    "team_access": "team",
 }
 
 

@@ -15,6 +15,7 @@
         {% if request.member %}
         <div class="me-name">{{ request.member.name }}</div>
         <div class="me-role">{{ request.member.profile_label }}</div>
+        {% if manage_team %}<a class="theme-btn" href="{% url 'team' %}">⚙ Equipe e acessos</a>{% endif %}
         <a class="theme-btn" href="{% url 'password' %}">Trocar senha</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="theme-btn">Sair</button></form>
         {% endif %}

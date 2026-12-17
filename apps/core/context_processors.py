@@ -3,6 +3,7 @@ from django.urls import NoReverseMatch, reverse
 
 from apps.core import access
 from apps.core.models import TeamMember
+from apps.core.permissions import can_manage_team
 
 # Each item is (key, label, route name); it gets a link once a route with that name exists.
 AREAS = {
@@ -63,6 +64,7 @@ def nav(request):
                       "home": key == "painel", "active": current == route})
     by_key = {item["key"]: item for item in items}
     return {
+        "manage_team": can_manage_team(member),
         "area": area,
         "area_label": AREAS[area]["label"],
         "areas": [{"key": key, "label": value["label"]} for key, value in AREAS.items()],

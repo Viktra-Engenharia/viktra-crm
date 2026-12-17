@@ -9,4 +9,9 @@ urlpatterns = [
     path("entrar", views.SignInView.as_view(), name="login"),
     path("sair", LogoutView.as_view(), name="logout"),
     path("senha", views.password, name="password"),
+    path("equipe", views.team, name="team"),
+    path("equipe/nova", views.team_new, name="team_new"),
+    path("equipe/<int:pk>", views.team_edit, name="team_edit"),
+    path("equipe/<int:pk>/senha", views.team_reset, name="team_reset"),
+    path("equipe/<int:pk>/acesso", views.team_access, name="team_access"),
 ]

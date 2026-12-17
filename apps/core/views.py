@@ -1,11 +1,17 @@
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.views import LoginView
 from django.db import DatabaseError, connection, transaction
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_variables
+from django.views.decorators.http import require_POST
 
+from apps.core import accounts
 from apps.core.forms import ChangePasswordForm, FirstPasswordForm, LoginForm
+from apps.core.models import TeamMember
 
 
 def health(request):
@@ -61,3 +67,97 @@ def password(request):
         update_session_auth_hash(request, form.user)
         return redirect("home")
     return render(request, "password.html", {"form": form, "forced": forced})
+
+
+def team_page(request, **shown):
+    """The list. `shown` carries a temporary password, rendered here and kept nowhere else."""
+    me = request.member
+    locked = accounts.locked_usernames()
+    rows = [{"person": person, "you": person.pk == me.pk, "locked": person.user.username in locked,
+             "edit": accounts.can_edit(me, person), "reset": accounts.can_reset(me, person),
+             "toggle": accounts.can_toggle(me, person)}
+            for person in TeamMember.objects.select_related("user")]
+    return render(request, "core/team.html", {"rows": rows, **shown})
+
+
+def team(request):
+    return team_page(request)
+
+
+def posted_flag(request, name, shown):
+    """A box that was not on the form (or was disabled) changes nothing; a forged one is still checked."""
+    if name in request.POST:
+        return True
+    return False if shown else None
+
+
+@never_cache
+@sensitive_variables("password")
+def team_new(request):
+    error = None
+    if request.method == "POST":
+        try:
+            person, password = accounts.create_account(
+                request.member, request.POST.get("name"), request.POST.get("username"),
+                **{name: name in request.POST for name in ("is_admin", "is_diretoria", "is_cobranca")})
+        except accounts.AccountError as refused:
+            error = str(refused)
+        else:
+            return team_page(request, title="Conta criada", person=person, password=password)
+    return render(request, "core/team_form.html", {"error": error, "data": request.POST})
+
+
+def team_edit(request, pk):
+    me = request.member
+    person = get_object_or_404(TeamMember.objects.select_related("user"), pk=pk)
+    if not accounts.can_edit(me, person):
+        messages.error(request, "Só a Diretoria mexe na conta de um diretor.")
+        return redirect("team")
+    own = person.pk == me.pk
+    error = None
+    if request.method == "POST":
+        version = request.POST.get("version", "")
+        try:
+            accounts.update_account(
+                me, pk, request.POST.get("name"),
+                is_admin=posted_flag(request, "is_admin", not own),
+                is_diretoria=posted_flag(request, "is_diretoria", me.is_diretoria and not own),
+                is_cobranca=posted_flag(request, "is_cobranca", me.is_diretoria),
+                version=int(version) if version.isdigit() else 0)
+        except accounts.AccountError as refused:
+            error = str(refused)
+        else:
+            messages.success(request, "Alterações salvas.")
+            return redirect("team")
+        person.refresh_from_db()
+    return render(request, "core/team_form.html", {"error": error, "person": person, "own": own, "data": {
+        "name": person.name, "is_admin": person.is_admin, "is_diretoria": person.is_diretoria,
+        "is_cobranca": person.is_cobranca}})
+
+
+@require_POST
+@never_cache
+@sensitive_variables("password")
+def team_reset(request, pk):
+    try:
+        person, password = accounts.reset_password(request.member, pk)
+    except accounts.AccountError as refused:
+        messages.error(request, str(refused))
+        return redirect("team")
+    if person.pk == request.member.pk:
+        # Stays signed in to read the password; the next page asks for a new one.
+        update_session_auth_hash(request, person.user)
+    return team_page(request, title="Senha redefinida", person=person, password=password)
+
+
+@require_POST
+def team_access(request, pk):
+    active = request.POST.get("active") == "1"
+    try:
+        person = accounts.set_active(request.member, pk, active)
+    except accounts.AccountError as refused:
+        messages.error(request, str(refused))
+    else:
+        messages.success(request, f"{person.name} pode entrar de novo." if active
+                         else f"{person.name} foi desativada e saiu de todos os aparelhos.")
+    return redirect("team")

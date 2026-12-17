@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{% if person %}Editar {{ person.name }}{% else %}Nova pessoa{% endif %}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><div class="crumb"><a href="{% url 'team' %}">Equipe e acessos</a></div><h1>{% if person %}Editar {{ person.name }}{% else %}Nova pessoa{% endif %}</h1></div></div>
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+<form class="card" method="post" action="">
+  {% csrf_token %}
+  {% if person %}<input type="hidden" name="version" value="{{ person.version }}">{% endif %}
+  <div class="grid g2">
+    <div><label for="name">Nome</label><input id="name" name="name" value="{{ data.name }}" maxlength="60" required></div>
+    <div><label for="username">Usuário (para entrar)</label>
+      {% if person %}<input id="username" value="{{ person.user.username }}" readonly>
+      {% else %}<input id="username" name="username" value="{{ data.username }}" required autocapitalize="none" spellcheck="false" autocomplete="off" pattern="[A-Za-z0-9.]{3,30}" title="3 a 30 letras, números ou ponto">{% endif %}
+    </div>
+  </div>
+  <label>Perfil</label>
+  <label class="check"><input type="checkbox" name="is_admin"{% if data.is_admin %} checked{% endif %}{% if own %} disabled{% endif %}> Admin (cuida das contas da equipe)</label>
+  {% if request.member.is_diretoria %}
+  <label class="check"><input type="checkbox" name="is_diretoria"{% if data.is_diretoria %} checked{% endif %}{% if own %} disabled{% endif %}> Diretoria (vê tudo, define metas e cuida das contas de diretores)</label>
+  <label class="check"><input type="checkbox" name="is_cobranca"{% if data.is_cobranca %} checked{% endif %}> Cobrança (vê e registra cobranças e recebimentos)</label>
+  {% endif %}
+  <p class="small muted">Todos usam o Comercial e o Pós-venda.{% if not request.member.is_diretoria %} Só a Diretoria concede Diretoria e Cobrança.{% endif %}</p>
+  {% if not person %}<p class="small muted">Ao salvar, o sistema mostra uma senha provisória para você passar à pessoa.</p>{% endif %}
+  <div class="form-foot"><a class="btn ghost" href="{% url 'team' %}">Cancelar</a><button class="btn">Salvar</button></div>
+</form>
+{% endblock %}

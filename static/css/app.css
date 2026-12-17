@@ -239,6 +239,18 @@ a.dcard{display:block;color:inherit;text-decoration:none}
 .side .who a.theme-btn:hover{color:#fff}
 .pw-once{font-family:monospace;font-size:1.15rem;background:var(--bg);border:1px dashed var(--orange);padding:10px 12px;margin:8px 0;word-break:break-all;color:var(--text)}
 
+/* equipe e acessos */
+.more .menu a{padding:9px 12px;color:var(--heading);font:600 .82rem Montserrat;text-decoration:none}
+.more .menu a:hover{background:var(--accent-bg);color:#fff}
+.more .menu form{margin:0}
+.more .menu button{width:100%}
+.notice{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--orange);padding:10px 12px;margin-bottom:12px}
+.notice.error{border-left-color:var(--danger);color:var(--danger);font-weight:600}
+.card.notice{padding:16px}
+label.check{display:flex;gap:8px;align-items:center;text-transform:none;font-weight:400;color:var(--text);font-size:.9rem}
+label.check input{width:auto}
+.form-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+
 /* telas estreitas: tabelas e abas rolam dentro do próprio bloco, não a página */
 @media(max-width:900px){
   .tabs{overflow-x:auto}
