@@ -5,7 +5,7 @@ from django.db.models import F, Q
 from apps.core.codes import next_project_code
 from apps.core.models import ArchivableModel, AuditedModel
 from apps.sales.catalogs import Sector, ServiceType
-from apps.sales.models import TYPE_OF_SECTOR
+from apps.sales.models import TYPE_OF_SECTOR, empty_or_https, https_link
 
 
 class Status(models.TextChoices):
@@ -71,6 +71,9 @@ class Project(ArchivableModel, AuditedModel):
     capacity = models.CharField("potência / capacidade", max_length=80, blank=True)
     equipment = models.TextField("equipamentos", blank=True)
     warranty = models.CharField("garantias", max_length=200, blank=True)
+    photos_link = https_link("link das fotos")
+    art_link = https_link("link da ART")
+    homologation_link = https_link("link da homologação")
 
     class Meta:
         verbose_name = "projeto"
@@ -91,6 +94,10 @@ class Project(ArchivableModel, AuditedModel):
                 condition=Q(status=Status.DONE, completed_on__isnull=False)
                 | ~Q(status=Status.DONE) & Q(completed_on__isnull=True),
                 name="projects_project_done_matches_completed_on"),
+            models.CheckConstraint(condition=empty_or_https("photos_link"), name="projects_project_photos_link_https"),
+            models.CheckConstraint(condition=empty_or_https("art_link"), name="projects_project_art_link_https"),
+            models.CheckConstraint(condition=empty_or_https("homologation_link"),
+                                   name="projects_project_homologation_link_https"),
         ]
 
     def __str__(self):

@@ -21,7 +21,8 @@ def make_won_quote(responsible, **fields):
     return Quote.objects.create(**{
         "client": client, "site": site, "title": "Solar 6 kWp", "sector": Sector.SOLAR,
         "service_type": ServiceType.SOLAR_RESIDENTIAL, "origin": client.origin, "responsible": responsible,
-        "status": Status.WON, "value": 2_850_000, "contract_signed_on": DAY, "closed_on": DAY, **fields})
+        "status": Status.WON, "value": 2_850_000, "contract_signed_on": DAY, "contract_signed_by": responsible,
+        "closed_on": DAY, **fields})
 
 
 def make_project(quote, **fields):

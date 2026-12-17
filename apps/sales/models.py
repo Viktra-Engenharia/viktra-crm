@@ -122,6 +122,10 @@ class Quote(ArchivableModel, AuditedModel):
                 name="sales_quote_closed_date_matches_status"),
             models.CheckConstraint(condition=~Q(status=Status.WON) | Q(contract_signed_on__isnull=False),
                                    name="sales_quote_won_is_signed"),
+            models.CheckConstraint(
+                condition=Q(contract_signed_on__isnull=True, contract_signed_by__isnull=True)
+                | Q(contract_signed_on__isnull=False, contract_signed_by__isnull=False),
+                name="sales_quote_contract_signed_by_and_on"),
             models.CheckConstraint(condition=~Q(status=Status.WON) | Q(value__gt=0),
                                    name="sales_quote_won_has_value"),
             models.CheckConstraint(condition=~Q(status=Status.WON) | Q(site__isnull=False),

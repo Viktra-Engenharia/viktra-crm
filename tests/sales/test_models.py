@@ -44,14 +44,15 @@ def test_quote_code(make_quote):
     assert [make_quote().code, make_quote().code] == ["ORC-001", "ORC-002"]
 
 
-def test_valid_closed_states_are_accepted(make_quote, site):
-    won = {"site": site, "value": 2_850_000, "contract_signed_on": DAY, "closed_on": DAY}
+def test_valid_closed_states_are_accepted(make_quote, site, ana):
+    signed = {"contract_signed_on": DAY, "contract_signed_by": ana}
+    won = {"site": site, "value": 2_850_000, "closed_on": DAY, **signed}
     make_quote(status=Status.WON, **won)
     make_quote(status=Status.CANCELLED, status_note="Cliente desistiu", **won)
     make_quote(status=Status.FROZEN, resume_on=DAY)
     make_quote(status=Status.LOST, loss_class=LossClass.PRICE, closed_on=DAY)
     make_quote(stage=Stage.NEGOTIATING, temperature=Temperature.HOT, sent_on=DAY,
-               contract_prepared_on=DAY, contract_sent_on=DAY, contract_signed_on=DAY,
+               contract_prepared_on=DAY, contract_sent_on=DAY, **signed,
                drive_link="https://drive.google.com/exemplo", contract_link="https://example.com/c")
     assert Quote.objects.count() == 5
 
@@ -87,7 +88,15 @@ WON = {"status": Status.WON, "value": 100, "contract_signed_on": DAY, "closed_on
 def test_quote_rules(make_quote, site, changes, constraint):
     make_quote()
     quote = make_quote(site=site)
+    if changes.get("contract_signed_on"):
+        changes = {"contract_signed_by": quote.responsible, **changes}
     assert_refused(constraint, quote, **changes)
+
+
+@pytest.mark.parametrize("field", ["contract_signed_on", "contract_signed_by"])
+def test_signature_says_when_and_who(make_quote, ana, field):
+    value = {"contract_signed_on": DAY, "contract_signed_by": ana}[field]
+    assert_refused("sales_quote_contract_signed_by_and_on", make_quote(), **{field: value})
 
 
 def make_item(quote, **fields):

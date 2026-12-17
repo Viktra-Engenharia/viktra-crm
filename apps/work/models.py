@@ -6,7 +6,7 @@ from django.db import models
 from django.db.models import Q
 
 from apps.core.codes import next_child_code
-from apps.core.models import ArchivableModel, AuditedModel
+from apps.core.models import AREAS, ArchivableModel, AuditedModel
 
 
 class ContactKind(models.TextChoices):
@@ -51,6 +51,7 @@ class Contact(ArchivableModel, AuditedModel):
     quotes = models.ManyToManyField("sales.Quote", verbose_name="orçamentos ligados", blank=True,
                                     through="ContactQuote", related_name="contacts")
     kind = models.CharField("tipo", max_length=20, choices=ContactKind.choices)
+    area = models.CharField("área", max_length=10, choices=AREAS, default="comercial")
     happens_on = models.DateField("data")
     happens_at = models.TimeField("hora", null=True, blank=True)
     text = models.TextField("o que foi conversado", blank=True)
@@ -76,6 +77,7 @@ class Contact(ArchivableModel, AuditedModel):
             models.CheckConstraint(condition=Q(project__isnull=True) | Q(client__isnull=False),
                                    name="work_contact_project_needs_client"),
             models.CheckConstraint(condition=Q(kind__in=ContactKind.values), name="work_contact_kind_valid"),
+            models.CheckConstraint(condition=Q(area__in=[area for area, _ in AREAS]), name="work_contact_area_valid"),
             models.CheckConstraint(condition=Q(kind__in=MEETING_KINDS) | ~Q(text=""),
                                    name="work_contact_text_unless_meeting"),
             models.CheckConstraint(condition=Q(satisfaction="") | Q(satisfaction__in=Satisfaction.values),

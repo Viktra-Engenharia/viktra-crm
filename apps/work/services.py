@@ -12,7 +12,7 @@ from django.db.models import QuerySet
 
 from apps.core.models import TeamMember
 from apps.people.models import Client, Lead
-from apps.projects.models import Project
+from apps.projects.models import NoticeEvent, Project
 from apps.sales.models import Quote
 from apps.work.models import Contact, Task
 
@@ -31,12 +31,17 @@ class FollowUps:
 def record_contact(actor: TeamMember, *, kind: str, happens_on: date, lead: Lead | None = None,
                    client: Client | None = None, project: Project | None = None, quotes: Iterable[Quote] = (),
                    happens_at: time | None = None, text: str = "", team: Iterable[TeamMember] = (),
-                   client_participants: str = "") -> Contact:
-    """§3.2 and §4.6: one contact, resolving the project notices the actor may see; only meetings may be future."""
+                   client_participants: str = "", area: str = "comercial",
+                   seen_notices: Iterable[NoticeEvent] = ()) -> Contact:
+    """§3.2 and §4.6: one contact; only meetings may be future.
+
+    seen_notices are the ones the form showed: only those the actor may see are resolved.
+    """
     raise NotImplementedError
 
 
-def update_contact(actor: TeamMember, contact: Contact, expected_version: int, **changes: Any) -> Contact:
+def update_contact(actor: TeamMember, contact: Contact, expected_version: int, *, area: str | None = None,
+                   **changes: Any) -> Contact:
     """§3.2: edit a contact, its team and its linked quotes, all of the same prospect."""
     raise NotImplementedError
 

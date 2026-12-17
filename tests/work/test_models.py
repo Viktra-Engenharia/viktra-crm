@@ -61,6 +61,7 @@ DELIVERY = {"kind": ContactKind.DELIVERY_MEETING}
     ({"code": "X/C1"}, "code"),
     ({"client": None}, "work_contact_of_lead_or_client"),
     ({"kind": "other_thing"}, "work_contact_kind_valid"),
+    ({"area": "other"}, "work_contact_area_valid"),
     ({"text": ""}, "work_contact_text_unless_meeting"),
     ({"satisfaction": Satisfaction.SATISFIED}, "work_contact_satisfaction_only_in_delivery"),
     (DELIVERY, "work_contact_delivery_has_project"),
@@ -68,6 +69,11 @@ DELIVERY = {"kind": ContactKind.DELIVERY_MEETING}
 def test_contact_rules(make_contact, changes, constraint):
     make_contact(code="X/C1")
     assert_refused(constraint, make_contact(), **changes)
+
+
+def test_contact_area_starts_as_comercial(make_contact):
+    assert make_contact().area == "comercial"
+    assert make_contact(area="posvenda").area == "posvenda"
 
 
 def test_delivery_meeting_rules(make_contact, project):

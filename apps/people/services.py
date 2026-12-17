@@ -26,7 +26,7 @@ def possible_duplicates(name: str, phone: str = "", *, exclude_lead: Lead | None
 
 def create_lead(actor: TeamMember, *, name: str, responsible: TeamMember, origin: str, phone: str = "",
                 email: str = "", city: str = "", interest: str = "", next_contact: date | None = None,
-                note: str = "") -> Lead:
+                note: str = "", person_type: str = PersonType.INDIVIDUAL) -> Lead:
     """§4.1: register a contact not yet qualified."""
     raise NotImplementedError
 

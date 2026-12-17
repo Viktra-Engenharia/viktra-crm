@@ -80,6 +80,15 @@ def test_project_rules(ana, project, changes, constraint):
     assert_refused(constraint, project, **changes)
 
 
+FILE_LINKS = ["photos_link", "art_link", "homologation_link"]
+
+
+@pytest.mark.parametrize("field", FILE_LINKS)
+def test_project_file_links_are_https(project, field):
+    Project.objects.filter(pk=project.pk).update(**{field: "https://drive.google.com/exemplo"})
+    assert_refused(f"projects_project_{field}_https", project, **{field: "http://drive.google.com/x"})
+
+
 def test_one_stage_of_each_kind(make_stage):
     make_stage()
     refuses_creation("projects_stage_once", make_stage)

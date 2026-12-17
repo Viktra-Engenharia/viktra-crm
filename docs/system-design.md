@@ -104,13 +104,13 @@ Lists reload every 20 s and dashboard widgets every 60 s, only while the tab is 
 ### 3.2 Records
 | Record | Main fields | Notes |
 |---|---|---|
-| Lead | name, phone, e-mail, city, origin, interest, responsável, next contact, note | leaves every list when it becomes a prospect |
+| Lead | name, PF/PJ, phone, e-mail, city, origin, interest, responsável, next contact, note | leaves every list when it becomes a prospect |
 | Client (Prospect/Cliente) | codes, name, PF/PJ, document, phone, e-mail, city, address, origin, responsável, note | one record, two codes; phones are not unique (duplicate warning, never a block) |
 | Site (Empreendimento/Obra) | codes, type (Residencial/Comercial/Rural/Industrial), address, city | one record, two codes |
 | Quote (Orçamento) | title, setor, tipo, stage, status, prioridade, temperature, value, Drive link, sent date, strategy, responsável, origin, site, checklist, contract (model, link, dates, signature), loss or freeze data | the sale itself; no versions |
-| Project | setor, tipo, situação, value, technical responsável, contract, schedule date, technical data, observations | born only from a won quote |
+| Project | setor, tipo, situação, value, technical responsável, contract, schedule date, technical data, https links to photos, ART and homologação, observations | born only from a won quote |
 | Etapa | name, done, by, when, responsável, deadline, activities, *Não se aplica* reason | materials etapa also has pedido, previsão and recebimento dates |
-| Contact | code, client, kind, date, text, who, team, client participants, linked quotes, project, satisfaction | one collection for calls, messages, meetings and visits |
+| Contact | code, client, kind, area (comercial or pós-venda), date, text, who, team, client participants, linked quotes, project, satisfaction | one collection for calls, messages, meetings and visits |
 | Task | what, asked by, responsible, deadline, status, optional link | |
 | Parcela / Baixa | forma, value, due date, cobrança / value, date, forma, who, estorno | belong to the quote |
 | Cost | estimated value per quote; planned and actual purchases | materials only |

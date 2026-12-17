@@ -17,6 +17,8 @@ class Lead(ArchivableModel, AuditedModel):
 
     code = models.CharField("código", max_length=12, unique=True, editable=False)
     name = models.CharField("nome", max_length=120)
+    person_type = models.CharField("pessoa", max_length=10, choices=PersonType.choices,
+                                   default=PersonType.INDIVIDUAL)
     phone = models.CharField("telefone", max_length=30, blank=True)
     email = models.EmailField("e-mail", blank=True)
     city = models.CharField("cidade", max_length=80, blank=True)
@@ -32,6 +34,8 @@ class Lead(ArchivableModel, AuditedModel):
         verbose_name_plural = "leads"
         ordering = ["name"]
         constraints = [
+            models.CheckConstraint(condition=Q(person_type__in=PersonType.values),
+                                   name="people_lead_person_type_valid"),
             models.CheckConstraint(condition=Q(origin__in=Origin.values), name="people_lead_origin_valid"),
             models.CheckConstraint(condition=Q(interest="") | Q(interest__in=Sector.values),
                                    name="people_lead_interest_valid"),
