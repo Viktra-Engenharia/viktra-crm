@@ -21,34 +21,24 @@
 
   const DESMARCADA = "Instalação desmarcada, sem data por enquanto"; /* aviso pendente cuja data foi desfeita */
 
-  /* projeto direto numa obra (sem orçamento de origem, ex.: manutenção combinada com o cliente) */
+  /* edição do projeto. Projeto novo só nasce de um orçamento ganho (V.winDeal) */
   const PROJ_LABELS = { tipo: "Tipo", resp: "Responsável", valor: "valor", agendado: "Agendado para" };
   function projetoForm(p, o, after) {
-    const isNew = !p;
-    p = p || { setor: "Energia Solar", tipo: "", resp: V.actor() || "João", valor: 0, agendado: "" };
-    const bg = modal(isNew ? `Novo projeto em ${o.obr}` : `Editar ${p.code}`, `
-      <div class="grid g2"><div><label>Setor</label><select name="setor" ${isNew ? "" : "disabled"}>${opts(Object.keys(V.SETORES), p.setor)}</select></div><div><label>Tipo</label><select name="tipo"></select></div></div>
+    const bg = modal(`Editar ${p.code}`, `
+      <div class="grid g2"><div><label>Setor</label><select name="setor" disabled>${opts(Object.keys(V.SETORES), p.setor)}</select></div><div><label>Tipo</label><select name="tipo"></select></div></div>
       <div class="grid g2"><div><label>Responsável técnico</label><select name="resp">${V.optsPessoa(p.resp)}</select></div><div><label>Valor (R$)</label><input name="valor" type="number" min="0" step="0.01" value="${p.valor}"></div></div>
-      ${isNew ? `<p class="note">Normalmente o projeto é gerado por um orçamento ganho. Use isto para um serviço combinado direto com o cliente. Ele começa “Aguardando agendamento”, sem contrato assinado, com as etapas padrão do setor.</p>` : `<label>Agendado para</label><input type="date" name="agendado" value="${p.agendado || ""}">`}`, f => {
+      <label>Agendado para</label><input type="date" name="agendado" value="${p.agendado || ""}">`, f => {
       if (!needActor()) return false;
-      if (isNew || (p.sit !== "Concluída" && !p.arq)) { if (!V.TEAM.includes(f.resp.value)) { f.resp.focus(); toast("O responsável precisa ser uma pessoa ativa da equipe. Escolha outra pessoa em Responsável."); return false; } } /* concluído ou arquivado mantém a pessoa de antes */
-      if (isNew) {
-        const setor = f.setor.value;
-        const code = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`;
-        const np = { code, setor, tipo: f.tipo.value, resp: f.resp.value, valor: V.cents(f.valor.value) / 100 || 0, sit: "Aguardando agendamento", orc: null, criado: V.off(0), contrato: null, concluido: null, agendado: null, arq: null,
-          etapas: V.novasEtapas(setor, f.tipo.value, null, f.resp.value), info: { uc: "", conc: "CPFL Paulista", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } };
-        o.projetos.push(np); track(code, "Projeto", "—", "criado direto na obra"); save(); toast(`${code} criado.`); after && after(np);
-      } else {
-        const data = { tipo: f.tipo.value, resp: f.resp.value, valor: V.cents(f.valor.value) / 100 || 0, agendado: f.agendado.value || null };
-        const antes = p.agendado || null, mudouData = data.agendado !== antes;
-        if (mudouData && V.obraArquivada(p)) { toast(V.motivoParado(p, "mudar a data da instalação")); return false; }
-        if (mudouData && data.agendado && !p.contrato) { toast("Para definir a data em “Agendado para”, registre antes o contrato assinado (etapa 1 do projeto)."); return false; }
-        const n = applyEdits(p, data, PROJ_LABELS, p.code); save();
-        if (mudouData && !data.agendado) V.corrigirAviso(p, "data-instalacao", DESMARCADA);
-        else if (mudouData && p.sit !== "Concluída" && !p.arq) V.sinalizarContato(p, antes ? "prazo" : "agendamento", `Instalação ${antes ? "reagendada" : "agendada"} para ${V.fmtDate(data.agendado)}`, "data-instalacao");
-        toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); after && after(p);
-      }
-    }, isNew ? "Criar projeto" : "Salvar alterações");
+      if (p.sit !== "Concluída" && !p.arq) { if (!V.TEAM.includes(f.resp.value)) { f.resp.focus(); toast("O responsável precisa ser uma pessoa ativa da equipe. Escolha outra pessoa em Responsável."); return false; } } /* concluído ou arquivado mantém a pessoa de antes */
+      const data = { tipo: f.tipo.value, resp: f.resp.value, valor: V.cents(f.valor.value) / 100 || 0, agendado: f.agendado.value || null };
+      const antes = p.agendado || null, mudouData = data.agendado !== antes;
+      if (mudouData && V.obraArquivada(p)) { toast(V.motivoParado(p, "mudar a data da instalação")); return false; }
+      if (mudouData && data.agendado && !p.contrato) { toast("Para definir a data em “Agendado para”, registre antes o contrato assinado (etapa 1 do projeto)."); return false; }
+      const n = applyEdits(p, data, PROJ_LABELS, p.code); save();
+      if (mudouData && !data.agendado) V.corrigirAviso(p, "data-instalacao", DESMARCADA);
+      else if (mudouData && p.sit !== "Concluída" && !p.arq) V.sinalizarContato(p, antes ? "prazo" : "agendamento", `Instalação ${antes ? "reagendada" : "agendada"} para ${V.fmtDate(data.agendado)}`, "data-instalacao");
+      toast(n ? `${n} campo(s) alterado(s).` : "Nada foi alterado."); after && after(p);
+    }, "Salvar alterações");
     const f = bg.querySelector("form");
     const fill = () => { f.tipo.innerHTML = opts(V.SETORES[f.setor.value], p.tipo); };
     f.setor.onchange = fill; fill();
@@ -74,6 +64,8 @@
     if (!e || V.parado(p)) return false;
     if (visto && (!!visto.ok !== !!e.ok || !!visto.na !== !!e.na)) { V.toast("A etapa foi alterada em outra janela. Confira os dados atuais e tente de novo."); return false; }
     if (!!e.ok === !!ok) return !!ok;
+    const venda = p.orc && V.deal(p.orc);
+    if (e.nome === V.CONTRATO && !ok && venda && venda.status === "ganha" && venda.contrato) { V.toast("O contrato assinado é condição da venda. Para desfazer, use Cancelar venda no orçamento."); return false; }
     if (e.nome === V.CONTRATO && !ok && p.sit !== "Aguardando agendamento") { V.toast("Volte a situação para “Aguardando agendamento” antes de desmarcar o contrato."); return false; }
     if (!ok && p.sit === "Concluída") { V.toast("Este projeto está concluído: mude a Situação antes de reabrir uma etapa."); return false; }
     const antes = e.na ? "não se aplica: " + e.na.motivo : "pendente";

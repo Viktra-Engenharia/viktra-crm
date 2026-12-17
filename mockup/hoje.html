@@ -12,14 +12,23 @@ document.getElementById("nt").onclick = () => V.tarefaForm({}, render);
 const novas = new Set(); /* tarefas novas vistas nesta visita: ficam marcadas "nova" até sair da tela */
 window.onActorChange = render;
 V.live(render);
+/* cinco à vista; o resto recolhido. Sem nada vencido, o cartão não aparece */
+function retomarHtml() {
+  const l = V.paraRetomar(V.actor());
+  if (!l.length) return "";
+  const linha = x => `<div class="row"><div class="t" style="min-width:0;overflow-wrap:anywhere"><span class="tag cold">${V.esc(x.tipo)}</span> <a href="${V.esc(x.href)}">${V.esc(x.nome)}</a> <span class="small muted">· ${V.esc(x.det)}</span></div></div>`;
+  return `<div class="card" id="h-retomar" style="margin-bottom:16px"><h2>Retomar contato <span class="tag navy">${l.length}</span></h2>${l.slice(0, 5).map(linha).join("")}
+    ${l.length > 5 ? `<details><summary class="small">Ver mais ${l.length - 5}</summary>${l.slice(5).map(linha).join("")}</details>` : ""}</div>`;
+}
 function render() {
   V.verNovasTarefas().forEach(id => novas.add(id));
-  page.innerHTML = V.tarefasAtividades(novas);
+  page.innerHTML = retomarHtml() + V.tarefasAtividades(novas);
   V.bindTarefas(page, render);
 }
 render();
 V.tutorial("hoje-comercial-v10", [
   { title: "Hoje — Comercial", text: "As tarefas de quem está logado. O Pós-venda tem a sua própria tela Hoje." },
+  { sel: "#h-retomar", title: "Retomar contato", text: "O que é seu e venceu: lead com o próximo contato de hoje para trás, prospect congelado ou perdido com a data de retomada vencida e orçamento enviado há mais de 7 dias sem retorno. A linha some quando o contato é registrado." },
   { sel: "#h-cliente", title: "Atividades de cliente", text: "Tarefas ligadas a um lead, prospect, cliente, orçamento ou projeto. Em <b>Para mim</b>, o que está no seu nome, com as atrasadas primeiro; as que chegaram agora aparecem como <b>nova</b>. <b>Concluir</b> avisa quem pediu; em <b>Mais</b> ficam iniciar, passar para outra pessoa e arquivar." },
   { sel: "#h-pessoais", title: "Atividades pessoais", text: "Tarefas sem ligação com registro. Em <b>Pedi para outros</b>, aqui e nas de cliente, fica o que você pediu; quando alguém conclui, a tarefa fica destacada até você clicar em <b>Ok, vi</b>. O número ao lado de “Hoje” no menu conta o que pede a sua atenção." },
   { sel: "#nt", title: "Nova tarefa", text: "Peça algo a alguém (ou a você mesmo): escolha o responsável e o prazo. Ligar a um prospect, orçamento ou lead é opcional e só acrescenta o link na tarefa." },

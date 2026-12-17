@@ -125,6 +125,7 @@ test("perdido, congelado e arquivado: só leitura", async () => {
 test("ganhar um orçamento abre a aba Pagamento", async () => {
   const t = await abrir("orcamento.html?id=ORC-201", { usuario: "jessica" });
   try {
+    await t.page.evaluate(() => { const d = V.deal("ORC-201"); d.contrato = V.off(0); d.parcelas = [{ n: 1, forma: "Pix", valor: d.valor, venc: V.off(5), baixas: [] }]; V.save(); });
     await t.page.locator("#win").click();
     const sel = t.page.locator(".modal select[name=local]");
     if (!(await sel.inputValue())) await sel.selectOption({ index: 1 });

@@ -298,27 +298,25 @@ test("02.01.5 cobrancasPendentes: seed, ordem, muda ao registrar, ao pagar e com
   } finally { await t.fechar(); }
 });
 
-test("02.01.6 quem não cobra informa a condição ao ganhar pela tela e depois não consegue mudar", async () => {
+test("02.01.6 quem não cobra informa a condição antes de ganhar pela tela e depois não consegue mudar", async () => {
   const t = await abrir("orcamento.html?id=ORC-203", { usuario: "joao" });
   try {
+    await t.page.evaluate(() => { V.deal("ORC-203").contrato = V.off(0); V.save(); });
     await t.page.locator("#win").click();
     await t.page.locator(".modal button:has-text('Confirmar ganho')").click();
-    await t.page.locator(".modal h2:has-text('Forma de pagamento')").waitFor();
-    /* pode fechar sem preencher */
-    await t.page.locator(".modal button:has-text('Cancelar')").click();
-    assert.equal(await t.page.locator(".modal").count(), 0);
-    assert.equal(await t.page.evaluate(() => (V.deal("ORC-203").parcelas || []).length), 0);
-    assert.equal(await texto(t, "#ed-forma"), "Informar");
+    assert.equal(await t.page.evaluate(() => V.deal("ORC-203").status), "aberta", "sem forma de pagamento não ganha");
     assert.equal(await t.page.locator("[data-tab=pag]").count(), 0, "João não vai para a aba Pagamento");
-    /* informa pela tela */
-    await t.page.locator("#ed-forma").click();
-    await t.page.locator(".modal select[name=forma]").selectOption("Pix");
-    await t.page.locator(".modal input[name=valor]").fill("61000");
-    await t.page.locator(".modal input[name=vezes]").fill("2");
-    await t.page.locator(".modal input[name=venc]").fill(await t.page.evaluate(() => V.off(10)));
+    /* informa pela própria janela do ganho */
+    await t.page.locator("#req-pag").click();
+    await t.page.locator(".modal-bg").last().locator("select[name=forma]").selectOption("Pix");
+    await t.page.locator(".modal-bg").last().locator("input[name=valor]").fill("61000");
+    await t.page.locator(".modal-bg").last().locator("input[name=vezes]").fill("2");
+    await t.page.locator(".modal-bg").last().locator("input[name=venc]").fill(await t.page.evaluate(() => V.off(10)));
     await t.page.locator("#pf-add").click();
-    await t.page.locator(".modal button:has-text('Salvar')").click();
+    await t.page.locator(".modal-bg").last().locator("button:has-text('Salvar')").click();
     assert.equal(await toastTxt(t), "Forma de pagamento salva.");
+    await t.page.locator(".modal button:has-text('Confirmar ganho')").click();
+    await t.page.waitForFunction(() => V.deal("ORC-203").status === "ganha");
     assert.ok((await texto(t, "#o-info")).includes("Pix 2x R$ 61.000,00"));
     assert.equal(await t.page.locator("#ed-forma").count(), 0, "depois de ganho e com parcelas, sem o botão");
     /* a regra recusa com texto neutro e nada muda */

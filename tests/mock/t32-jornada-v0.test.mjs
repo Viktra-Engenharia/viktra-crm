@@ -189,6 +189,26 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       await salvar();
       assert.match(await txt("#o-info"), /Pix 1x R\$ 12\.000,00 \+ Boleto 2x R\$ 24\.000,00/);
 
+      /* 03.01: o contrato é preparado, enviado e assinado antes do ganho */
+      const hoje = await off(0);
+      const dadosContrato = async (campos) => {
+        await page.locator("#ed-ct").click();
+        for (const [n, v] of Object.entries(campos)) await campo(n).fill(v);
+        await salvar();
+      };
+      await dadosContrato({ modelo: "Contrato padrão Exemplo", preparado: hoje, enviado: hoje });
+      assert.match(await txt("#o-info"), /enviado/);
+      await menu("Pós-venda", "pv-hoje.html");
+      assert.match(await txt("#h-contratos"), new RegExp(`${orc}.*${NOME}.*Contrato: enviado`));
+      await semRestrito("joao em pv-hoje.html");
+      await abrirOrcamento();
+      await page.locator("#win").click();
+      await page.locator(".modal .foot .btn:not(.ghost)").click();
+      assert.match(await toast(), /Para ganhar falta o contrato assinado/);
+      await page.locator(".modal [data-x]").click();
+      await dadosContrato({ assinado: hoje });
+      assert.match(await txt("#o-info"), /assinado em/);
+
       await page.locator("#win").click();
       assert.equal(await campo("valor").inputValue(), "36000");
       assert.equal(await campo("local").inputValue(), EMP);
@@ -201,16 +221,17 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       await clicarLink(`projeto.html?id=${PRO}`);
       assert.deepEqual((await page.locator("#p-etapas .et .n").allTextContents()).map(x => lim(x).replace(" (pós-venda)", "")),
         ["Assinatura do contrato", "Levantamento técnico", "Compra e recebimento de materiais", "Execução de infraestrutura", "Instalação e acabamento", "Testes e conferência", "Entrega ao cliente"]);
-      assert.match(await contaSecao(), /Etapas · 0 de 7/);
+      assert.match(await contaSecao(), /Etapas · 1 de 7/);
       assert.match(await txt("#p-avisar"), new RegExp(`Avisar o cliente\\..*Venda fechada: ${orc} virou o projeto ${PRO}`));
-      assert.match(await txt("#p-contrato"), /a preparar/);
+      assert.match(await txt("#p-contrato"), /assinado.*Preparado em.*Enviado em.*Assinado em/);
       await semRestrito("joao em projeto.html novo");
 
       const depois = await numeros();
       assert.deepEqual([depois.qtd - antes.qtd, depois.soma - antes.soma, depois.feito - antes.feito], [1, 3600000, 3600000], "Ganhos e meta sobem 1 venda e R$ 36.000");
       assert.deepEqual([antes.noKanban, depois.noKanban], [1, 0], "o orçamento ganho sai do Kanban do Painel");
       await menu("Pós-venda", "pv-hoje.html");
-      assert.match(await txt("#h-contratos"), new RegExp(`${PRO}.*${NOME}.*Contrato: a preparar`));
+      assert.ok(!(await txt("#h-contratos")).includes(PRO), "projeto novo não espera contrato");
+      assert.match(await txt("#h-agendar"), new RegExp(`${PRO}.*${NOME}`));
       await semRestrito("joao em pv-hoje.html");
     });
 
@@ -248,31 +269,13 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       assert.match(await txt("#o-pag tr.cobranca"), /Cobrada em \d\d\/\d\d por Jessica · Abrir a cobrança/);
     });
 
-    await tc.test("32.05 03.01.1 03.01.2 03.01.3 03.03.4 João: prepara e envia o contrato, não agenda sem assinatura, assina, agenda e registra o contato", async () => {
+    await tc.test("32.05 03.01.1 03.01.2 03.01.3 03.03.4 João: o projeto já nasce com o contrato, agenda e registra o contato", async () => {
       await entrar("joao");
-      await menu("Pós-venda", "pv-hoje.html");
       const hoje = await off(0);
-      await page.locator(`[data-cd="${PRO}"]`).click();
-      await campo("modelo").fill("Contrato padrão Exemplo");
-      await campo("preparado").fill(hoje);
-      await campo("enviado").fill(hoje);
-      await salvar();
-      assert.match(await txt("#h-contratos"), new RegExp(`${PRO}.*Contrato: enviado`));
-      await semRestrito("joao em pv-hoje.html");
-
-      await clicarLink(`projeto.html?id=${PRO}`, "#h-contratos");
-      assert.equal(await page.locator("#agendar").count(), 0, "sem assinatura não há botão Agendar");
-      await page.locator("#sit").selectOption("Agendada");
-      assert.match(await toast(), /Primeiro registre o contrato assinado/);
-      assert.equal(await page.locator(".modal").count(), 0);
-      assert.equal(await page.locator("#sit").inputValue(), "Aguardando agendamento");
+      await abrirProjeto();
+      assert.equal(await page.locator("#contrato").count(), 0);
       let p = await projeto();
-      assert.deepEqual([p.sit, p.agendado, p.contrato], ["Aguardando agendamento", null, null]);
-
-      await page.locator("#ct-dados").click();
-      await campo("assinado").fill(hoje);
-      await salvar();
-      assert.match(await txt("#p-contrato"), /assinado.*Preparado em.*Enviado em.*Assinado em/);
+      assert.deepEqual([p.sit, p.agendado, p.contrato], ["Aguardando agendamento", null, hoje]);
       await page.locator("#agendar").click();
       const dia = await off(10);
       await campo("d").fill(dia);
@@ -281,7 +284,7 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       assert.deepEqual([p.sit, p.agendado, p.contrato], ["Agendada", dia, hoje]);
 
       const aviso = await txt("#p-avisar");
-      assert.match(aviso, /Venda fechada.*Contrato assinado.*Instalação agendada/);
+      assert.match(aviso, /Venda fechada.*Instalação agendada/);
       await semRestrito("joao em projeto.html com aviso");
       await page.locator("#p-avisar [data-av]").click();
       await campo("kind").selectOption("WhatsApp");
@@ -313,7 +316,8 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
         await entrar(usuario);
         for (const [area, tela] of [["Pós-venda", "pv-hoje.html"], ["Comercial", "hoje.html"]]) {
           await menu(area, tela);
-          if (tela === "pv-hoje.html") assert.ok(!(await txt("#h-avisar")).includes(PRO), `${usuario} em ${tela}: projeto só com aviso de compra não aparece`);
+          /* o contato do João não resolveu o aviso de cobrança, que ele não vê: segue pendente para quem cobra */
+          if (tela === "pv-hoje.html") assert.equal((await txt("#h-avisar")).includes(PRO), usuario === "jessica", `${usuario} em ${tela}`);
           assert.ok(!(await corpo()).includes("Material do projeto comprado"), `${usuario} em ${tela}`);
           if (usuario === "joao") await semRestrito("joao em " + tela);
         }
@@ -437,8 +441,7 @@ test("32 jornada V0 do lead à entrega, trocando de pessoa", { timeout: 300000 }
       /* [quem, registro, campo, para] */
       const DO_PROJETO = [
         ["João", PRO, /^Projeto$/, new RegExp("gerado pelo " + orc)],
-        ["João", PRO, /^Contrato: enviado$/, /\d{4}/],
-        ["João", PRO, /^Etapa: Assinatura do contrato$/, /^feita$/],
+                ["João", PRO, /^Etapa: Assinatura do contrato$/, /^feita$/],
         ["João", PRO, /^Situação$/, /^Agendada$/],
         ["João", PRO, /^Avisar o cliente$/, /contato registrado \(WhatsApp\)/],
         ["Jessica", PRO, /^Avisar o cliente$/, /Cobrança da parcela 1 registrada/],

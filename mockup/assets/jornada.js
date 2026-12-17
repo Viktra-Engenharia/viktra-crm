@@ -139,31 +139,43 @@
   const CI_ROT = { modelo: "Contrato: modelo", link: "Contrato: link", preparado: "Contrato: preparado", enviado: "Contrato: enviado" };
   const ciDe = p => { const c = p.contratoInfo || {}; return { modelo: sv(c.modelo), link: sv(c.link), preparado: sv(c.preparado), enviado: sv(c.enviado) }; };
   const statusContrato = p => p.contrato ? "assinado" : ciDe(p).enviado ? "enviado" : ciDe(p).preparado ? "preparado" : "a preparar";
+  /* alvo = projeto ou orçamento. No orçamento (antes do ganho) a data da assinatura pode ser corrigida ou apagada */
   function salvarContrato(p, d) {
     const who = needActor(); if (!who) return falha(SEM_LOGIN);
-    if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
-    if (V.parado(p)) return falha(V.motivoParado(p, "mexer no contrato"));
-    const i0 = p.etapas.findIndex(e => e.nome === V.CONTRATO); if (i0 < 0) return falha("Este projeto não tem a etapa do contrato.");
-    d = d || {}; const cur = ciDe(p), v = d.visto;
-    if (v && (["modelo", "link", "preparado", "enviado"].some(k => sv(v[k]) !== cur[k]) || sv(v.contrato) !== sv(p.contrato))) return fora("O contrato foi alterado em outra janela.");
+    if (!p) return falha("Registro não encontrado.");
+    const proj = Array.isArray(p.etapas), ref = proj ? p.code : p.id;
+    let i0 = -1;
+    if (proj) {
+      if (V.parado(p)) return falha(V.motivoParado(p, "mexer no contrato"));
+      i0 = p.etapas.findIndex(e => e.nome === V.CONTRATO); if (i0 < 0) return falha("Este projeto não tem a etapa do contrato.");
+    } else {
+      if (p.arq) return falha("Orçamento arquivado: desarquive antes de mexer no contrato.");
+      if (p.status !== "aberta") return falha("O contrato só muda enquanto o orçamento está em andamento.");
+    }
+    d = d || {}; const cur = ciDe(p), v = d.visto, antes = sv(p.contrato);
+    if (v && (["modelo", "link", "preparado", "enviado"].some(k => sv(v[k]) !== cur[k]) || sv(v.contrato) !== antes)) return fora("O contrato foi alterado em outra janela.");
     const n = {}; for (const k of Object.keys(CI_ROT)) n[k] = d[k] === undefined ? cur[k] : sv(d[k]);
     if (n.modelo.length > 120) return falha(`O modelo pode ter no máximo 120 caracteres (agora tem ${n.modelo.length}). Escreva um nome mais curto.`);
     if (n.link) { let u = null; try { u = new URL(n.link); } catch (e) { u = null; } if (!/^https?:\/\/\S+$/i.test(n.link) || !u) return falha("O link do contrato precisa começar com http:// ou https:// e ser um endereço válido."); }
     const nomes = { preparado: "preparo", enviado: "envio" }, hoje = off(0);
     for (const k of ["preparado", "enviado"]) { if (!n[k]) continue; if (!dataValida(n[k])) return falha(`A data de ${nomes[k]} precisa ser uma data válida (dia, mês e ano). Escolha no calendário ou deixe em branco.`); if (n[k] > hoje) return falha(`A data de ${nomes[k]} não pode ser futura. Corrija a data de ${nomes[k]}.`); }
-    const nova = p.contrato ? "" : sv(d.assinado);
+    /* no projeto a assinatura registrada só se desfaz desmarcando a etapa */
+    const nova = proj ? (antes ? "" : sv(d.assinado)) : (d.assinado === undefined ? antes : sv(d.assinado));
     if (nova) { if (!dataValida(nova)) return falha("A data da assinatura precisa ser uma data válida (dia, mês e ano). Escolha no calendário ou deixe em branco."); if (nova > hoje) return falha("A data da assinatura não pode ser futura. Corrija a data de assinatura."); }
     if (n.enviado && !n.preparado) return falha("Informe a data de preparo antes da data de envio.");
     if (n.preparado && n.enviado && n.enviado < n.preparado) return falha("A data de envio não pode ser antes da data de preparo. Corrija a data de envio.");
-    const ass = p.contrato || nova, qual = p.contrato ? "da assinatura já registrada" : "da assinatura informada";
-    if (ass) for (const k of ["enviado", "preparado"]) if (n[k] && n[k] > ass) return falha(`A data de ${nomes[k]} (${fmtDate(n[k])}) não pode ser depois ${qual} (${fmtDate(ass)}). Corrija a data de ${p.contrato ? nomes[k] : "assinatura"}.`);
+    const registrada = proj && antes, ass = registrada ? antes : nova, qual = registrada ? "da assinatura já registrada" : "da assinatura informada";
+    if (ass) for (const k of ["enviado", "preparado"]) if (n[k] && n[k] > ass) return falha(`A data de ${nomes[k]} (${fmtDate(n[k])}) não pode ser depois ${qual} (${fmtDate(ass)}). Corrija a data de ${registrada ? nomes[k] : "assinatura"}.`);
     if (!p.contratoInfo) p.contratoInfo = { modelo: "", link: "", preparado: "", enviado: "" };
-    V.applyEdits(p.contratoInfo, n, CI_ROT, p.code);
-    if (nova) {
-      const e = p.etapas[i0], antes = e.na ? "não se aplica: " + e.na.motivo : "pendente";
+    V.applyEdits(p.contratoInfo, n, CI_ROT, ref);
+    if (proj && nova) {
+      const e = p.etapas[i0], estava = e.na ? "não se aplica: " + e.na.motivo : "pendente";
       delete e.na; e.ok = true; e.em = nova; e.por = who; p.contrato = nova;
-      track(p.code, "Etapa: " + e.nome, antes, "feita");
+      track(p.code, "Etapa: " + e.nome, estava, "feita");
       V.sinalizarContato(p, "contrato", `Contrato assinado em ${fmtDate(nova)}`);
+    } else if (!proj && nova !== antes) {
+      p.contrato = nova || null; p.contratoPor = nova ? who : null;
+      track(p.id, "Contrato: assinatura", antes ? fmtDate(antes) : "—", nova ? fmtDate(nova) : "—");
     }
     save();
     return { ok: true };
@@ -281,7 +293,7 @@
     return V.db.locais.filter(V.ativo).flatMap(o => o.projetos.filter(V.ativo).map(p => ({ p, c: V.client(o.clientId), eventos: eventosVisiveis(p) })))
       .filter(x => x.eventos.length && x.c && V.ativo(x.c)).sort((a, b) => a.eventos[0].em.localeCompare(b.eventos[0].em));
   }
-  /* um contato registrado resolve TODOS os avisos do projeto; "visto" = as chaves dos eventos que a janela mostrou */
+  /* um contato registrado resolve os avisos do projeto que a pessoa enxerga; "visto" = as chaves dos eventos que a janela mostrou */
   function contatoProjeto(p, d) {
     const who = needActor(); if (!who) return falha(SEM_LOGIN);
     if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
@@ -294,7 +306,9 @@
     if (!p.avisar || !Array.isArray(p.avisar.eventos) || !p.avisar.eventos.length) return falha("Este projeto não tem aviso pendente. Feche e abra de novo para ver os dados atuais.");
     if (Array.isArray(d.visto)) { const agora = eventosVisiveis(p).map(chaveEv); if (agora.some(k => !d.visto.includes(k)) || d.visto.some(k => !agora.includes(k))) return fora("Os avisos deste projeto mudaram em outra janela."); }
     V.criarContato({ area: "posvenda", clientId: c.id, projeto: p.code, at: off(0), kind: d.kind, text: texto, by: who, team: [who] });
-    p.avisar = null;
+    /* resolve só o que esta pessoa vê: o aviso restrito continua pendente para quem pode vê-lo */
+    const restam = p.avisar.eventos.filter(e => !visivel(e));
+    p.avisar = restam.length ? { eventos: restam } : null;
     track(p.code, "Avisar o cliente", "avisos pendentes", `contato registrado (${d.kind})`); save();
     return { ok: true };
   }
@@ -403,16 +417,17 @@
   function contratoForm(p, after) {
     if (!needActor()) return;
     const c = ciDe(p), visto = Object.assign({}, c, { contrato: p.contrato || "" }), hoje = off(0);
-    modal(`Dados do contrato · ${p.code}`, `<p class="small muted">Situação agora: <b>${statusContrato(p)}</b>. O envio não libera o agendamento: só a assinatura libera.</p>
+    const proj = Array.isArray(p.etapas), travada = proj && p.contrato;
+    modal(`Dados do contrato · ${proj ? p.code : p.id}`, `<p class="small muted">Situação agora: <b>${statusContrato(p)}</b>. ${proj ? "O envio não libera o agendamento: só a assinatura libera." : "Sem a assinatura o orçamento não vira projeto."}</p>
       <label>Modelo do contrato</label><input name="modelo" maxlength="120" value="${esc(c.modelo)}" placeholder="Ex.: contrato padrão de instalação">
       <label>Link do contrato (opcional)</label><input name="link" inputmode="url" value="${esc(c.link)}" placeholder="https://…">
       <div class="grid g3"><div><label>Preparado em</label><input type="date" name="preparado" max="${hoje}" value="${esc(c.preparado)}"></div>
       <div><label>Enviado em</label><input type="date" name="enviado" max="${hoje}" value="${esc(c.enviado)}"></div>
-      ${p.contrato ? `<div><label>Assinado em</label><div style="padding:8px 0">${fmtDate(p.contrato)}</div></div>` : `<div><label>Assinado em (opcional)</label><input type="date" name="assinado" max="${hoje}"></div>`}</div>
-      ${p.contrato ? `<p class="note">A assinatura já está registrada. Para desfazer, desmarque a etapa do contrato.</p>` : `<p class="note">Preencha a assinatura só se o contrato já foi assinado: o projeto passa a poder ser agendado.</p>`}`, f => {
+      ${travada ? `<div><label>Assinado em</label><div style="padding:8px 0">${fmtDate(p.contrato)}</div></div>` : `<div><label>Assinado em (opcional)</label><input type="date" name="assinado" max="${hoje}" value="${esc(p.contrato || "")}"></div>`}</div>
+      ${travada ? `<p class="note">A assinatura já está registrada.</p>` : `<p class="note">Preencha a assinatura só se o contrato já foi assinado${proj ? ": o projeto passa a poder ser agendado" : ""}.</p>`}`, f => {
       const r = salvarContrato(p, { modelo: f.modelo.value, link: f.link.value, preparado: f.preparado.value, enviado: f.enviado.value, assinado: f.assinado ? f.assinado.value : undefined, visto });
       if (!r.ok) { toast(r.erro); return false; }
-      toast(f.assinado && f.assinado.value ? "Contrato assinado registrado. Agora o projeto pode ser agendado." : "Dados do contrato salvos."); after && after();
+      toast(f.assinado && f.assinado.value ? (proj ? "Contrato assinado registrado. Agora o projeto pode ser agendado." : "Contrato assinado registrado.") : "Dados do contrato salvos."); after && after();
     });
   }
 

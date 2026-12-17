@@ -8,19 +8,19 @@ test("ORC-201: contagem na aba, marcar grava data e autor, persiste", async () =
   const t = await abrir("orcamento.html?id=ORC-201");
   try {
     await t.page.locator('[data-tab="check"]').waitFor();
-    assert.equal(await aba(t), "Checklist (1/2)");
+    assert.equal(await aba(t), "Checklist (1/7)");
     await t.page.locator('[data-tab="check"]').click();
     const itens = t.page.locator("#o-check .etapa");
-    assert.equal(await itens.count(), 2);
+    assert.equal(await itens.count(), 7);
     await itens.nth(1).locator("input[type=checkbox]").check();
-    await t.page.waitForFunction(() => document.querySelector('[data-tab="check"]').textContent.includes("(2/2)"));
+    await t.page.waitForFunction(() => document.querySelector('[data-tab="check"]').textContent.includes("(2/7)"));
     const data = await t.page.evaluate(() => V.fmtDate(V.iso(V.today())));
     const txt = await t.page.locator("#o-check .etapa").nth(1).textContent();
     assert.ok(txt.includes("João"), "autor");
     assert.ok(txt.includes(data), "data");
     await t.ir("orcamento.html?id=ORC-201&tab=check");
     await t.page.locator("#o-check").waitFor();
-    assert.equal(await aba(t), "Checklist (2/2)");
+    assert.equal(await aba(t), "Checklist (2/7)");
     assert.equal(await t.page.evaluate(() => V.db.hist.filter(h => h.ref === "ORC-201" && h.label.startsWith("Checklist: ")).length), 1);
   } finally { await t.fechar(); }
 });
@@ -29,16 +29,18 @@ test("a contagem aparece mesmo com outra aba aberta", async () => {
   const t = await abrir("orcamento.html?id=ORC-201&tab=hist");
   try {
     await t.page.locator('[data-tab="check"]').waitFor();
-    assert.equal(await aba(t), "Checklist (1/2)");
+    assert.equal(await aba(t), "Checklist (1/7)");
   } finally { await t.fechar(); }
 });
 
 test("modelo vazio e sem itens mostra o aviso; adicionar item funciona e vazio não adiciona", async () => {
   const t = await abrir("orcamento.html?id=ORC-204&tab=check");
   try {
+    await t.page.evaluate(() => V.salvarModeloChecklist("Fotovoltaico rural", []));
+    await t.ir("orcamento.html?id=ORC-204&tab=check");
     await t.page.locator("#o-check").waitFor();
     assert.equal(await aba(t), "Checklist");
-    assert.ok((await t.page.locator("#o-check").textContent()).includes("A checklist padrão para Energia Solar · Fotovoltaico rural ainda não foi definida. Você pode adicionar itens a este orçamento."));
+    assert.ok((await t.page.locator("#o-check").textContent()).includes("A lista padrão de Energia Solar · Fotovoltaico rural está vazia. Você pode adicionar itens a este orçamento."));
     await t.page.locator("#novo-ck").fill("   ");
     await t.page.locator("#add-ck").click();
     assert.equal(await t.page.evaluate(() => V.deal("ORC-204").checklist.length), 0);
@@ -72,7 +74,7 @@ test("trocar o tipo respeita sincronizarChecklist", async () => {
       return out;
     });
     assert.deepEqual(r.m1, ["A", "B"]);
-    assert.deepEqual(r.m2, []);
+    assert.equal(r.m2.length, 5); /* sem lista própria: a genérica */
     assert.equal(r.s1, true); assert.deepEqual(r.l1, ["A", "B"]);
     assert.equal(r.s1b, false);
     assert.equal(r.s2, true);
@@ -97,8 +99,8 @@ test("orçamento perdido, congelado ou arquivado: só leitura; ganho: editável"
       assert.equal(await t.page.locator("#add-ck").count(), 0, k);
     }
     await t.ir(`orcamento.html?id=${ids.ganha}&tab=check`);
-    await t.page.locator("#o-check .etapa").waitFor();
-    assert.equal(await t.page.locator("#o-check input[type=checkbox]:not([disabled])").count(), 1);
+    await t.page.locator("#o-check .etapa").first().waitFor();
+    assert.equal(await t.page.locator("#o-check input[type=checkbox]:not([disabled])").count(), 6);
     assert.equal(await t.page.locator("#add-ck").count(), 1);
   } finally { await t.fechar(); }
 });

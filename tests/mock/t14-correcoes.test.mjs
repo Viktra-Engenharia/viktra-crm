@@ -236,7 +236,7 @@ test("8. sem valor no orçamento: sem o aviso de ajuste", async () => {
   } finally { await t.fechar(); }
 });
 
-test("9. parcelas: lista vazia sem baixas; remover parcela só com estorno é recusado; formulário diz tem estorno", async () => {
+test("9. parcelas: ganho não fica sem forma de pagamento; remover parcela só com estorno é recusado; formulário diz tem estorno", async () => {
   const t = await abrir("orcamento.html?id=ORC-221&tab=pag", { usuario: "jessica" });
   try {
     await t.page.locator("#o-pag table").waitFor();
@@ -244,7 +244,6 @@ test("9. parcelas: lista vazia sem baixas; remover parcela só com estorno é re
       const d = V.deal("ORC-221"), o = {};
       const orig = JSON.parse(JSON.stringify(d.parcelas));
       o.vazia = V.salvarParcelas(d, []); o.n = d.parcelas.length;
-      const h = V.db.hist[V.db.hist.length - 1]; o.hist = [h.ref, h.label, h.to];
       V.salvarParcelas(d, orig.map(p => ({ forma: p.forma, valor: p.valor, venc: p.venc })));
       o.refeita = d.parcelas.length;
       V.registrarBaixa(d, 1, { valor: 100 }); V.estornarBaixa(d, 1, d.parcelas[0].baixas[0].id);
@@ -252,9 +251,9 @@ test("9. parcelas: lista vazia sem baixas; remover parcela só com estorno é re
       o.n2 = d.parcelas.length;
       return o;
     });
-    assert.deepEqual(r.vazia, { ok: true }); assert.equal(r.n, 0); assert.deepEqual(r.hist, ["ORC-221", "Forma de pagamento", "—"]);
+    assert.deepEqual(r.vazia, { ok: false, erro: "Um orçamento ganho precisa ter forma de pagamento." }); assert.equal(r.n, 1);
     assert.equal(r.refeita, 1);
-    assert.deepEqual(r.vazia2, { ok: false, erro: "A parcela 1 tem um pagamento estornado no histórico e não pode ser removida." }); assert.equal(r.n2, 1);
+    assert.deepEqual(r.vazia2, { ok: false, erro: "Um orçamento ganho precisa ter forma de pagamento." }); assert.equal(r.n2, 1);
     await t.ir("orcamento.html?id=ORC-221&tab=pag");
     await t.page.locator("#ed-pag").click();
     assert.match(await t.page.locator(".modal .prow").first().textContent(), /tem estorno/);

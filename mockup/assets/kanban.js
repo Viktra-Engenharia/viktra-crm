@@ -20,8 +20,19 @@
 
   /* root = elemento que contém o kanban já desenhado; after(deal) só roda depois de gravar a nova etapa.
      body.dataset.dragging segura a atualização ao vivo enquanto se arrasta */
+  /* no telefone não se arrasta: o botão sob o cartão escolhe a etapa e passa pela mesma regra */
+  function moverPeloBotao(id, after) {
+    const d = V.deal(id);
+    V.modal(`Mover ${d.id}`, `<label>Etapa</label><select name="etapa">${V.opts(V.STAGES, d.stage)}</select>`, f => {
+      if (f.etapa.value !== d.stage) V.moverEtapa(d, f.etapa.value, after);
+    }, "Mover");
+  }
   function bindKanban(root, after) {
     root.querySelectorAll(".dcard").forEach(el => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mover"; b.dataset.mv = el.dataset.id; b.textContent = "Mover etapa";
+      b.onclick = () => moverPeloBotao(el.dataset.id, after);
+      el.after(b);
       el.ondragstart = e => { document.body.dataset.dragging = "1"; e.dataTransfer.setData("text/plain", el.dataset.id); e.dataTransfer.effectAllowed = "move"; };
       el.ondragend = () => { document.body.dataset.dragging = ""; };
     });

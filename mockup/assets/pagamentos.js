@@ -3,7 +3,7 @@
    A aba só existe para quem pode cobrar (V.podeCobrar); o formulário da forma de pagamento também serve a quem só informa a condição. */
 (function () {
   const { esc, fmtDate, off, money2, cents, daysFromToday } = V;
-  const ro = d => !!d.arq || d.status === "perdida" || d.status === "congelada";
+  const ro = d => !!d.arq || d.status === "perdida" || d.status === "congelada" || d.status === "cancelada";
   const lim = d => !ro(d) && (d.status === "aberta" || d.status === "ganha");
   const falha = r => { if (r.erro) V.toast(r.erro); return r; };
 
@@ -38,7 +38,7 @@
       ${ps.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Nº</th><th>Forma</th><th>Vencimento</th><th>Valor</th><th>Pago</th><th>Situação</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>`
         : semValor ? "" : `<p class="empty">Nenhuma forma de pagamento combinada.${pode ? " Use <b>Editar forma de pagamento</b>." : ""}</p>`}
       ${d.status === "aberta" && ps.length ? `<p class="note">O pagamento só pode ser registrado depois que o orçamento for ganho.</p>` : ""}
-      ${ro(d) ? `<p class="note">Este orçamento está ${d.arq ? "arquivado" : d.status === "perdida" ? "perdido" : "congelado"}: o pagamento é só para consulta.</p>` : ""}
+      ${ro(d) ? `<p class="note">Este orçamento está ${d.arq ? "arquivado" : d.status === "perdida" ? "perdido" : d.status === "cancelada" ? "cancelado" : "congelado"}: o pagamento é só para consulta.</p>` : ""}
     </div>`;
   };
 

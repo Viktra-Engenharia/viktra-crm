@@ -10,7 +10,7 @@
   const reg = d => (V.db.custos || {})[d.id];
   const lido = d => { const c = reg(d) || blank(); return { est: c.est == null ? null : c.est, compras: Array.isArray(c.compras) ? c.compras : [], concluidas: !!c.concluidas }; };
   const obter = d => { const db = V.db; if (!db.custos) db.custos = {}; const c = db.custos[d.id] || (db.custos[d.id] = blank()); if (!Array.isArray(c.compras)) c.compras = []; if (!Array.isArray(c.decisoes)) c.decisoes = []; return c; };
-  const ro = d => !!d.arq || d.status === "perdida" || d.status === "congelada";
+  const ro = d => !!d.arq || d.status === "perdida" || d.status === "congelada" || d.status === "cancelada";
   const lim = d => !ro(d) && (d.status === "aberta" || d.status === "ganha");
   const falha = r => { if (r.erro) V.toast(r.erro); return r; };
   /* texto do campo ou número -> centavos; NaN se não for número; null se vazio */
@@ -26,7 +26,7 @@
     if (!V.needActor()) return erro("");
     if (!V.ehDiretoria()) return erro(MSG);
     if (!d || !d.id) return erro("Orçamento não encontrado.");
-    if (ro(d)) return erro(`Este orçamento está ${d.arq ? "arquivado" : d.status === "perdida" ? "perdido" : "congelado"}: os custos são só para consulta.`);
+    if (ro(d)) return erro(`Este orçamento está ${d.arq ? "arquivado" : d.status === "perdida" ? "perdido" : d.status === "cancelada" ? "cancelado" : "congelado"}: os custos são só para consulta.`);
     if (d.status !== "aberta" && d.status !== "ganha") return erro("Só dá para registrar custos de um orçamento em andamento ou ganho.");
     return null;
   }
@@ -194,7 +194,7 @@
       ${c.compras.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Descrição</th><th>Prevista para</th><th>Valor previsto</th><th>Comprado em</th><th>Valor real</th><th>Quem</th><th></th></tr></thead><tbody>${c.compras.map(linha).join("")}</tbody></table></div>`
         : `<p class="empty">Nenhuma compra registrada.${aberto ? " Use <b>+ Compra prevista</b>." : ""}</p>`}
       ${d.status === "aberta" && pode ? `<p class="note">A compra só pode ser registrada depois que o orçamento for ganho.</p>` : ""}
-      ${ro(d) ? `<p class="note">Este orçamento está ${d.arq ? "arquivado" : d.status === "perdida" ? "perdido" : "congelado"}: os custos são só para consulta.</p>` : ""}
+      ${ro(d) ? `<p class="note">Este orçamento está ${d.arq ? "arquivado" : d.status === "perdida" ? "perdido" : d.status === "cancelada" ? "cancelado" : "congelado"}: os custos são só para consulta.</p>` : ""}
     </div>${V.fluxoCardHtml ? V.fluxoCardHtml(d) : ""}`; /* fluxo do projeto (fluxo.js), abaixo das compras */
   };
 

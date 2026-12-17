@@ -42,6 +42,12 @@ test("jornada: gerar orçamento, combinar, enviar, ganhar, receber, ver a meta s
     assert.equal(await p.evaluate(() => V.deal("ORC-225").stage), "Em negociação");
 
     await p.click("#win");
+    await ok(); /* sem contrato assinado não vira projeto */
+    assert.equal(await p.evaluate(() => V.deal("ORC-225").status), "aberta");
+    await p.click("#req-ct");
+    const cima = p.locator(".modal-bg").last();
+    await cima.locator("input[name=assinado]").fill(hoje);
+    await cima.locator(".foot .btn:not(.ghost)").click();
     await ok();
     await p.locator("#o-pag [data-baixa]").first().waitFor();
     await p.locator("#o-pag [data-baixa]").first().click();
@@ -58,8 +64,7 @@ test("jornada: gerar orçamento, combinar, enviar, ganhar, receber, ver a meta s
 
     const proj = await p.evaluate(() => V.deal("ORC-225").projeto);
     await t.ir("projeto.html?id=" + proj);
-    assert.equal(await p.locator("#agendar").count(), 0);
-    await p.click("#contrato");
+    assert.equal(await p.locator("#contrato").count(), 0); /* o projeto já nasce com o contrato */
     await p.click("#agendar");
     await ok();
     assert.equal(await p.evaluate(c => V.projeto(c).p.sit, proj), "Agendada");

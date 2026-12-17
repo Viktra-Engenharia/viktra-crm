@@ -84,3 +84,11 @@ export async function abrir(url, { usuario = "joao", largura = 1280 } = {}) {
   try { await ir(url); } catch (e) { await fechar(); throw e; }
   return { page, erros, ir, fechar };
 }
+
+/* requisitos do ganho (contrato assinado e forma de pagamento) já preenchidos, para os testes que tratam de outra coisa */
+export const prontoParaGanhar = (page, orc) => page.evaluate(id => {
+  const d = V.deal(id);
+  d.contrato = V.off(0);
+  if (!(d.parcelas || []).length) d.parcelas = [{ n: 1, forma: "Pix", valor: d.valor, venc: V.off(30), baixas: [] }];
+  V.save();
+}, orc);

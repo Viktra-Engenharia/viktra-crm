@@ -42,7 +42,7 @@ function render() {
 
   const metasPv = V.metasDoMes(V.perOf("mes")).filter(m => V.IND[m.ind].grupo === "Pós-venda" && mine(m.quem === "empresa" ? V.actor() : m.quem));
   page.innerHTML = `
-  <div class="hojebar"><span>HOJE: <b>${semContrato.length}</b> contratos para assinar · <b>${paraAgendar.length}</b> projetos para agendar · <b>${agenda.filter(p => daysFromToday(p.agendado) <= 7).length}</b> instalações em 7 dias · <b>${tarefas}</b> tarefas</span><a href="pv-hoje.html">Abrir Hoje →</a></div>
+  <div class="hojebar"><span>HOJE: <b>${semContrato.length + V.orcsAguardandoContrato().filter(d => mine(d.resp)).length}</b> contratos para assinar · <b>${paraAgendar.length}</b> projetos para agendar · <b>${agenda.filter(p => daysFromToday(p.agendado) <= 7).length}</b> instalações em 7 dias · <b>${tarefas}</b> tarefas</span><a href="pv-hoje.html">Abrir Hoje →</a></div>
   <div class="grid g5">
     <a class="card kpi" href="clientes.html"><div class="lbl">Total de clientes</div><div class="num">${clientes.length}</div><div class="sub">+${novosMes} este mês</div></a>
     <a class="card kpi" href="projetos.html?sit=Em%20andamento"><div class="lbl">Projetos em andamento</div><div class="num">${andamento.length}</div><div class="sub">${money(andamento.reduce((t, p) => t + p.valor, 0))}</div></a>

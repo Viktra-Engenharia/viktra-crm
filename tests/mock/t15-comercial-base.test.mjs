@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abrir } from "./helpers.mjs";
+import { abrir, prontoParaGanhar } from "./helpers.mjs";
 
 const confirmar = p => p.locator(".modal .foot .btn:not(.ghost)").click();
 const toast = (p, txt) => p.locator(".toast").filter({ hasText: txt }).first().waitFor({ timeout: 3000 });
 const ganhar = async (t, id) => {
   await t.ir("orcamento.html?id=" + id);
+  await prontoParaGanhar(t.page, id);
   await t.page.click("#win");
   await confirmar(t.page);
   await toast(t.page, "Ganho!");

@@ -19,6 +19,7 @@ V.live(render);
 function render() {
   const db = V.db; const projs = V.allProjects().filter(p => mine(p.resp));
   const contratos = projs.filter(p => V.semContrato(p)).sort((a, b) => a.criado.localeCompare(b.criado));
+  const orcsCt = V.orcsAguardandoContrato().filter(d => mine(d.resp));
   const agendar = projs.filter(p => p.sit === "Aguardando agendamento" && p.contrato).sort((a, b) => (a.contrato || "").localeCompare(b.contrato || ""));
   const semana = projs.filter(p => p.sit === "Agendada" && p.agendado && daysFromToday(p.agendado) <= 7).sort((a, b) => a.agendado.localeCompare(b.agendado));
   const parados = projs.filter(p => p.sit === "Em andamento" && -daysFromToday(V.lastEtapa(p)) > db.alertas.etapaParada);
@@ -30,16 +31,18 @@ function render() {
   <div class="grid g2">
     <div>
       ${V.avisosHoje(mine)}
-      <div class="card" id="h-contratos" style="margin-bottom:16px"><h2>Contratos para assinar <span class="tag media">${contratos.length}</span></h2>
+      <div class="card" id="h-contratos" style="margin-bottom:16px"><h2>Contratos para assinar <span class="tag media">${contratos.length + orcsCt.length}</span></h2>
+        ${orcsCt.map(d => { const c = V.client(d.clientId); return `<div class="row"><div class="t"><a href="orcamento.html?id=${d.id}">${d.id}</a> · <a href="cliente.html?id=${c.id}">${esc(c.nome)}</a>
+          <div class="small muted">${esc(d.titulo)} · ${d.valor ? V.money(d.valor) : "sem valor"} · ${esc(d.resp)}</div><div class="small">Contrato: <b>${V.statusContrato(d)}</b></div><div class="small">📞 ${esc(c.tel)}</div></div><button class="btn ghost sm" data-co="${d.id}">Dados do contrato</button></div>`; }).join("")}
         ${contratos.map(p => { const c = V.client(p.obra.clientId); const age = -daysFromToday(p.criado); return `<div class="row"><div class="t">${age > db.alertas.contratoPendente ? `<span class="tag alta">${age} dias</span>` : `<span class="tag cold">${age} dias</span>`} ${V.L.proj(p)} · <a href="cliente.html?id=${c.id}">${esc(c.nome)}</a>
-          <div class="small muted">${esc(p.tipo)} · ${esc(p.obra.end)} · ganho ${fmtDate(p.criado)}${p.orc ? ` (${p.orc})` : ""} · ${esc(p.resp)}</div><div class="small">Contrato: <b>${V.statusContrato(p)}</b> · Relacionamento: ${esc(c.resp)}</div><div class="small">📞 ${esc(c.tel)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-cd="${p.code}">Dados do contrato</button><button class="btn sm" data-ct="${p.code}">Contrato assinado</button></div></div>`; }).join("") || `<p class="empty">Nenhum contrato pendente.</p>`}
+          <div class="small muted">${esc(p.tipo)} · ${esc(p.obra.end)} · ganho ${fmtDate(p.criado)}${p.orc ? ` (${p.orc})` : ""} · ${esc(p.resp)}</div><div class="small">Contrato: <b>${V.statusContrato(p)}</b> · Relacionamento: ${esc(c.resp)}</div><div class="small">📞 ${esc(c.tel)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-cd="${p.code}">Dados do contrato</button><button class="btn sm" data-ct="${p.code}">Contrato assinado</button></div></div>`; }).join("") || (orcsCt.length ? "" : `<p class="empty">Nenhum contrato pendente.</p>`)}
       </div>
       ${cobrar ? `<div class="card" id="h-cobrancas" style="margin-bottom:16px"><h2>Cobranças a fazer <span class="tag ${cobrar.length ? "alta" : "cold"}">${cobrar.length}</span></h2>
         ${cobrar.map(x => { const c = V.client(x.d.clientId), n = x.dias; return `<div class="row"><div class="t"><span class="tag ${n < 0 ? "alta" : "media"}">${n < 0 ? `vencida há ${n === -1 ? "1 dia" : -n + " dias"}` : n === 0 ? "vence hoje" : `vence em ${n === 1 ? "1 dia" : n + " dias"}`}</span> <a href="cliente.html?id=${c.id}">${esc(c.nome)}</a> · <a href="orcamento.html?id=${x.d.id}&tab=pag">${x.d.id}</a>
           <div class="small muted">parcela ${x.p.n} · ${V.money2(x.p.valor)} · vence em ${fmtDate(x.p.venc)}</div></div><button class="btn sm" data-cb="${x.d.id}:${x.p.n}">Registrar cobrança</button></div>`; }).join("") || `<p class="empty">Nenhuma cobrança a fazer.</p>`}
       </div>` : ""}
       <div class="card" id="h-agendar"><h2>Projetos para agendar <span class="tag media">${agendar.length}</span></h2>
-        ${agendar.map(p => { const c = V.client(p.obra.clientId); const age = -daysFromToday(p.contrato); return `<div class="row"><div class="t">${age > db.alertas.semAgendamento ? `<span class="tag alta">${age} dias</span>` : `<span class="tag cold">${age} dias</span>`} ${V.L.proj(p)} · <a href="cliente.html?id=${c.id}">${esc(c.nome)}</a>
+        ${agendar.map(p => { const c = V.client(p.obra.clientId); const age = -daysFromToday(p.contrato > p.criado ? p.contrato : p.criado); return `<div class="row"><div class="t">${age > db.alertas.semAgendamento ? `<span class="tag alta">${age} dias</span>` : `<span class="tag cold">${age} dias</span>`} ${V.L.proj(p)} · <a href="cliente.html?id=${c.id}">${esc(c.nome)}</a>
           <div class="small muted">${esc(p.tipo)} · ${esc(p.obra.end)} · contrato ${fmtDate(p.contrato)} · ${esc(p.resp)}</div><div class="small">📞 ${esc(c.tel)}</div></div><button class="btn sm" data-ag="${p.code}">Agendar</button></div>`; }).join("") || `<p class="empty">Nenhum projeto esperando agendamento.</p>`}
       </div>
       <div class="card" style="margin-top:16px" id="h-atrasadas"><h2>Etapas atrasadas <span class="tag ${atrasadas.length ? "alta" : "cold"}">${atrasadas.length}</span></h2>
@@ -63,6 +66,7 @@ function render() {
   page.querySelectorAll("[data-ag]").forEach(b => b.onclick = () => V.agendarForm(V.projeto(b.dataset.ag).p, render));
   V.bindTarefas(page, render);
   V.bindAvisos(page, render);
+  page.querySelectorAll("[data-co]").forEach(b => b.onclick = () => V.contratoForm(V.deal(b.dataset.co), render));
   page.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => V.contratoForm(V.projeto(b.dataset.cd).p, render));
   page.querySelectorAll("[data-cb]").forEach(b => b.onclick = () => { const [id, n] = b.dataset.cb.split(":"); V.cobrancaForm(V.deal(id), +n, render); });
   page.querySelectorAll("[data-ct]").forEach(b => {
@@ -74,7 +78,7 @@ render();
 V.tutorial("hoje-posvenda-v5", [
   { title: "Hoje — Pós-venda", text: "A lista de trabalho de quem executa: contratos, o que agendar, o que vai ser instalado e o que está parado." },
   { sel: "#h-avisar", title: "Avisar o cliente", text: "Quando o projeto de um cliente seu muda (venda fechada, contrato, compra, previsão ou prazo, agendamento, instalação), ele aparece aqui. <b>Registrar contato</b> guarda como e o que você conversou, e o aviso sai da lista. O sistema <b>não envia nada</b> ao cliente: quem fala é você." },
-  { sel: "#h-contratos", title: "Contratos para assinar", text: "Orçamentos ganhos geram projetos que começam <b>sem contrato assinado</b>. O contrato é feito pelo pós-venda. Cada linha mostra a situação do contrato (a preparar, preparado, enviado) e o responsável pelo relacionamento. <b>Dados do contrato</b> guarda modelo, link e datas. <b>Contrato assinado</b> registra a data e libera o agendamento; contrato só enviado ainda não libera." },
+  { sel: "#h-contratos", title: "Contratos para assinar", text: "O contrato é feito pelo pós-venda <b>antes do ganho</b>: aparecem aqui os orçamentos quentes em negociação (ou com contrato já começado) e os projetos antigos sem assinatura. Sem a assinatura o orçamento não vira projeto. Cada linha mostra a situação do contrato (a preparar, preparado, enviado) e o responsável pelo relacionamento. <b>Dados do contrato</b> guarda modelo, link e datas. <b>Contrato assinado</b> registra a data e libera o agendamento; contrato só enviado ainda não libera." },
   ...(V.podeCobrar() ? [{ sel: "#h-cobrancas", title: "Cobranças a fazer", text: "As parcelas vencidas ou perto de vencer que ainda não foram cobradas. <b>Registrar cobrança</b> guarda a data e o link, e a linha sai da lista." }] : []),
   { sel: "#h-agendar", title: "Projetos para agendar", text: "Contratos assinados esperando data. Em vermelho, os que passaram de 7 dias. <b>Agendar</b> marca a data e muda a situação para “Agendada”." },
   { sel: "#h-atrasadas", title: "Etapas atrasadas", text: "As etapas dos projetos cujo <b>prazo já passou</b>, da mais atrasada para a menos. Cada linha mostra o projeto, o cliente, a etapa e quem é o responsável. <b>Abrir</b> leva ao projeto, onde dá para marcar a etapa ou mudar o prazo. Em <b>Meus</b>, só as etapas em que você é o responsável." },

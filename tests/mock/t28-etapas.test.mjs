@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { abrir } from "./helpers.mjs";
+import { abrir, prontoParaGanhar } from "./helpers.mjs";
 
 const MACRO = ["Levantamento técnico", "Compra e recebimento de materiais", "Execução de infraestrutura", "Instalação e acabamento", "Testes e conferência", "Entrega ao cliente"];
 const NOMES = ["Assinatura do contrato", ...MACRO];
@@ -15,16 +15,17 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const fonte = a => fs.readFileSync(path.join(RAIZ, a), "utf8");
 const etapaI = (t, i) => t.page.locator(`#p-etapas .et[data-i="${i}"]`);
 
-/* cria um projeto pelo formulário "+ Projeto" do local e devolve o código */
+/* monta um projeto como o que o ganho gera, sem passar pelo orçamento, abre a tela e devolve o código */
 async function criarProjeto(t, setor, tipo, resp) {
-  await t.ir("local.html?id=EMP-031");
-  await t.page.locator("#np").click();
-  await t.page.selectOption(".modal select[name=setor]", setor);
-  await t.page.selectOption(".modal select[name=tipo]", tipo);
-  if (resp) await t.page.selectOption(".modal select[name=resp]", resp);
-  await t.page.locator(".modal button:has-text('Criar projeto')").click();
-  await t.page.waitForURL(/projeto\.html\?id=/);
-  return new URL(t.page.url()).searchParams.get("id");
+  const code = await t.page.evaluate(([setor, tipo, resp]) => {
+    const o = V.local("EMP-031"), code = `${o.obr}-PRO-${String(o.projetos.length + 1).padStart(2, "0")}`, quem = resp || V.actor();
+    o.projetos.push({ code, setor, tipo, resp: quem, valor: 0, sit: "Aguardando agendamento", orc: null, criado: V.off(0), contrato: null, concluido: null, agendado: null, arq: null, avisar: null,
+      etapas: V.novasEtapas(setor, tipo, null, quem), info: { uc: "", conc: "", padrao: "", telhado: "", contato: "", potencia: "", equipamentos: "", garantia: "", obs: "" } });
+    V.save();
+    return code;
+  }, [setor, tipo, resp]);
+  await t.ir(`projeto.html?id=${code}`);
+  return code;
 }
 const etapasDe = (t, code) => t.page.evaluate(c => JSON.parse(JSON.stringify(V.projeto(c).p.etapas)), code);
 
@@ -43,6 +44,7 @@ test("28.01 03.02.1 03.02.5 Solar, Elétrica e Armazenamento de energia nascem c
     }
     /* ganhar um orçamento aberto gera o mesmo conjunto */
     await t.ir("orcamento.html?id=ORC-219");
+    await prontoParaGanhar(t.page, "ORC-219");
     await t.page.locator("#win").click();
     const sel = t.page.locator(".modal select[name=local]");
     if (!(await sel.inputValue())) await sel.selectOption({ index: 1 });

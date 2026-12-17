@@ -10,7 +10,7 @@
   const dmy = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : "—";
   const dmyh = s => dmy(s) + (s && s.length > 10 ? " " + s.slice(11, 16) : "");
   const reg = d => (V.db.custos || {})[d.id];
-  const ro = d => !!d.arq || d.status === "perdida" || d.status === "congelada";
+  const ro = d => !!d.arq || d.status === "perdida" || d.status === "congelada" || d.status === "cancelada";
   const decisoesDe = d => { const c = reg(d); return c && Array.isArray(c.decisoes) ? c.decisoes : []; };
 
   /* linhas, vencido e pendências de um orçamento */

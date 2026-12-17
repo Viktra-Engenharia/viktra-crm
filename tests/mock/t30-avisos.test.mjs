@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { abrir } from "./helpers.mjs";
+import { abrir, prontoParaGanhar } from "./helpers.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "mockup");
 const fonte = a => fs.readFileSync(path.join(RAIZ, a), "utf8");
@@ -24,6 +24,7 @@ const nHist = (t, code = P) => t.page.evaluate(c => V.db.hist.filter(h => h.ref 
 const corpo = t => t.page.evaluate(() => { const c = document.body.cloneNode(true); c.querySelectorAll("script").forEach(s => s.remove()); return c.innerHTML; });
 async function ganhar(t, orc) {
   await t.ir(`orcamento.html?id=${orc}`);
+  await prontoParaGanhar(t.page, orc);
   await t.page.locator("#win").click();
   const sel = t.page.locator(".modal select[name=local]"); if (!(await sel.inputValue())) await sel.selectOption({ index: 1 });
   await t.page.locator(".modal button:has-text('Confirmar ganho')").click();

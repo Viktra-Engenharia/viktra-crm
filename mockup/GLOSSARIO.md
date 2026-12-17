@@ -148,7 +148,7 @@ Ao virar prospect, o lead **sai da lista de Leads e deixa de existir**. Os dados
 - **local**: um empreendimento ou uma obra. Pode ficar "a definir" no começo, mas é obrigatório para ganhar.
 
 **Como termina:**
-- **Ganho:** confirma-se o **valor fechado** e o local. O orçamento fica guardado como ganho e **gera um projeto**.
+- **Ganho:** só com o **contrato assinado** e a **forma de pagamento** informada, com as parcelas somando o valor fechado. Confirma-se o **valor fechado** e o local. O orçamento fica guardado como ganho e **gera um projeto**.
 - **Perdido:** exige uma **classificação da perda** (Preço, Escolheu concorrente, Desistiu do serviço, Sem retorno do cliente, Sem viabilidade técnica, Financiamento negado, Outro). A data para tentar de novo é opcional. Se **todos** os orçamentos do prospect forem perdidos, o **prospect** aparece em **Leads → Perdidos**.
 - **Congelado:** exige uma data para retomar. O **prospect** aparece em **Leads → Congelados**.
 
@@ -214,11 +214,11 @@ Follow-up faz parte dos contatos. Os dois números nunca são somados.
 
 **Situação:** Aguardando agendamento → Agendada → Em andamento → Concluída. São só quatro. Passa de Agendada para Em andamento quando alguém marca a etapa **Execução de infraestrutura** ou **Instalação e acabamento**, com o contrato assinado.
 
-**Contrato:** é a **etapa 1** de todo projeto, feita pelo **pós-venda**. Enquanto o contrato não é registrado, o projeto não pode ser agendado.
+**Contrato:** feito pelo **pós-venda** e assinado **antes do ganho**: é registrado no orçamento, e sem a assinatura ele não vira projeto. No projeto, é a **etapa 1**, que já nasce feita.
 
-**Situações do contrato:** a preparar → preparado → enviado → assinado, com modelo, link e datas de preparo e envio. Só a **assinatura** libera o agendamento; o envio não libera. Quem ainda não tem contrato aparece como "projeto sem contrato" (em Hoje do pós-venda, "Contratos para assinar").
+**Situações do contrato:** a preparar → preparado → enviado → assinado, com modelo, link e datas de preparo e envio. Só a **assinatura** permite ganhar o orçamento; o envio não basta. Em Hoje do pós-venda, **Contratos para assinar** mostra os orçamentos em andamento com contrato já começado, ou quentes em negociação sem assinatura (e projetos antigos sem contrato).
 
-**Cancelado:** não é uma situação. Cancelar um projeto é **arquivá-lo**, com o motivo (veja Arquivar).
+**Cancelado:** não é uma situação do projeto. Desfazer uma venda é **Cancelar venda**, no orçamento (só Admin e Diretoria, com motivo): o orçamento fica **cancelado**, o projeto é arquivado, as parcelas deixam de ser cobradas e o que já foi recebido continua registrado. Projeto novo só nasce de um orçamento ganho.
 
 **O que guarda:**
 - serviço, valor, responsável técnico e o orçamento que o gerou;
@@ -433,7 +433,7 @@ Lead (LEAD) ── virar prospect / 1º orçamento ──▶ Prospect (PSP)     
 Prospect (PSP) ───────── 1º orçamento ganho ────▶ também Cliente (CLI)   ┐ continuam no comercial,
 Empreendimento (EMP) ─── 1º orçamento ganho ────▶ também Obra (OBR)      ┘ com a marca "já é…"
 
-Orçamento (ORC, v1, v2…) ── ganho ── gera ──────▶ Projeto (OBR-###-PRO-##)
+Orçamento (ORC) ────────── ganho ── gera ──────▶ Projeto (OBR-###-PRO-##)
         │                                            └ contrato → agendamento → etapas → concluído
         ├── congelado ──▶ o prospect aparece em Leads → Congelados
         └── perdido ────▶ se todos foram perdidos, o prospect aparece em Leads → Perdidos

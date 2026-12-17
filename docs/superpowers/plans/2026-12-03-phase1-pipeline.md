@@ -1,5 +1,7 @@
 # Phase 1 — Comercial: Leads, Prospects, Orçamentos, Meeting History and Dashboard v1 Implementation Plan
 
+> **Superseded on 2026-12-17** by `2026-12-17-desenvolvimento-e-deploy.md`. Do not execute; kept for reference.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace the lead spreadsheets with the **Comercial** area of the CRM: **leads** that become prospects (and then disappear), prospects with responsáveis, duplicate warnings and the "Já é cliente" mark; empreendimentos (sites); **orçamentos** with value, a link to the document in the company's Drive, prioridade and temperatura (kanban + list); the **Leads** screen (leads + prospects congelados / perdidos); contact log; **meeting history per client** (CEO request); the **Hoje** list, the attention engine and the comercial **Dashboard v1**.

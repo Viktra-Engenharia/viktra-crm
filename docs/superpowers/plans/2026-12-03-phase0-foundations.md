@@ -1,5 +1,7 @@
 # Phase 0 — Foundations Implementation Plan
 
+> **Superseded on 2026-12-17** by `2026-12-17-desenvolvimento-e-deploy.md`. Do not execute; kept for reference.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A themed, audited Django skeleton **on the internet behind a login**: code allocator, accounts (Equipe / Admin), brand base template, live lists, deploy to Render + Supabase, and **our own encrypted daily backup** with a tested restore. Ready for the Phase 1 pipeline plan.

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abrir } from "./helpers.mjs";
+import { abrir, prontoParaGanhar } from "./helpers.mjs";
 
 /* Correções da revisão da V0.1: texto sem escape, duas abas, pessoa desativada, desarquivar, histórico dos campos limpos,
    lead com histórico, "sem prazo", Pedir a alguém nas negociações quentes, conclusão por outra pessoa e texto do login. */
@@ -277,6 +277,7 @@ test("21.03 em aberto exige pessoa ativa ao salvar (orçamento, prospect, lead, 
     // ganhar: o responsável técnico do projeto novo precisa estar ativo
     await p.evaluate(id => { V.deal(id).resp = "Jessica"; V.save(); }, r.aberto);
     const proj0 = await p.evaluate(() => V.db.locais.reduce((n, o) => n + o.projetos.length, 0));
+    await prontoParaGanhar(p, r.aberto);
     await tenta(`V.winDeal(V.deal('${r.aberto}'))`, null);
     assert.equal(await p.evaluate(() => V.db.locais.reduce((n, o) => n + o.projetos.length, 0)), proj0, "nenhum projeto criado");
     assert.equal(await p.evaluate(id => V.deal(id).status, r.aberto), "aberta");

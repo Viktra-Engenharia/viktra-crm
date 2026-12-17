@@ -146,7 +146,7 @@
   };
   V.atualizarAvisos = () => {
     const me = V.actor(), n = me ? V.avisosTarefas(me) : 0;
-    document.querySelectorAll('.side nav a[href="hoje.html"], .side nav a[href="pv-hoje.html"]').forEach(a => {
+    document.querySelectorAll('.side nav a[href="hoje.html"], .side nav a[href="pv-hoje.html"], .tabbar a[href="hoje.html"], .tabbar a[href="pv-hoje.html"]').forEach(a => {
       const b = a.querySelector(".badge"); if (b) b.remove();
       if (n) a.insertAdjacentHTML("beforeend", `<span class="badge" aria-label="${n === 1 ? "1 tarefa pede atenção" : `${n} tarefas pedem atenção`}">${n > 99 ? "99+" : n}</span>`);
     });

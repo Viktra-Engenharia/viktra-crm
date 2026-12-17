@@ -327,3 +327,120 @@ a.dcard{display:block;color:inherit;text-decoration:none}
 
 /* valor em dinheiro: o sinal de menos não se separa do R$ */
 .nw{white-space:nowrap}
+
+/* ---------- telefone ----------
+   Mesmas telas, outra disposição: barra em cima, atalhos embaixo ao alcance do polegar, o menu cobre a tela,
+   tabelas viram um cartão por linha e as janelas ocupam a tela inteira. */
+.topbar,.tabbar,.mover,.filtrar{display:none}
+
+@media screen and (max-width:820px){
+  .topbar{display:flex;position:sticky;top:0;z-index:30;align-items:center;justify-content:space-between;gap:12px;background:var(--navy);padding:10px 14px}
+  .topbar img{width:108px;display:block}
+  .topbar span{font:700 .72rem Montserrat;text-transform:uppercase;letter-spacing:.08em;color:var(--orange)}
+  .shell{display:block}
+  .side{display:none}
+  .shell.menu-aberto .side{display:flex;position:fixed;inset:0 0 58px 0;height:auto;overflow-y:auto;z-index:40}
+  .shell.menu-aberto .side nav{display:block;flex:none;padding:10px 0}
+  .shell.menu-aberto .side nav a{border:0;border-left:4px solid transparent;padding:13px 20px}
+  .shell.menu-aberto .side nav a.on{border-left-color:var(--orange)}
+  .shell.menu-aberto .side nav a.home{border:1px solid var(--orange);margin:0 14px 6px}
+  .side .logo{display:none}
+  .side .areas a{padding:14px 4px}
+  .side .who .theme-btn{min-height:44px;padding-top:12px}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;height:58px;background:var(--navy);border-top:1px solid #ffffff22;padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar a,.tabbar button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;background:transparent;border:0;border-top:4px solid transparent;color:var(--muted-dark);font:600 .84rem Oswald;text-transform:uppercase;letter-spacing:.04em;text-decoration:none;cursor:pointer}
+  .tabbar a.on{color:#fff;border-top-color:var(--orange);background:#ffffff14}
+  .tabbar button[aria-expanded=true]{color:#111;background:var(--orange)}
+  .tabbar .badge{min-width:1.5em;padding:0 5px;background:var(--orange);color:#111;font:700 .72rem Montserrat,sans-serif;line-height:1.5;text-align:center}
+  .content{padding-bottom:84px}
+  .toast{bottom:72px;width:max-content}
+
+  /* alvos de toque e campos (16px evita o zoom automático do telefone) */
+  input,select,textarea{font-size:16px}
+  input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
+  input[type=checkbox],input[type=radio]{width:22px;height:22px}
+  .etapa input{transform:none}
+  .btn{min-height:44px}
+  .btn.sm{min-height:40px}
+  a.btn{display:inline-flex;align-items:center;justify-content:center}
+  summary.btn{display:flex;align-items:center}
+  .seg button,.tabs button{min-height:44px}
+  .proto button{min-height:40px}
+  .more .menu button{min-height:44px}
+  .lnk{min-height:40px}
+  label.inline{min-height:40px}
+  td a,.row a,.kv a{display:inline-block;padding:3px 0}
+
+  .kanban{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(84%,320px);scroll-snap-type:x mandatory}
+  .col{scroll-snap-align:start;min-height:0}
+  .dcard{margin-bottom:0}
+  .mover{display:block;width:calc(100% - 16px);margin:0 8px 8px;min-height:40px;background:var(--surface);border:1px solid var(--rule);border-top:0;color:var(--heading);font:600 .78rem Montserrat;cursor:pointer}
+}
+
+@media screen and (max-width:700px){
+  .content{padding:14px 12px 84px}
+  .card{padding:12px}
+  .proto{padding:4px 12px;flex-wrap:nowrap;gap:8px;font-size:.68rem}
+  .proto span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .proto .live{display:none}
+  .proto button{flex:none;min-height:32px}
+  h1{font-size:1.45rem}
+  .pagehead{margin-bottom:12px;gap:10px;align-items:stretch;flex-direction:column}
+  .pagehead p{display:none}
+  .pagehead .actions{justify-content:flex-start}
+  .card>h2{flex-wrap:wrap}
+  .hojebar{padding:10px 12px}
+  .kpi .num{font-size:1.9rem}
+  .g5{gap:10px}
+
+  .filters>div{flex:1 1 calc(50% - 5px);min-width:0}
+  .filters>div.grow{flex-basis:100%}
+  .filtrar{display:block}
+  .filters:not(.aberto)>div:not(.grow){display:none}
+  .filters .count{margin-left:0;width:100%}
+
+  #acts{gap:6px;width:100%}
+  #acts .sep{display:none}
+  #acts .grp{display:contents}
+  #acts .grp>.btn{flex:1 0 auto}
+  .crumb:not(:has(a)){display:none}
+
+  /* etapas do orçamento: só a atual mostra o nome */
+  .stepper{counter-reset:etapa;flex-wrap:nowrap}
+  .stepper .st{counter-increment:etapa;min-width:0}
+  .stepper .st:not(.cur){flex:0 0 34px;font-size:0;text-align:center;padding:8px 0}
+  .stepper .st:not(.cur)::before{content:counter(etapa);font-size:.8rem}
+
+  .row{flex-wrap:wrap}
+  .row .t{flex:1 1 220px}
+  .bar .l{width:108px}
+  .bar .v{width:82px}
+  .tk-btns{margin-left:0}
+  .adds{flex-wrap:wrap}
+
+  /* tabela vira um cartão por linha; o nome da coluna vem de data-l (app.js) */
+  .card:has(> table.cartoes),.card div:has(> table.cartoes){overflow-x:visible!important}
+  .tabs{flex-wrap:wrap;overflow-x:visible}
+  .tabs button{flex:1 0 auto;padding:10px 12px}
+  table.cartoes,table.cartoes tbody,table.cartoes thead,table.cartoes td{display:block;width:auto}
+  table.cartoes tr.cab{display:none}
+  table.cartoes tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 12px;align-content:start;padding:11px 0;border-bottom:2px solid var(--line)}
+  table.cartoes tr:last-child{border-bottom:0}
+  table.cartoes tr:hover td{background:transparent}
+  table.cartoes td{border:0;padding:0;text-align:left;min-width:0;overflow-wrap:anywhere}
+  table.cartoes td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;font:600 .64rem Montserrat;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  table.cartoes td:first-child,table.cartoes td[colspan],table.cartoes td:has(.proj-list),table.cartoes td:has(select),table.cartoes td:has(.more),table.cartoes td:has(.btn){grid-column:1/-1}
+  table.cartoes td:first-child{font-size:1rem;font-weight:600}
+  table.cartoes td:first-child::before{content:none}
+  table.cartoes td:empty{display:none}
+  table.cartoes .nowrap-wide,table.cartoes .code,table.cartoes .tag{white-space:normal}
+  table.cartoes .proj-list{font-weight:400}
+  table.cartoes select{width:100%}
+  .pilha-leg li{grid-template-columns:12px minmax(0,1fr) 3ch auto}
+
+  .modal-bg{padding:0}
+  .modal{width:100%;min-height:100%;height:max-content;padding:16px 14px 0;border-top-width:4px}
+  .modal .foot{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);margin:14px -14px 0;padding:10px 14px}
+  .modal .foot .btn{flex:1}
+}
+@media print{.topbar,.tabbar,.mover{display:none!important}}
