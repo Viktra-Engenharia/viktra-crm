@@ -32,3 +32,36 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest
+
+  journeys:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: viktra_crm
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/viktra_crm
+      CRM_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      # No reruns: a journey that fails once is a failure.
+      - run: python -m pytest tests/e2e --screenshot only-on-failure --output test-results
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: journey-screenshots
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
