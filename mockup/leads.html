@@ -75,7 +75,7 @@ function abaProspects(kind) {
       <td class="small">${p.deals.map(d => `<div style="margin-bottom:4px">${V.L.orc(d)} ${esc(d.titulo)} · ${money(d.valor)}<br><span class="muted">${perd ? `<b>${esc(d.motivo || "—")}</b>${d.motivoTxt ? " · " + esc(d.motivoTxt) : ""}` : esc(d.motivo || "")}${d.retomar ? ` · retomar ${fmtDate(d.retomar)}` : ""}</span> <button class="btn ghost sm" data-reo="${d.id}">Reabrir</button></div>`).join("")}</td>
       <td class="small">${p.retomar ? `${hora ? `<span class="tag media">na hora</span> ` : ""}${fmtDate(p.retomar)}<br><span class="muted">${rel(p.retomar)}</span>` : `<span class="muted">sem data</span>`}</td><td>${esc(c.resp)}</td></tr>`; }).join("") || `<tr><td colspan="4" class="empty">Nenhum prospect ${kind}.</td></tr>`}
     </table>
-    <p class="note">${perd ? "Aqui ficam os <b>prospects</b> cujos orçamentos foram <b>todos perdidos</b>. Cada perda tem uma classificação (preço, concorrente, desistência…)." : "Aqui ficam os <b>prospects</b> que têm pelo menos um orçamento <b>congelado</b>, com a data para retomar."} <b>Reabrir</b> volta o orçamento para o quadro; com isso o prospect sai desta aba.</p>` };
+    <p class="note">${perd ? "Aqui ficam os <b>prospects</b> cujos orçamentos foram <b>todos perdidos</b>. Cada perda tem uma classificação (preço, concorrente, desistência…)." : "Aqui ficam os <b>prospects</b> que têm pelo menos um orçamento <b>congelado</b>, com a data para retomar."} <b>Reabrir</b> volta o orçamento para o andamento; com isso o prospect sai desta aba.</p>` };
 }
 
 V.live(render);
@@ -115,7 +115,7 @@ V.tutorial("leads-v6", [
   { sel: "#novo", title: "Novo lead", text: "Basta o nome e um jeito de falar com a pessoa. O sistema avisa se o telefone ou o nome já existe como lead, prospect ou cliente." },
   { sel: "[data-cv]", before: aba("leads"), title: "Virar prospect", text: "Quando o contato tem um serviço para orçar, clique em <b>Virar prospect</b>. <b>+ Orçamento</b> faz a mesma conversão e já abre o primeiro orçamento." },
   { sel: "[data-tn]", before: aba("leads"), title: "Tarefas do lead", text: "<b>+ Tarefa</b> pede algo a alguém sobre este lead. As tarefas aparecem abaixo do nome e vão junto quando o lead vira prospect." },
-  { sel: "#abas", before: aba("perdidos"), title: "Congelados e perdidos", text: "Mostram quando retomar e, nos perdidos, a classificação de cada perda. <b>Reabrir</b> devolve o orçamento ao quadro." },
+  { sel: "#abas", before: aba("perdidos"), title: "Congelados e perdidos", text: "Mostram quando retomar e, nos perdidos, a classificação de cada perda. <b>Reabrir</b> devolve o orçamento à lista de Orçamentos." },
 ]);
 </script>
 </body>

@@ -10,7 +10,7 @@
 <script src="assets/custos.js"></script>
 <script src="assets/fluxo.js"></script>
 <script>
-const { esc, money, fmtDate, fmtDateTime, rel, daysFromToday } = V;
+const { esc, money, fmtDate, fmtDateTime, rel } = V;
 V.load();
 const d = V.deal(V.qs("id")) || V.db.deals[0];
 const c = V.client(d.clientId);
@@ -64,6 +64,15 @@ function checklistHtml() {
   </div>`;
 }
 
+/* contato ligado a este orçamento: mostra também os outros orçamentos citados; a reunião de entrega é editada no projeto */
+function contatoItem(i) {
+  const outros = i.dealIds.filter(id => id !== d.id), entrega = i.kind === "Reunião de entrega" && i.projeto, passou = V.daysFromToday(i.at) < 0;
+  return `<div class="it ${V.ehReuniao(i) ? "mt" : ""}" style="overflow-wrap:anywhere"><div class="when">${fmtDateTime(i.at)} · ${rel(i.at)}</div><b>${esc(i.kind)}</b> <span class="code small">${esc(i.code)}</span> · ${esc(i.by)}
+    ${outros.length ? `<div class="small muted">Também em: ${V.contatoOrcsHtml(outros)}</div>` : ""}
+    ${i.text.trim() ? `<div style="white-space:pre-wrap">${esc(i.text)}</div>` : `<div><span class="tag ${passou ? "alta" : "cold"}">${passou ? "sem anotações" : "agendada"}</span></div>`}
+    <div>${entrega ? `<a class="btn ghost sm" href="projeto.html?id=${esc(i.projeto)}">Abrir o projeto</a>` : `<button type="button" class="btn ghost sm" data-ec="${i.id}">Editar</button>`}</div></div>`;
+}
+
 function render() {
   actions();
   const ro = !!d.arq || d.status === "perdida" || d.status === "congelada";
@@ -72,16 +81,12 @@ function render() {
   const o = d.local && V.local(d.local);
   const f = (k, v) => `<div><div class="k">${k}</div><div class="v">${v || `<span class="muted">—</span>`}</div></div>`;
   const idx = V.STAGES.indexOf(d.stage);
-  const atraso = d.status === "aberta" && d.prox ? -daysFromToday(d.prox) : 0;
-  /* quadro curto: o que fazer em seguida, a temperatura e a estratégia, sem abrir formulário */
-  const quadro = `<div class="card" id="o-acao" style="margin-bottom:16px"><h2><span>Próxima ação e estratégia</span><button class="btn ghost sm" id="est">Editar estratégia</button></h2>
-    <div class="kv">
-      ${d.status === "aberta" && !d.arq ? f("Próxima ação", V.incompleto(d) && !String(d.acao || "").trim() ? `<span class="tag alta">sem próxima ação</span> <span class="small muted">complete ao editar o orçamento</span>` : esc(d.acao))
-        + f("Prazo da próxima ação", d.prox ? `<span style="${atraso > 0 ? "color:var(--danger);font-weight:700" : ""}">${fmtDate(d.prox)}${atraso > 0 ? ` · atrasado há ${atraso} ${atraso === 1 ? "dia" : "dias"}` : ` · ${rel(d.prox)}`}</span>` : V.incompleto(d) && String(d.acao || "").trim() ? `<span class="tag alta">sem prazo</span> <span class="small muted">complete ao editar o orçamento</span>` : "") : ""}
-      ${f("Temperatura", esc(d.temp))}
-    </div>
-    <div class="kv" style="grid-template-columns:1fr;margin-top:12px"><div><div class="k">Estratégia de fechamento</div><div class="v" style="white-space:pre-wrap;overflow-wrap:anywhere">${d.estrategia ? esc(d.estrategia) : `<span class="muted">Ainda não definida</span>`}</div></div></div></div>`;
-  const contatos = V.db.interactions.filter(i => i.dealId === d.id).sort((a, b) => b.at.localeCompare(a.at));
+  /* quadro curto: a temperatura (só em negociação) e a estratégia, sem abrir formulário */
+  const neg = d.stage === "Em negociação";
+  const quadro = `<div class="card" id="o-acao" style="margin-bottom:16px"><h2><span>Negociação e estratégia</span><button class="btn ghost sm" id="est">Editar estratégia</button></h2>
+    ${neg ? `<div class="kv" style="margin-bottom:12px">${f("Temperatura", esc(d.temp))}</div>` : ""}
+    <div class="kv" style="grid-template-columns:1fr"><div><div class="k">Estratégia de fechamento</div><div class="v" style="white-space:pre-wrap;overflow-wrap:anywhere">${d.estrategia ? esc(d.estrategia) : `<span class="muted">Ainda não definida</span>`}</div></div></div></div>`;
+  const contatos = V.db.contatos.filter(i => V.ativo(i) && i.dealIds.includes(d.id)).sort((a, b) => b.at.localeCompare(a.at));
   const projsCli = V.allProjects().filter(p => p.obra.clientId === c.id);
   page.innerHTML = `${V.arqBanner(d)}
   <div class="card" id="o-etapas" style="margin-bottom:16px">
@@ -107,8 +112,9 @@ function render() {
     </div>
   </div>
   <div class="tabs">${[["contatos", `Contatos (${contatos.length})`], ["check", d.checklist.length ? `Checklist (${d.checklist.filter(i => i.ok).length}/${d.checklist.length})` : "Checklist"], ...(cobra ? [["pag", "Pagamento"]] : []), ...(dir ? [["custos", "Custos"]] : []), ["hist", "Evolução"]].map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
-  ${tab === "contatos" ? `<div class="card"><div class="tl">${contatos.map(i => `<div class="it"><div class="when">${fmtDate(i.at)} · ${rel(i.at)}</div><b>${esc(i.kind)}</b> · ${esc(i.by)}<div>${esc(i.text)}</div></div>`).join("") || `<p class="empty">Nenhum contato registrado.</p>`}</div></div>`
+  ${tab === "contatos" ? `<div class="card" id="o-contatos"><div class="tl">${contatos.map(contatoItem).join("") || `<p class="empty">Nenhum contato registrado.</p>`}</div></div>`
     : tab === "check" ? checklistHtml() : tab === "pag" ? V.pgtoHtml(d) : tab === "custos" ? V.custosHtml(d) : V.histHtml([d.id])}`;
+  page.querySelectorAll("[data-ec]").forEach(b => b.onclick = () => V.contatoForm(c.id, V.db.contatos.find(x => x.id === +b.dataset.ec), render));
   page.querySelector("#est").onclick = () => V.estrategiaForm(d, render);
   page.querySelector("#nt").onclick = () => V.tarefaForm({ ref: { tipo: "orcamento", id: d.id } }, render);
   V.bindTarefas(page, render);
@@ -130,14 +136,14 @@ function render() {
 }
 render();
 V.live(render, true);
-V.tutorial("orcamento-v10", [
+V.tutorial("orcamento-v12", [
   { title: "Página do orçamento", text: "Um orçamento é uma venda: nasce no primeiro contato e, quando é ganho, <b>gera um projeto</b> no pós-venda. O arquivo do orçamento (planilha, PDF) fica no <b>Drive</b>; aqui ficam o valor e o link." },
   { sel: "#o-etapas", title: "Etapa e status", text: "Em que etapa a venda está. Ganho: mostra o projeto gerado. Congelado: o prospect aparece em <b>Leads → Congelados</b>. Perdido: se todos os orçamentos dele forem perdidos, aparece em <b>Leads → Perdidos</b>." },
-  { sel: "#o-acao", title: "Próxima ação e estratégia", text: "O que fazer em seguida, até quando (com o atraso escrito), a <b>temperatura</b> (interesse do cliente) e a <b>estratégia de fechamento</b>. <b>Editar estratégia</b> muda a temperatura e a estratégia sem abrir o formulário completo. Orçamento antigo sem ação aparece como <b>sem próxima ação</b> até ser completado." },
+  { sel: "#o-acao", title: "Negociação e estratégia", text: "A <b>estratégia de fechamento</b> e, quando o orçamento está <b>Em negociação</b>, a <b>temperatura</b> (interesse do cliente). <b>Editar estratégia</b> muda as duas sem abrir o formulário completo. O que fazer e até quando é pedido como <b>Tarefa</b>." },
   { sel: "#tk-card", title: "Tarefas", text: "O que foi pedido a alguém sobre este orçamento, com quem pediu, quem faz, o prazo e a situação. <b>+ Tarefa</b> cria uma nova; quem conclui avisa quem pediu, e o histórico guarda tudo na aba <b>Evolução</b>." },
   { sel: "#o-info", title: "Informações", text: "Prospect ou cliente (com a marca <b>JÁ É CLIENTE</b>), valor, <b>link do orçamento no Drive</b>, o <b>local</b> do serviço (empreendimento ou obra) e prioridade." },
-  { sel: "#acts", title: "Ações", text: "<b>Dia a dia:</b> <b>Registrar contato</b> (pede a nova ação e o prazo); <b>+ Link do Drive</b> (depois vira <b>Atualizar orçamento</b>) guarda o link, o valor e a data de envio; <b>Drive ↗</b> abre o arquivo. <b>Desfecho:</b> <b>Ganhar</b> pede o valor fechado e o local e gera o projeto; <b>Perder</b> pede o motivo. Em <b>Mais ▾</b>: editar dados, <b>Congelar</b> (pede a data para retomar) e <b>Arquivar</b>. Se o orçamento estiver perdido ou congelado, aparece <b>Reabrir</b>, que pede responsável, temperatura, ação e prazo." },
-  { sel: ".tabs", title: "Contatos, checklist e evolução", text: "Os contatos com o cliente e quem mudou o quê, inclusive os valores e links anteriores. A aba <b>Checklist</b> mostra o que falta reunir para este tipo de orçamento (ex.: conta de luz, fotos): marque cada item e anote o que mais precisar. Perdido, congelado ou arquivado, ela fica só para consulta." },
+  { sel: "#acts", title: "Ações", text: "<b>Dia a dia:</b> <b>Registrar contato</b> (abre o contato com este orçamento já marcado: como foi, o que foi conversado, outros orçamentos ligados e itens de ação); <b>+ Link do Drive</b> (depois vira <b>Atualizar orçamento</b>) guarda o link, o valor e a data de envio; <b>Drive ↗</b> abre o arquivo. <b>Desfecho:</b> <b>Ganhar</b> pede o valor fechado e o local e gera o projeto; <b>Perder</b> pede o motivo. Em <b>Mais ▾</b>: editar dados, <b>Congelar</b> (pede a data para retomar) e <b>Arquivar</b>. Se o orçamento estiver perdido ou congelado, aparece <b>Reabrir</b>, que pede o responsável (e a temperatura, se a etapa for Em negociação)." },
+  { sel: ".tabs", title: "Contatos, checklist e evolução", text: "Os contatos ligados a este orçamento (um contato pode citar vários; dá para editar aqui) e quem mudou o quê, inclusive os valores e links anteriores. A aba <b>Checklist</b> mostra o que falta reunir para este tipo de orçamento (ex.: conta de luz, fotos): marque cada item e anote o que mais precisar. Perdido, congelado ou arquivado, ela fica só para consulta." },
   cobra ? { sel: '[data-tab="pag"]', before: () => { if (tab !== "pag") { tab = "pag"; render(); } }, title: "Pagamento", text: "A <b>forma de pagamento</b> é uma lista de parcelas (Pix numa, boleto noutra, em vezes). Dá para combinar com o orçamento em andamento ou ganho. Depois que o orçamento é <b>ganho</b>, use <b>Registrar cobrança</b> (data e link) e <b>Registrar pagamento</b> em cada parcela em aberto (aceita pagamento parcial). Pagamento errado não se apaga: use <b>Estornar</b>." }
     : { sel: "#o-info", title: "Forma de pagamento", text: "A condição combinada com o cliente (Pix numa, boleto noutra, em vezes) é informada em <b>Forma de pagamento</b>, com o botão <b>Informar</b> ou <b>Editar</b>. Ao ganhar o orçamento, o sistema abre essa janela; dá para fechar e preencher depois. Depois que o orçamento é ganho e tem parcelas, só Cobrança e Diretoria mudam a condição." },
   dir ? { sel: '[data-tab="custos"]', before: () => { if (tab !== "custos") { tab = "custos"; render(); } }, title: "Custos", text: "Só a Diretoria vê esta aba. <b>Informar estimado</b> guarda um valor de materiais para o orçamento todo (vazio é <b>não informado</b>; zero vale zero). <b>+ Compra prevista</b> lista o que vai ser comprado; depois que o orçamento é ganho, <b>Registrar compra</b> guarda o valor e a data reais. Quando tudo estiver comprado, <b>Marcar compras concluídas</b> mostra a diferença. Compra errada não se apaga: use <b>Desfazer</b> ou <b>Arquivar</b>. Abaixo das compras, o <b>Fluxo do projeto</b> lista o que entra e o que sai por data e avisa quando falta caixa; <b>Autorizar avanço</b> registra a decisão com a justificativa, sem bloquear nada." } : null,

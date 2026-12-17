@@ -7,59 +7,22 @@
 <script src="assets/tarefas.js"></script>
 <script src="assets/jornada.js"></script>
 <script>
-const { esc, rel, daysFromToday } = V;
-const page = V.layout("hoje.html", "Hoje", "Leads, contatos de venda e as tarefas entre as pessoas.", V.scopeHtml() + ` <button class="btn sec sm" id="nt">+ Tarefa</button>`);
-const mine = V.bindScope(render);
+const page = V.layout("hoje.html", "Hoje", "As suas atividades: as ligadas a clientes e as pessoais.", `<button class="btn sec sm" id="nt">+ Tarefa</button>`);
 document.getElementById("nt").onclick = () => V.tarefaForm({}, render);
 const novas = new Set(); /* tarefas novas vistas nesta visita: ficam marcadas "nova" até sair da tela */
-const dueTag = d => { const s = d.prox; if (!s) return `<span class="tag alta">${String(d.acao || "").trim() ? "sem prazo" : "sem próxima ação"}</span>`; const n = daysFromToday(s); return n < 0 ? `<span class="tag alta">Atrasado há ${-n} ${n === -1 ? "dia" : "dias"}</span>` : n === 0 ? `<span class="tag media">Hoje</span>` : `<span class="tag cold">${rel(s)}</span>`; };
+window.onActorChange = render;
 V.live(render);
 function render() {
-  const db = V.db;
-  /* vencidos, de hoje, e os antigos sem próxima ação (sem prazo vão primeiro) */
-  const contatos = V.openDeals().filter(d => mine(d.resp) && (V.incompleto(d) || (d.prox && daysFromToday(d.prox) <= 0))).sort((a, b) => (a.prox || "0000").localeCompare(b.prox || "0000"));
   V.verNovasTarefas().forEach(id => novas.add(id));
-  const reunioes = db.meetings.filter(m => V.ativo(m) && m.area === "comercial" && daysFromToday(m.at) === 0);
-  const leads = db.leads.filter(l => V.ativo(l) && mine(l.resp) && (!l.prox || daysFromToday(l.prox) <= 0)).sort((a, b) => (a.prox || "0000").localeCompare(b.prox || "0000"));
-  page.innerHTML = `
-  <div class="grid g2">
-    <div>
-    ${V.avisosHoje(mine)}
-    <div class="card" id="h-leads"><h2>Leads para contatar <span class="tag navy">${leads.length}</span></h2>
-      ${leads.map(l => `<div class="row"><div class="t">${l.prox ? (daysFromToday(l.prox) < 0 ? `<span class="tag alta">Atrasado ${-daysFromToday(l.prox)}d</span>` : `<span class="tag media">Hoje</span>`) : `<span class="tag media">novo, sem data</span>`} <a href="leads.html">${esc(l.nome)}</a> <span class="code">${esc(l.id)}</span>
-        <div class="small muted">${esc(l.interesse || "interesse a descobrir")} · ${esc(l.origem)} · ${esc(l.resp)}</div><div class="small">📞 ${esc(l.tel)}</div></div>
-        <span style="white-space:normal;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end"><button class="btn ghost sm" data-lc="${l.id}">Registrar contato</button> <button class="btn sm" data-lv="${l.id}">Virar prospect</button></span></div>`).join("") || `<p class="empty">Nenhum lead esperando contato.</p>`}
-    </div>
-    <div class="card" id="h-contatos" style="margin-top:16px"><h2>Contatos de orçamentos <span class="tag navy">${contatos.length}</span></h2>
-      ${contatos.map(d => { const c = V.client(d.clientId); return `<div class="row"><div class="t">${dueTag(d)} <a href="orcamento.html?id=${d.id}">${esc(c.nome)}</a> <span class="code">${d.id}</span> ${V.clientTag(c)}
-        <div class="small">${String(d.acao || "").trim() ? `<span class="muted">Ação:</span> ${esc(d.acao)}` : `<span class="tag alta">sem próxima ação</span>`} · ${esc(d.resp)}</div>
-        <div class="small muted">${esc(d.titulo)} · ${esc(d.stage)} · ${esc(d.temp)} · prior. ${esc((d.prio || "").toLowerCase())}</div><div class="small">📞 ${esc(c.tel)}</div></div>
-        <button class="btn sm" data-d="${d.id}">Registrar contato</button></div>`; }).join("") || `<p class="empty">Nenhum contato pendente. Bom trabalho!</p>`}
-    </div>
-    </div>
-    <div>
-      <div id="h-tarefas">${V.tarefasHoje("comercial", { todos: mine(null), novas })}</div>
-      <div class="card"><h2>Reuniões de hoje</h2>
-        ${reunioes.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=reunioes">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)} · ${V.fmtDateTime(m.at)}</div></div></div>`).join("") || `<p class="empty">Nenhuma reunião comercial hoje.</p>`}
-      </div>
-    </div>
-  </div>`;
-  page.querySelectorAll("[data-d]").forEach(b => b.onclick = () => V.logContact(V.deal(b.dataset.d), render));
-  page.querySelectorAll("[data-lc]").forEach(b => b.onclick = () => V.leadContact(V.lead(b.dataset.lc), render));
-  page.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => V.converterLead(V.lead(b.dataset.lv), (c, orc) => orc ? render() : (location.href = "cliente.html?id=" + c.id), false));
+  page.innerHTML = V.tarefasAtividades(novas);
   V.bindTarefas(page, render);
-  V.bindAvisos(page, render);
 }
 render();
-V.tutorial("hoje-comercial-v8", [
-  { title: "Hoje — Comercial", text: "A lista de trabalho de vendas do dia. O Pós-venda tem a sua própria tela Hoje." },
-  { sel: "#h-avisar", title: "Avisar o cliente", text: "Quando o projeto de um cliente seu muda (venda fechada, contrato, compra, previsão ou prazo, agendamento, instalação), ele aparece aqui. <b>Registrar contato</b> guarda como e o que você conversou, e o aviso sai da lista. O sistema <b>não envia nada</b> ao cliente: quem fala é você." },
-  { sel: "#h-leads", title: "Leads para contatar", text: "Leads novos (sem data) ou com contato atrasado ou para hoje. Depois de falar, registre o contato ou, se houver serviço para orçar, clique em <b>Virar prospect</b>." },
-  { sel: "#h-contatos", title: "Contatos de orçamentos", text: "Orçamentos com a <b>próxima ação</b> atrasada ou para hoje (com os dias de atraso e o responsável) e os antigos <b>sem próxima ação</b>, com o telefone à mão. Clique no nome para abrir o orçamento." },
-  { sel: "[data-d]", title: "Registrar contato", text: "Depois de falar com o cliente, registre o que foi conversado, a <b>próxima ação</b> e o <b>prazo</b> dela. O item sai da lista e volta na data marcada." },
-  { sel: "#h-para-mim", title: "Tarefas para mim", text: "Tudo o que está aberto no seu nome, nas duas áreas, com as atrasadas primeiro. As que chegaram agora aparecem como <b>nova</b>. <b>Concluir</b> avisa quem pediu; em <b>Mais</b> ficam iniciar, passar para outra pessoa e arquivar." },
-  { sel: "#h-pedi", title: "Pedi para outros", text: "O que você pediu, com a situação e o atraso. Quando alguém conclui, a tarefa fica destacada até você clicar em <b>Ok, vi</b>. O número ao lado de “Hoje” no menu conta o que pede a sua atenção." },
-  { sel: "#nt", title: "Nova tarefa", text: "Peça algo a alguém (ou a você mesmo): escolha o responsável, o prazo e o lead, prospect, cliente, orçamento ou projeto a que se refere." },
+V.tutorial("hoje-comercial-v10", [
+  { title: "Hoje — Comercial", text: "As tarefas de quem está logado. O Pós-venda tem a sua própria tela Hoje." },
+  { sel: "#h-cliente", title: "Atividades de cliente", text: "Tarefas ligadas a um lead, prospect, cliente, orçamento ou projeto. Em <b>Para mim</b>, o que está no seu nome, com as atrasadas primeiro; as que chegaram agora aparecem como <b>nova</b>. <b>Concluir</b> avisa quem pediu; em <b>Mais</b> ficam iniciar, passar para outra pessoa e arquivar." },
+  { sel: "#h-pessoais", title: "Atividades pessoais", text: "Tarefas sem ligação com registro. Em <b>Pedi para outros</b>, aqui e nas de cliente, fica o que você pediu; quando alguém conclui, a tarefa fica destacada até você clicar em <b>Ok, vi</b>. O número ao lado de “Hoje” no menu conta o que pede a sua atenção." },
+  { sel: "#nt", title: "Nova tarefa", text: "Peça algo a alguém (ou a você mesmo): escolha o responsável e o prazo. Ligar a um prospect, orçamento ou lead é opcional e só acrescenta o link na tarefa." },
 ]);
 </script>
 </body>

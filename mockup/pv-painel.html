@@ -36,9 +36,9 @@ function render() {
   const al = V.alerts("posvenda").filter(a => mine(a.c.resp));
   const porSit = V.SITUACOES.map(s => [s, projs.filter(p => p.sit === s).length]);
   const maxSit = Math.max(1, ...porSit.map(x => x[1]));
-  const meet = db.meetings.filter(m => V.ativo(m) && m.area === "posvenda");
+  const meet = db.contatos.filter(m => V.ativo(m) && V.ehReuniao(m) && m.area === "posvenda");
   const prox7 = meet.filter(m => { const n = daysFromToday(m.at); return n >= 0 && n <= 7; });
-  const semNotas = meet.filter(m => !m.notes.trim() && daysFromToday(m.at) < 0 && mine(V.client(m.clientId).resp));
+  const semNotas = meet.filter(m => !m.text.trim() && daysFromToday(m.at) < 0 && mine(V.client(m.clientId).resp));
 
   const metasPv = V.metasDoMes(V.perOf("mes")).filter(m => V.IND[m.ind].grupo === "Pós-venda" && mine(m.quem === "empresa" ? V.actor() : m.quem));
   page.innerHTML = `
@@ -73,13 +73,13 @@ function render() {
     </div>
     <div class="card" id="w-reunioes"><h2>Reuniões de pós-venda</h2>
       <h3 style="margin:4px 0">Próximos 7 dias</h3>
-      ${prox7.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=reunioes">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)}</div></div><span class="small">${V.fmtDateTime(m.at)}</span></div>`).join("") || `<p class="empty">Nenhuma.</p>`}
+      ${prox7.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=contatos">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)}</div></div><span class="small">${V.fmtDateTime(m.at)}</span></div>`).join("") || `<p class="empty">Nenhuma.</p>`}
       <h3 style="margin:12px 0 4px">Sem anotações</h3>
-      ${semNotas.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=reunioes">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)} de ${fmtDate(m.at)}</div></div><button class="btn sm" data-m="${m.id}">Anotar</button></div>`).join("") || `<p class="empty">Todas têm anotações.</p>`}
+      ${semNotas.map(m => `<div class="row"><div class="t"><a href="cliente.html?id=${m.clientId}&tab=contatos">${esc(V.client(m.clientId).nome)}</a><div class="small muted">${esc(m.kind)} de ${fmtDate(m.at)}</div></div><button class="btn sm" data-m="${m.id}">Anotar</button></div>`).join("") || `<p class="empty">Todas têm anotações.</p>`}
     </div>
   </div>`;
   page.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { periodo = b.dataset.p; render(); });
-  page.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = V.db.meetings.find(x => x.id === +b.dataset.m); V.meetingForm(m.clientId, m, render); });
+  page.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = V.db.contatos.find(x => x.id === +b.dataset.m); V.contatoForm(m.clientId, m, render); });
 }
 render();
 V.tutorial("painel-posvenda-v2", [

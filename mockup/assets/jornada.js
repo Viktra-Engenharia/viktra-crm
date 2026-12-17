@@ -173,7 +173,7 @@
      A reunião de entrega nasce no projeto (area "posvenda", projeto = código, satisfacao null até ser realizada).
      Realizada = anotações + satisfação; só então a etapa "Entrega ao cliente" é marcada. Pendências e conclusão do projeto ficam aqui também. */
   const K_ENTREGA = "Reunião de entrega", SATISFACAO = ["Satisfeito", "Satisfeito com ressalvas", "Insatisfeito"];
-  const reunioesEntrega = p => (V.db.meetings || []).filter(m => m.projeto === p.code && m.kind === K_ENTREGA && V.ativo(m)).sort((a, b) => a.at.localeCompare(b.at));
+  const reunioesEntrega = p => (V.db.contatos || []).filter(m => m.projeto === p.code && m.kind === K_ENTREGA && V.ativo(m)).sort((a, b) => a.at.localeCompare(b.at));
   const realizada = m => !!m.satisfacao;
   const hora = at => `${at.slice(8, 10)}/${at.slice(5, 7)} às ${at.slice(11, 16)}`;
   const atValido = at => { const m = /^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)$/.exec(at); return !!m && dataValida(m[1]) && +m[2] < 24 && +m[3] < 60; };
@@ -186,7 +186,7 @@
     return c ? { who, c } : { erro: "Cliente do projeto não encontrado." };
   }
   function reuniaoDe(p, id) {
-    const m = V.db.meetings.find(x => x.id === Number(id) && x.projeto === p.code && x.kind === K_ENTREGA);
+    const m = V.db.contatos.find(x => x.id === Number(id) && x.projeto === p.code && x.kind === K_ENTREGA);
     return !m ? { erro: "Reunião de entrega não encontrada neste projeto." } : m.arq ? { erro: "Esta reunião de entrega está arquivada." } : { m };
   }
   function agendarEntrega(p, d) {
@@ -199,9 +199,7 @@
     if (cli.length > 120) return falha(`Os participantes do cliente podem ter no máximo 120 caracteres (agora tem ${cli.length}). Escreva menos.`);
     const aberta = reunioesEntrega(p).find(m => !realizada(m));
     if (aberta) return falha(`Este projeto já tem uma reunião de entrega marcada para ${fmtDateTime(aberta.at)}. Para mudar a data, reagende a reunião.`);
-    let n = V.db.meetings.filter(x => x.clientId === a.c.id).length + 1; while (V.db.meetings.some(x => x.code === `${V.code(a.c)}/M${n}`)) n++;
-    const m = { id: ++V.db.seq.mt, area: "posvenda", clientId: a.c.id, code: `${V.code(a.c)}/M${n}`, at, kind: K_ENTREGA, team, cliPart: cli, notes: "", by: a.who, arq: null, projeto: p.code, satisfacao: null };
-    V.db.meetings.push(m);
+    const m = V.criarContato({ area: "posvenda", clientId: a.c.id, at, kind: K_ENTREGA, team, cliPart: cli, by: a.who, projeto: p.code });
     track(p.code, K_ENTREGA, "—", `agendada para ${fmtDateTime(at)} (${m.code})`);
     V.sinalizarContato(p, "reuniao", `Reunião de entrega marcada para ${hora(at)}`, "entrega");
     save();
@@ -225,14 +223,14 @@
     const a = alvoEntrega(p); if (a.erro) return falha(a.erro);
     const r = reuniaoDe(p, id); if (r.erro) return falha(r.erro);
     const m = r.m; d = d || {};
-    if (d.visto && (sv(d.visto.notes) !== sv(m.notes) || sv(d.visto.satisfacao) !== sv(m.satisfacao))) return fora("A reunião de entrega foi alterada em outra janela.");
-    if (realizada(m)) return falha(`Esta reunião de entrega já foi realizada. Satisfação do cliente: ${m.satisfacao}. Anotações: ${sv(m.notes) || "—"}`);
+    if (d.visto && (sv(d.visto.notes) !== sv(m.text) || sv(d.visto.satisfacao) !== sv(m.satisfacao))) return fora("A reunião de entrega foi alterada em outra janela.");
+    if (realizada(m)) return falha(`Esta reunião de entrega já foi realizada. Satisfação do cliente: ${m.satisfacao}. Anotações: ${sv(m.text) || "—"}`);
     if (m.at.slice(0, 10) > off(0)) return falha(`A reunião está marcada para ${fmtDate(m.at.slice(0, 10))}, depois de hoje. Se ela já aconteceu, reagende para a data em que aconteceu e depois registre.`);
     const notes = sv(d.notes);
     if (!notes) return falha("Escreva as anotações da reunião de entrega: o que foi conferido e combinado com o cliente.");
     if (notes.length > 2000) return falha(`As anotações podem ter no máximo 2000 caracteres (agora têm ${notes.length}). Escreva menos.`);
     if (!SATISFACAO.includes(d.satisfacao)) return falha("Escolha como o cliente ficou: Satisfeito, Satisfeito com ressalvas ou Insatisfeito.");
-    m.notes = notes; m.satisfacao = d.satisfacao;
+    m.text = notes; m.satisfacao = d.satisfacao;
     track(p.code, K_ENTREGA, "agendada", `realizada · satisfação: ${d.satisfacao}`);
     const i = p.etapas.findIndex(e => e.nome === V.MACRO[5]);
     if (i >= 0 && !p.etapas[i].ok && !p.etapas[i].na) V.marcarEtapa(p, i, true);
@@ -274,7 +272,7 @@
   /* ---------- Avisar o cliente ----------
      Os eventos nascem em V.sinalizarContato (app.js). Aqui: quem vê cada evento, o contato que resolve a pendência e os cartões das telas.
      Dado restrito: "cobranca" só para quem cobra, "compra" só para a Diretoria; o projeto que só tem eventos que a pessoa não vê não aparece para ela. */
-  const KINDS = ["Ligação", "WhatsApp", "E-mail", "Visita"];
+  const KINDS = ["Ligação", "WhatsApp", "E-mail", "Reunião"];
   const visivel = e => !e.restrito || (e.restrito === "cobranca" ? V.podeCobrar() : V.ehDiretoria());
   const eventosVisiveis = p => (p && p.avisar && Array.isArray(p.avisar.eventos) ? p.avisar.eventos : []).filter(visivel);
   const chaveEv = e => e.tipo + "|" + e.em + (e.n ? "|" + e.n : ""); /* "n" muda quando o texto do aviso é trocado */
@@ -288,14 +286,14 @@
     const who = needActor(); if (!who) return falha(SEM_LOGIN);
     if (!p || !Array.isArray(p.etapas)) return falha("Projeto não encontrado.");
     d = d || {}; const texto = sv(d.text);
-    if (!KINDS.includes(d.kind)) return falha("Escolha como foi o contato: ligação, WhatsApp, e-mail ou visita.");
+    if (!KINDS.includes(d.kind)) return falha("Escolha como foi o contato: ligação, WhatsApp, e-mail ou reunião.");
     if (!texto) return falha("Escreva o que foi conversado com o cliente.");
     if (p.arq) return falha("Este projeto está arquivado. Desarquive antes de registrar o contato.");
     const o = V.db.locais.find(x => x.projetos.includes(p)), c = o && V.client(o.clientId);
     if (!c) return falha("Cliente do projeto não encontrado.");
     if (!p.avisar || !Array.isArray(p.avisar.eventos) || !p.avisar.eventos.length) return falha("Este projeto não tem aviso pendente. Feche e abra de novo para ver os dados atuais.");
     if (Array.isArray(d.visto)) { const agora = eventosVisiveis(p).map(chaveEv); if (agora.some(k => !d.visto.includes(k)) || d.visto.some(k => !agora.includes(k))) return fora("Os avisos deste projeto mudaram em outra janela."); }
-    V.db.interactions.push({ id: ++V.db.seq.it, clientId: c.id, dealId: null, projeto: p.code, at: off(0), kind: d.kind, text: texto, by: who });
+    V.criarContato({ area: "posvenda", clientId: c.id, projeto: p.code, at: off(0), kind: d.kind, text: texto, by: who, team: [who] });
     p.avisar = null;
     track(p.code, "Avisar o cliente", "avisos pendentes", `contato registrado (${d.kind})`); save();
     return { ok: true };
@@ -321,11 +319,11 @@
   }
   /* "Contatos com o cliente" do projeto: o que foi conversado, por quem e quando */
   function contatosProjetoHtml(p) {
-    const l = V.db.interactions.filter(i => i.projeto === p.code).sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
+    const l = V.db.contatos.filter(i => i.projeto === p.code && i.kind !== K_ENTREGA && V.ativo(i)).sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
     return `<div class="card" id="p-contatos"><h2>Contatos com o cliente</h2>${l.map(i => `<div class="checkrow"><div style="flex:1"><div class="small muted">${esc(i.by)} · ${fmtDate(i.at)} · ${esc(i.kind)}</div><div class="notes">${esc(i.text)}</div></div></div>`).join("") || `<p class="empty">Nenhum contato registrado para este projeto ainda.</p>`}</div>`;
   }
   /* janela do contato; guarda os eventos como os mostrou e a regra recusa se outra aba sinalizou algo novo */
-  function contatoForm(p, after) {
+  function contatoProjetoForm(p, after) {
     if (!needActor()) return;
     const ev = eventosVisiveis(p), visto = ev.map(chaveEv), o = V.projeto(p.code), c = o && V.client(o.o.clientId);
     modal(`Registrar contato · ${c ? c.nome : ""} · ${p.code}`, `<p class="small"><b>Avisos deste projeto</b></p>${evLinhas(ev)}<p class="note">${NOTA_AVISO} Um contato resolve todos os avisos do projeto.</p>
@@ -336,7 +334,7 @@
       toast("Contato registrado. Os avisos deste projeto foram resolvidos."); after && after();
     }, "Registrar");
   }
-  function bindAvisos(root, render) { root.querySelectorAll("[data-av]").forEach(b => b.onclick = () => { const f = V.projeto(b.dataset.av); if (f) contatoForm(f.p, render); }); }
+  function bindAvisos(root, render) { root.querySelectorAll("[data-av]").forEach(b => b.onclick = () => { const f = V.projeto(b.dataset.av); if (f) contatoProjetoForm(f.p, render); }); }
 
   /* ---------- telas ---------- */
   const dias = n => `${n} ${n === 1 ? "dia" : "dias"}`;
@@ -365,7 +363,7 @@
     const l = reunioesEntrega(p), aberta = l.find(m => !realizada(m));
     return `<div id="p-entrega" style="${IND}"><div class="small"><b>Reunião de entrega</b>${l.length ? "" : ` <span class="muted">· ainda não marcada</span>`}</div>
       ${l.map(m => `<div class="mtg-entrega small" style="padding:6px 0;overflow-wrap:anywhere">${realizada(m)
-        ? `<b>Reunião de entrega realizada</b> em ${fmtDate(m.at)} · <span class="code">${esc(m.code)}</span><div>Satisfação do cliente: <b>${esc(m.satisfacao)}</b></div><div class="notes">${esc(m.notes)}</div>`
+        ? `<b>Reunião de entrega realizada</b> em ${fmtDate(m.at)} · <span class="code">${esc(m.code)}</span><div>Satisfação do cliente: <b>${esc(m.satisfacao)}</b></div><div class="notes">${esc(m.text)}</div>`
         : `<b>Reunião de entrega marcada para ${fmtDateTime(m.at)}</b> <span class="muted">(ainda não realizada)</span> · <span class="code">${esc(m.code)}</span>`}
         <div class="muted">Viktra: ${esc(m.team.join(", ") || "—")} · Cliente: ${esc(m.cliPart || "—")}</div></div>`).join("")}
       ${V.parado(p) ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${aberta ? `<button type="button" class="btn ghost sm" id="ent-re">Reagendar</button><button type="button" class="btn sm" id="ent-real">Registrar reunião realizada</button>` : l.length ? "" : `<button type="button" class="btn sec sm" id="ent-ag">Agendar reunião de entrega</button>`}</div>`}
@@ -484,9 +482,9 @@
   }
   function realizarForm(p, m, after) {
     if (!needActor()) return;
-    const visto = { notes: m.notes || "", satisfacao: m.satisfacao || "" };
+    const visto = { notes: m.text || "", satisfacao: m.satisfacao || "" };
     modal(`Reunião de entrega realizada · ${p.code}`, `<p class="small">Marcada para ${fmtDateTime(m.at)} · Viktra: ${esc(m.team.join(", ") || "—")}</p>
-      <label>Anotações da reunião</label><textarea name="notes" style="min-height:120px" maxlength="2000" placeholder="O que foi conferido e combinado com o cliente">${esc(m.notes || "")}</textarea>
+      <label>Anotações da reunião</label><textarea name="notes" style="min-height:120px" maxlength="2000" placeholder="O que foi conferido e combinado com o cliente">${esc(m.text || "")}</textarea>
       <label>Satisfação do cliente</label><select name="satisfacao">${V.opts(SATISFACAO, "", "— escolha —")}</select>
       <p class="note">Conta como realizada só com as anotações e a satisfação. Ao registrar, a etapa “Entrega ao cliente” é marcada como feita.</p>`, f => {
       const r = realizarEntrega(p, m.id, { notes: f.notes.value, satisfacao: f.satisfacao.value, visto });
@@ -510,5 +508,5 @@
     f.tipo.onchange = fill; fill();
   }
 
-  Object.assign(V, { editarEtapa, salvarMateriais, addAtividade, marcarAtividade, retirarAtividade, atividadesAbertas, naoSeAplica, desfazerNaoSeAplica, salvarModeloConferencia, salvarContrato, agendarEntrega, reagendarEntrega, realizarEntrega, pendenciasProjeto, concluirProjeto, SATISFACAO, avisosPendentes, contatoProjeto, avisosHoje, avisoProjetoHtml, avisoClienteHtml, contatosProjetoHtml, contatoForm, bindAvisos, statusContrato, contratoHtml, contratoForm, etapasHtml, bindEtapas, modelosForm });
+  Object.assign(V, { editarEtapa, salvarMateriais, addAtividade, marcarAtividade, retirarAtividade, atividadesAbertas, naoSeAplica, desfazerNaoSeAplica, salvarModeloConferencia, salvarContrato, agendarEntrega, reagendarEntrega, realizarEntrega, pendenciasProjeto, concluirProjeto, SATISFACAO, avisosPendentes, contatoProjeto, avisosHoje, avisoProjetoHtml, avisoClienteHtml, contatosProjetoHtml, contatoProjetoForm, bindAvisos, statusContrato, contratoHtml, contratoForm, etapasHtml, bindEtapas, modelosForm });
 })();

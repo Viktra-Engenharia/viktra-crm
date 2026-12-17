@@ -47,7 +47,7 @@ function catalogo() {
   return `<div class="card" id="m-cat" style="margin-top:16px"><h2>Indicadores que viram meta</h2>
     <table><tr><th>Grupo</th><th>Indicador</th><th>Como o CRM conta</th><th>Crédito para</th><th>Filtros</th></tr>
     ${V.GRUPOS.filter(g => Object.entries(V.IND).some(([k, i]) => i.grupo === g && V.indVisivel(k))).map(g => Object.entries(V.IND).filter(([k, i]) => i.grupo === g && V.indVisivel(k)).map(([, i]) => i).map((i, n) => `<tr><td>${n ? "" : `<b>${g}</b>`}</td><td>${esc(i.nome)}${i.rs ? " (R$)" : ""}</td><td class="small">${esc(i.como)}</td><td class="small">${esc(i.credito)}</td><td class="small">${i.filtros.join(", ") || "—"}</td></tr>`).join("")).join("")}</table>
-    <p class="note"><b>Fora de propósito:</b> taxa de conversão (com poucos fechamentos por mês, um ganho a mais ou a menos muda o número em 20 ou 30 pontos; ela continua no painel) e ticket médio (incentiva recusar serviço pequeno). Meta de esforço, como contatos, vale junto com uma meta de resultado, nunca sozinha.</p></div>`;
+    <p class="note"><b>Fora de propósito:</b> taxa de conversão (com poucos fechamentos por mês, um ganho a mais ou a menos muda o número em 20 ou 30 pontos) e ticket médio (incentiva recusar serviço pequeno). Meta de esforço, como contatos, vale junto com uma meta de resultado, nunca sozinha.</p></div>`;
 }
 
 function render() {

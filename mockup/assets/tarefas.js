@@ -1,10 +1,9 @@
-/* Tarefas entre pessoas: quem pediu, quem faz, prazo, status e o registro ligado (lead, prospect ou cliente, orçamento, projeto).
-   Os itens de ação das reuniões são tarefas comuns (campo "reuniao" = código da reunião). Tudo fica em DB.tasks.
+/* Tarefas entre pessoas: quem pediu, quem faz, prazo, status e o registro ligado, opcional (lead, prospect ou cliente, orçamento, projeto).
+   Os itens de ação dos contatos são tarefas comuns (campo "contato" = código do contato). Tudo fica em DB.tasks.
    Regras aqui; as telas só chamam. Cada função devolve { ok, erro }. */
 (function () {
   const { esc, fmtDate, fmtDateTime, off, now, daysFromToday, rel } = V;
   const TIPOS = ["lead", "cliente", "orcamento", "projeto"];
-  const TIPOS_OPC = [["lead", "Lead"], ["cliente", "Prospect ou cliente"], ["orcamento", "Orçamento"], ["projeto", "Projeto"]];
   const STATUS = { a_fazer: "A fazer", andamento: "Em andamento", concluida: "Concluída" };
   const AREAS_DO_TIPO = { lead: ["comercial"], orcamento: ["comercial"], projeto: ["posvenda"], cliente: ["comercial", "posvenda"] };
   const txt = x => String(x == null ? "" : x).trim();
@@ -41,20 +40,22 @@
     if (!V.TEAM.includes(resp)) return er("O responsável precisa ser uma pessoa ativa da equipe.", "resp");
     return null;
   }
-  /* descrição, responsável, prazo e registro, nessa ordem; campo = nome do campo do formulário */
+  /* descrição, responsável, prazo e registro (opcional; se vier, precisa existir), nessa ordem; campo = nome do campo do formulário */
   V.validarTarefa = d => {
     d = d || {}; db();
     if (!txt(d.t)) return er("Escreva o que precisa ser feito.", "t");
     const r = validarResp(d.resp) || validarPrazo(d.due); if (r) return r;
     const rf = d.ref;
-    if (!rf || !TIPOS.includes(rf.tipo)) return er("Escolha o registro relacionado: lead, prospect ou cliente, orçamento ou projeto.", "tipo");
-    if (rf.id == null || rf.id === "") return er("Escolha o registro relacionado.", "rid");
-    if (!registro(rf)) return er("O registro relacionado não foi encontrado. Escolha outro.", "rid");
+    if (rf) {
+      if (!TIPOS.includes(rf.tipo)) return er("Escolha o registro relacionado: lead, prospect ou cliente, orçamento ou projeto.", "tipo");
+      if (rf.id == null || rf.id === "") return er("Escolha o registro relacionado.", "rid");
+      if (!registro(rf)) return er("O registro relacionado não foi encontrado. Escolha outro.", "rid");
+    }
     return { ok: true, erro: "", campo: "" };
   };
 
   /* ---------- regras ---------- */
-  /* grava o histórico no registro relacionado, salva e atualiza o número do menu */
+  /* grava o histórico no registro relacionado (tarefa sem registro não grava), salva e atualiza o número do menu */
   function fim(t, linha) { V.track(V.histRefTarefa(t), "Tarefa", "—", linha); V.save(); V.atualizarAvisos(); return { ok: true, tarefa: t }; }
   function operar(id, fn) {
     const who = V.needActor(); if (!who) return semUsuario;
@@ -67,8 +68,8 @@
     const who = V.needActor(); if (!who) return semUsuario;
     const v = V.validarTarefa(d); if (!v.ok) return v;
     const D = db(), rf = d.ref;
-    const t = { id: ++D.seq.tk, t: txt(d.t), pediu: who, resp: d.resp, due: d.due, status: "a_fazer", ref: { tipo: rf.tipo, id: rf.tipo === "cliente" ? Number(rf.id) : String(rf.id) },
-      reuniao: d.reuniao || null, criada: now(), feita: null, vistaResp: d.resp === who, vistaPediu: true, arq: null };
+    const t = { id: ++D.seq.tk, t: txt(d.t), pediu: who, resp: d.resp, due: d.due, status: "a_fazer", ref: rf ? { tipo: rf.tipo, id: rf.tipo === "cliente" ? Number(rf.id) : String(rf.id) } : null,
+      contato: d.contato || null, criada: now(), feita: null, vistaResp: d.resp === who, vistaPediu: true, arq: null };
     D.tasks.push(t);
     return fim(t, `pedida a ${t.resp}: ${t.t}`);
   };
@@ -125,16 +126,14 @@
   /* o que pedi para outros: abertas e concluídas que ainda não vi (as concluídas primeiro) */
   V.tarefasPedidas = nome => ativas().filter(t => t.pediu === nome && t.resp !== nome && (aberta(t) || !t.vistaPediu)).sort((a, b) => aberta(a) - aberta(b) || porPrazo(a, b));
   V.tarefasDe = (tipo, id) => ativas().filter(t => t.ref && t.ref.tipo === tipo && String(t.ref.id) === String(id));
-  V.tarefasDaReuniao = codigo => ativas().filter(t => t.reuniao === codigo).sort((a, b) => a.id - b.id);
+  V.tarefasDoContato = codigo => ativas().filter(t => t.contato === codigo).sort((a, b) => a.id - b.id);
   /* a página do cliente mostra também as tarefas dos orçamentos e dos projetos dele */
   V.tarefasDoCliente = id => {
     const D = db(), ds = new Set(D.deals.filter(d => d.clientId === Number(id)).map(d => d.id)), ps = new Set(D.locais.filter(o => o.clientId === Number(id)).flatMap(o => o.projetos.map(p => p.code)));
     return ativas().filter(t => t.ref && ((t.ref.tipo === "cliente" && Number(t.ref.id) === Number(id)) || (t.ref.tipo === "orcamento" && ds.has(t.ref.id)) || (t.ref.tipo === "projeto" && ps.has(t.ref.id)))).sort((a, b) => aberta(b) - aberta(a) || porPrazo(a, b));
   };
-  /* abertas de uma área: lead e orçamento no Comercial, projeto no Pós-venda, cliente nos dois */
-  V.tarefasArea = ar => ativas().filter(t => aberta(t) && t.ref && (AREAS_DO_TIPO[t.ref.tipo] || []).includes(ar)).sort(porPrazo);
-  /* "Da equipe": as abertas da área que não são minhas nem pedidas por mim, e cujo registro não está arquivado */
-  V.tarefasEquipe = (ar, nome) => V.tarefasArea(ar).filter(t => t.resp !== nome && t.pediu !== nome && !(registro(t.ref) || {}).arq);
+  /* abertas de uma área: lead e orçamento no Comercial, projeto no Pós-venda, cliente e sem registro nos dois */
+  V.tarefasArea = ar => ativas().filter(t => aberta(t) && (!t.ref || (AREAS_DO_TIPO[t.ref.tipo] || []).includes(ar))).sort(porPrazo);
   /* número do menu: tarefas distintas novas para mim, atrasadas (minhas ou que pedi) ou concluídas que pedi e ainda não vi */
   V.avisosTarefas = nome => {
     const ids = new Set();
@@ -153,23 +152,6 @@
     });
   };
 
-  /* ---------- precisa de intervenção ---------- */
-  /* só orçamento em andamento e não arquivado; motivos escritos, nessa ordem. Mais motivos primeiro, depois maior valor. */
-  V.intervencao = deals => {
-    const D = db(), ENV = V.STAGES.indexOf("Orçamento enviado");
-    return (deals || []).filter(d => d.status === "aberta" && !d.arq).map(d => {
-      const motivos = [], n = V.STAGES.indexOf(d.stage);
-      if (d.temp === "Quente" && d.prox && daysFromToday(d.prox) < 0) motivos.push(`Quente e atrasado há ${dias(-daysFromToday(d.prox))}`);
-      if (d.orcEnviado && n >= ENV) { /* mesma regra do alerta "enviado sem retorno" */
-        const ult = D.interactions.filter(i => i.dealId === d.id).map(i => i.at).sort().pop(), idade = -daysFromToday(d.orcEnviado);
-        if (idade > D.alertas.orcSemRetorno && (!ult || ult <= d.orcEnviado)) motivos.push(`Enviado há ${dias(idade)}, sem retorno`);
-      }
-      if (n >= ENV && !txt(d.estrategia)) motivos.push("Sem estratégia de fechamento");
-      V.tarefasDe("orcamento", d.id).filter(t => atraso(t)).sort(porPrazo).forEach(t => motivos.push(`Tarefa atrasada: ${t.t} (com ${t.resp})`));
-      return { d, motivos };
-    }).filter(x => x.motivos.length).sort((a, b) => b.motivos.length - a.motivos.length || b.d.valor - a.d.valor || String(a.d.id).localeCompare(String(b.d.id)));
-  };
-
   /* ---------- telas ---------- */
   V.tarefaSituacao = t => `<span class="tag ${{ a_fazer: "cold", andamento: "navy", concluida: "ok" }[t.status] || "cold"}">${STATUS[t.status] || esc(t.status)}</span>${atraso(t) ? ` <span class="tag alta">Atrasada há ${dias(atraso(t))}</span>` : ""}`;
   /* o.aqui ({ tipo, id }): a linha está na página desse registro. Fica só o que fazer, o responsável e o prazo;
@@ -178,9 +160,13 @@
     const abre = aberta(t);
     if (!o.aqui) {
       const quem = t.pediu === t.resp ? `pedida por ${esc(t.pediu)} para si` : `pedida por ${esc(t.pediu)} para ${esc(t.resp)}`;
-      return `${reg ? `${reg.rot}: <a href="${esc(reg.href)}">${esc(reg.txt)}</a>${reg.arq ? " (arquivado)" : ""}` : `<span class="tag alta">registro não encontrado</span>`} · ${quem} · prazo ${fmtDate(t.due)}${abre ? ` (${rel(t.due)})` : ""}`;
+      const link = r => `${r.rot}: <a href="${esc(r.href)}">${esc(r.txt)}</a>${r.arq ? " (arquivado)" : ""}`;
+      /* tarefa de orçamento leva também à página do prospect */
+      const d = reg && t.ref.tipo === "orcamento" ? V.deal(t.ref.id) : null, dono = d ? registro({ tipo: "cliente", id: d.clientId }) : null;
+      const lig = !t.ref ? "" : `${reg ? `${dono ? `${link(dono)} · ` : ""}${link(reg)}` : `<span class="tag alta">registro não encontrado</span>`} · `;
+      return `${lig}${quem} · prazo ${fmtDate(t.due)}${abre ? ` (${rel(t.due)})` : ""}`;
     }
-    const daqui = t.ref.tipo === o.aqui.tipo && String(t.ref.id) === String(o.aqui.id);
+    const daqui = !!t.ref && t.ref.tipo === o.aqui.tipo && String(t.ref.id) === String(o.aqui.id);
     return `${esc(t.resp)} · prazo ${fmtDate(t.due)}${abre && !atraso(t) ? ` (${rel(t.due)})` : ""}${daqui || !reg ? "" : ` · <a href="${esc(reg.href)}">${esc(t.ref.id)}</a>`}`;
   }
   function linha(t, o, eu) {
@@ -211,39 +197,66 @@
       ${V.tarefasHtml(r.lista, { aqui }) || `<p class="empty">Nenhuma tarefa por aqui. Use <b>+ Tarefa</b> para pedir algo a alguém.</p>`}
       ${r.ocultas ? `<p class="small muted">${r.ocultas} ${r.ocultas === 1 ? "tarefa concluída mais antiga fica" : "tarefas concluídas mais antigas ficam"} só no histórico.</p>` : ""}</div>`;
   };
-  /* Hoje: Para mim, Pedi para outros e (só com "Todos") Da equipe */
+  /* Hoje do pós-venda: Para mim e Pedi para outros */
   V.tarefasHoje = (ar, o) => {
     const me = V.actor(), op = { novas: o && o.novas };
-    const para = V.tarefasPara(me, op.novas), pedi = V.tarefasPedidas(me), eq = o && o.todos ? V.tarefasEquipe(ar, me) : null;
+    const para = V.tarefasPara(me, op.novas), pedi = V.tarefasPedidas(me);
     const card = (id, titulo, lista, vazio, nota, n) => `<div class="card" id="${id}" style="margin-bottom:16px"><h2>${titulo} <span class="tag navy">${n == null ? lista.length : n}</span></h2>${V.tarefasHtml(lista, op) || `<p class="empty">${vazio}</p>`}${nota ? `<p class="small muted">${nota}</p>` : ""}</div>`;
     return card("h-para-mim", "Para mim", para, "Nenhuma tarefa para você. Bom trabalho!", "Todas as suas tarefas abertas, das duas áreas. As atrasadas vêm primeiro. Se alguém concluir uma delas, ela aparece concluída nesta visita e depois sai.", para.filter(aberta).length)
-      + card("h-pedi", "Pedi para outros", pedi, "Você não está esperando nada de ninguém.", "O que você pediu e ainda está aberto, e o que foi concluído e espera o seu <b>Ok, vi</b>.")
-      + (eq ? card("h-equipe", "Da equipe", eq, "Nenhuma outra tarefa em aberto nesta área.", "Tarefas de outras pessoas ligadas a esta área.") : "");
+      + card("h-pedi", "Pedi para outros", pedi, "Você não está esperando nada de ninguém.", "O que você pediu e ainda está aberto, e o que foi concluído e espera o seu <b>Ok, vi</b>.");
+  };
+  /* Hoje do comercial: atividades de cliente (com registro ligado) e pessoais (sem), cada uma com Para mim e Pedi para outros */
+  V.tarefasAtividades = novas => {
+    const me = V.actor(), op = { novas };
+    const para = V.tarefasPara(me, novas), pedi = V.tarefasPedidas(me);
+    const card = (id, titulo, filtro, vazio) => {
+      const p = para.filter(filtro), q = pedi.filter(filtro);
+      return `<div class="card" id="${id}" style="margin-bottom:16px"><h2>${titulo} <span class="tag navy">${p.filter(aberta).length}</span></h2>
+        <h3 style="margin-top:8px">Para mim</h3>${V.tarefasHtml(p, op) || `<p class="empty">${vazio}</p>`}
+        <h3 style="margin-top:16px">Pedi para outros</h3>${V.tarefasHtml(q, op) || `<p class="empty">Você não está esperando nada de ninguém.</p>`}</div>`;
+    };
+    return `<div class="grid g2"><div>${card("h-cliente", "Atividades de cliente", t => !!t.ref, "Nenhuma atividade de cliente para você.")}</div>
+      <div>${card("h-pessoais", "Atividades pessoais", t => !t.ref, "Nenhuma atividade pessoal para você.")}</div></div>`;
   };
 
-  /* + Tarefa. Com { ref }, o registro vem fixo; sem ref, escolhe-se o tipo e o registro. Só cria: passar para outra pessoa é outra ação. */
-  function opcoesRegistro(tipo) {
-    const D = db();
-    if (tipo === "lead") return D.leads.filter(V.ativo).map(l => [l.id, `${l.nome} · ${l.id}`]);
-    if (tipo === "cliente") return D.clients.filter(V.ativo).sort((a, b) => V.fold(a.nome).localeCompare(V.fold(b.nome))).map(c => [c.id, `${c.nome} · ${V.code(c)}`]);
-    if (tipo === "orcamento") return D.deals.filter(V.ativo).map(d => [d.id, `${d.id} · ${d.titulo} · ${(V.client(d.clientId) || {}).nome || "—"}`]);
-    if (tipo === "projeto") return V.allProjects().map(p => [p.code, `${p.code} · ${p.tipo} · ${(V.client(p.obra.clientId) || {}).nome || "—"}`]);
-    return [];
+  /* + Tarefa. Com { ref }, o registro vem fixo; sem ref, a ligação é opcional. Só cria: passar para outra pessoa é outra ação. */
+  const nomeDe = id => (V.client(id) || {}).nome || "—";
+  const orcamentosDe = cli => db().deals.filter(d => V.ativo(d) && (!cli || d.clientId === Number(cli))).map(d => [d.id, `${d.id} · ${d.titulo} · ${nomeDe(d.clientId)}`]);
+  const projetosDe = cli => V.allProjects().filter(p => !cli || p.obra.clientId === Number(cli)).map(p => [p.code, `${p.code} · ${p.tipo} · ${nomeDe(p.obra.clientId)}`]);
+  function camposLigacao() {
+    const D = db(), pos = V.area() === "posvenda";
+    const clientes = D.clients.filter(V.ativo).sort((a, b) => V.fold(a.nome).localeCompare(V.fold(b.nome))).map(c => [c.id, `${c.nome} · ${V.code(c)}`]);
+    const campo = (rotulo, nome, itens) => `<div><label>${rotulo} <span class="muted small">(opcional)</span></label><select name="${nome}">${V.opts(itens, "", "— nenhum —")}</select></div>`;
+    return `<div class="grid g2">${campo("Prospect ou cliente", "cli", clientes)}${campo("Orçamento", "orc", orcamentosDe())}
+      ${pos ? campo("Projeto", "proj", projetosDe()) : campo("Lead", "lead", D.leads.filter(V.ativo).map(l => [l.id, `${l.nome} · ${l.id}`]))}</div>`;
+  }
+  /* os selects se acertam: o prospect filtra orçamentos e projetos, escolher um deles escolhe o prospect; lead exclui os outros */
+  function ligarCampos(f) {
+    const refaz = (sel, itens) => { if (!sel) return; const v = sel.value; sel.innerHTML = V.opts(itens, itens.some(i => String(i[0]) === v) ? v : "", "— nenhum —"); };
+    const filtra = () => { refaz(f.orc, orcamentosDe(f.cli.value)); refaz(f.proj, projetosDe(f.cli.value)); };
+    const semLead = () => { if (f.lead) f.lead.value = ""; };
+    f.cli.onchange = () => { semLead(); filtra(); };
+    f.orc.onchange = () => { const d = V.deal(f.orc.value); if (!d) return; semLead(); f.cli.value = String(d.clientId); filtra(); };
+    if (f.proj) f.proj.onchange = () => { const x = V.projeto(f.proj.value); if (!x) return; f.cli.value = String(x.o.clientId); filtra(); };
+    if (f.lead) f.lead.onchange = () => { if (!f.lead.value) return; f.cli.value = ""; f.orc.value = ""; filtra(); };
+  }
+  function refEscolhida(f) {
+    const v = n => f[n] ? f[n].value : "";
+    for (const [n, tipo] of [["lead", "lead"], ["orc", "orcamento"], ["proj", "projeto"], ["cli", "cliente"]]) if (v(n)) return { tipo, id: v(n) };
+    return null;
   }
   V.tarefaForm = (o, after) => {
     o = o || {}; const fixo = o.ref ? registro(o.ref) : null;
-    const reg = !o.ref ? `<div class="grid g2"><div><label>Registro relacionado</label><select name="tipo">${V.opts(TIPOS_OPC, "", "— escolha o tipo —")}</select></div>
-        <div><label>Qual</label><select name="rid"><option value="">— escolha o tipo primeiro —</option></select></div></div>`
-      : `<p class="small muted">${fixo ? `${fixo.rot}: ${esc(fixo.txt)}` : "Registro não encontrado."}</p>`;
+    const reg = !o.ref ? camposLigacao() : `<p class="small muted">${fixo ? `${fixo.rot}: ${esc(fixo.txt)}` : "Registro não encontrado."}</p>`;
     const bg = V.modal("Nova tarefa", `
       <label>O que fazer</label><input name="t" placeholder="Ex.: validar a solução técnica">
       <div class="grid g2"><div><label>Responsável</label><select name="resp">${V.opts(V.TEAM, V.actor())}</select></div><div><label>Prazo</label><input type="date" name="due" value="${off(1)}"></div></div>
       ${reg}`, f => {
-      const r = V.criarTarefa({ t: f.t.value, resp: f.resp.value, due: f.due.value, ref: o.ref || { tipo: f.tipo.value, id: f.rid.value } });
+      const r = V.criarTarefa({ t: f.t.value, resp: f.resp.value, due: f.due.value, ref: o.ref || refEscolhida(f) });
       if (!r.ok) { if (r.erro) V.toast(r.erro); const c = r.campo && f[r.campo]; if (c && c.focus) c.focus(); return false; }
       V.toast(r.tarefa.resp === V.actor() ? "Tarefa criada." : `Tarefa pedida a ${r.tarefa.resp}.`); after && after(r.tarefa);
     }, "Criar tarefa");
-    if (!o.ref) { const f = bg.querySelector("form"); f.tipo.onchange = () => { f.rid.innerHTML = V.opts(opcoesRegistro(f.tipo.value), "", f.tipo.value ? "— escolha —" : "— escolha o tipo primeiro —"); }; }
+    if (!o.ref) ligarCampos(bg.querySelector("form"));
   };
 
   let menuLigado = false;
