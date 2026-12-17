@@ -66,6 +66,8 @@ Dependências: cada onda parte da anterior já integrada. Dentro da onda as fati
 
 **Onda 0 concluída** (17/12/2026): 109 testes, revisão feita e achados corrigidos.
 
+**Onda 1, parte pronta** (17/12/2026): A1, A2 e o aviso de backup atrasado, revisados (238 testes). Aguardam liberação do dono para baixar ferramentas: B (htmx), C (Playwright e Chromium) e os scripts de backup de D (age).
+
 ## Porta de saída de cada onda
 
 1. Integrar as fatias na `main` local.
