@@ -11,7 +11,7 @@
   function applyTheme(t) { document.documentElement.dataset.theme = t; }
   applyTheme(theme());
 
-  const KEY = "viktra-crm-prototipo-v11";
+  const KEY = "viktra-crm-prototipo-v12";
   const TEAM = ["João", "Andrey", "Ricardo", "Jessica", "Vitor"];
   const STAGES = ["Novo", "Aguardando informações", "Aguardando orçamento", "Aguardando envio", "Em negociação"];
   const NEG = "Em negociação"; /* única etapa com temperatura; entrar nela marca o orçamento como enviado */
@@ -157,17 +157,17 @@
     const SERIE = (forma, valor, k, ini) => Array.from({ length: k }, (_, i) => PA(forma, valor, addMeses(ini, i)));
     const PLANO = ps => ps.sort((a, b) => a.venc.localeCompare(b.venc)).map((p, i) => Object.assign({ n: i + 1 }, p));
     const deals = [
-      D(4, "EMP-038", "Solar 6 kWp residência", "Energia Solar", "Fotovoltaico residencial", "Em negociação", "Quente", "Média", 0, { orcEnviado: off(-9), v: [[28500, -9, "6 kWp · 11 módulos 550 W + inversor 5 kW · instalação inclusa"]], checklist: [{ nome: "Conta de luz recebida (exemplo)", ok: true, em: off(-12), por: "João", modelo: false }, { nome: "Fotos do telhado (exemplo)", ok: false, em: null, por: null, modelo: false }] }),
-      D(4, "EMP-038", "Boiler 300 L", "Climatização", "Boiler", "Aguardando informações", "", "Baixa", 9800),
-      D(5, "EMP-039", "Solar 15 kWp clínica", "Energia Solar", "Fotovoltaico comercial", "Em negociação", "Quente", "Alta", 0, { orcEnviado: off(-6), v: [[64000, -10, "15 kWp · pagamento à vista"], [61000, -6, "15 kWp · revisada: financiamento em 60x e 5% de desconto"]] }),
-      D(6, "EMP-040", "Solar rural 30 kWp", "Energia Solar", "Fotovoltaico rural", "Aguardando orçamento", "", "Média", 112000),
-      D(8, "EMP-041", "Aquecimento piscina academia", "Piscina", "Aquecimento de piscina", "Novo", "", "Baixa", 0),
-      D(10, "EMP-042", "Solar hotel + boiler", "Energia Solar", "Fotovoltaico comercial", "Em negociação", "Morno", "Alta", 0, { orcEnviado: off(-12), v: [[145000, -12, "Solar 30 kWp + boiler 1.000 L"]] }),
-      D(11, null, "Solar 4 kWp", "Energia Solar", "Fotovoltaico residencial", "Novo", "", "Baixa", 0),
-      D(1, "EMP-031", "Ampliação solar +3 kWp", "Energia Solar", "Fotovoltaico residencial", "Em negociação", "Quente", "Média", 0, { orcEnviado: off(-15), v: [[14200, -15, "+3 kWp · 6 módulos 550 W, mesmo inversor"]] }),
-      D(12, "EMP-043", "Padrão de entrada novo galpão", "Elétrica", "Padrão de entrada", "Aguardando envio", "", "Alta", 0, { v: [[38000, -1, "Padrão de entrada trifásico para o galpão novo"]] }),
-      D(7, "EMP-044", "Aquecedor solar casa de praia", "Climatização", "Aquecedor solar", "Aguardando informações", "", "Baixa", 7600),
-      D(9, "EMP-019", "Manutenção elétrica sítio", "Elétrica", "Manutenção", "Em negociação", "Frio", "Baixa", 0, { orcEnviado: off(-3), v: [[3200, -3, "Revisão do quadro e troca de disjuntores"]] }),
+      D(4, "EMP-038", "Solar 6 kWp residência", "Energia Solar", "Fotovoltaico residencial", "Em negociação", "Quente", "Média", 0, { criado: off(-26), orcEnviado: off(-9), v: [[28500, -9, "6 kWp · 11 módulos 550 W + inversor 5 kW · instalação inclusa"]], checklist: [{ nome: "Conta de luz recebida (exemplo)", ok: true, em: off(-12), por: "João", modelo: false }, { nome: "Fotos do telhado (exemplo)", ok: false, em: null, por: null, modelo: false }] }),
+      D(4, "EMP-038", "Boiler 300 L", "Climatização", "Boiler", "Aguardando informações", "", "Baixa", 9800, { criado: off(-22) }),
+      D(5, "EMP-039", "Solar 15 kWp clínica", "Energia Solar", "Fotovoltaico comercial", "Em negociação", "Quente", "Alta", 0, { criado: off(-19), orcEnviado: off(-6), v: [[64000, -10, "15 kWp · pagamento à vista"], [61000, -6, "15 kWp · revisada: financiamento em 60x e 5% de desconto"]] }),
+      D(6, "EMP-040", "Solar rural 30 kWp", "Energia Solar", "Fotovoltaico rural", "Aguardando orçamento", "", "Média", 112000, { criado: off(-65) }),
+      D(8, "EMP-041", "Aquecimento piscina academia", "Piscina", "Aquecimento de piscina", "Novo", "", "Baixa", 0, { criado: off(-6) }),
+      D(10, "EMP-042", "Solar hotel + boiler", "Energia Solar", "Fotovoltaico comercial", "Em negociação", "Morno", "Alta", 0, { criado: off(-90), orcEnviado: off(-12), v: [[145000, -12, "Solar 30 kWp + boiler 1.000 L"]] }),
+      D(11, null, "Solar 4 kWp", "Energia Solar", "Fotovoltaico residencial", "Novo", "", "Baixa", 0, { criado: off(-5) }),
+      D(1, "EMP-031", "Ampliação solar +3 kWp", "Energia Solar", "Fotovoltaico residencial", "Em negociação", "Quente", "Média", 0, { criado: off(-20), orcEnviado: off(-15), v: [[14200, -15, "+3 kWp · 6 módulos 550 W, mesmo inversor"]] }),
+      D(12, "EMP-043", "Padrão de entrada novo galpão", "Elétrica", "Padrão de entrada", "Aguardando envio", "", "Alta", 0, { criado: off(-45), v: [[38000, -1, "Padrão de entrada trifásico para o galpão novo"]] }),
+      D(7, "EMP-044", "Aquecedor solar casa de praia", "Climatização", "Aquecedor solar", "Aguardando informações", "", "Baixa", 7600, { criado: off(-130) }),
+      D(9, "EMP-019", "Manutenção elétrica sítio", "Elétrica", "Manutenção", "Em negociação", "Frio", "Baixa", 0, { criado: off(-140), orcEnviado: off(-3), v: [[3200, -3, "Revisão do quadro e troca de disjuntores"]] }),
       D(6, "EMP-040", "Bomba solar irrigação", "Energia Solar", "Fotovoltaico rural", "Aguardando informações", "", "Média", 0, { status: "congelada", retomar: off(9), motivo: "Retomar após a colheita" }),
       D(10, "EMP-042", "Retrofit iluminação", "Elétrica", "Adequação", "Novo", "", "Baixa", 0, { status: "congelada", retomar: off(4), motivo: "Retomar em dezembro" }),
       D(3, "EMP-035", "Solar 10 kWp padaria", "Energia Solar", "Fotovoltaico comercial", "Em negociação", "Quente", "Média", 0, { status: "ganha", fechado: off(-12), projeto: "OBR-110-PRO-02", v: [[47000, -18, "10 kWp · 18 módulos 550 W"]],
@@ -178,8 +178,8 @@
       D(7, "EMP-024", "Solar 5 kWp", "Energia Solar", "Fotovoltaico residencial", "Em negociação", "Quente", "Média", 0, { status: "ganha", fechado: off(-70), projeto: "OBR-087-PRO-01", v: [[24000, -75, "5 kWp"]],
         parcelas: PLANO([PA("Cartão de crédito", 24000, off(-68), [BX(1, off(-68), 24000, "Cartão de crédito", "Jessica")])]) }),
       D(5, "EMP-039", "Elétrica consultórios", "Elétrica", "Adequação", "Em negociação", "Frio", "Baixa", 0, { status: "perdida", fechado: off(-50), motivo: "Preço", motivoTxt: "Achou caro. Pediu para falar de novo no ano que vem.", retomar: off(40), v: [[8000, -55, "Adequação dos quadros dos consultórios"]] }),
-      D(2, "EMP-028", "Carregadores veiculares na garagem", "Elétrica", "Carregador veicular", "Em negociação", "Morno", "Média", 0, { orcEnviado: off(-4), v: [[42000, -4, "6 carregadores 7 kW + infraestrutura"]] }),
-      D(13, "EMP-045", "Solar nas 60 casas do loteamento", "Energia Solar", "Fotovoltaico residencial", "Aguardando orçamento", "", "Alta", 380000),
+      D(2, "EMP-028", "Carregadores veiculares na garagem", "Elétrica", "Carregador veicular", "Em negociação", "Morno", "Média", 0, { criado: off(-105), orcEnviado: off(-4), v: [[42000, -4, "6 carregadores 7 kW + infraestrutura"]] }),
+      D(13, "EMP-045", "Solar nas 60 casas do loteamento", "Energia Solar", "Fotovoltaico residencial", "Aguardando orçamento", "", "Alta", 380000, { criado: off(-16) }),
       D(1, "EMP-031", "Carregador veicular na garagem", "Elétrica", "Carregador veicular", "Em negociação", "Quente", "Média", 0, { status: "ganha", fechado: off(md), projeto: "OBR-103-PRO-03", v: [[9500, md - 6, "Carregador 7 kW + circuito dedicado"]],
         parcelas: PLANO([PA("Pix", 9500, off(7))]) }),
       D(2, "EMP-028", "Iluminação LED da área comum", "Elétrica", "Adequação", "Em negociação", "Morno", "Baixa", 0, { status: "ganha", fechado: off(md), projeto: "OBR-098-PRO-03", v: [[18000, md - 8, "Troca de 120 luminárias por LED"]] }),

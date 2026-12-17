@@ -10,7 +10,7 @@
 <script src="assets/graficos.js"></script>
 <script src="assets/kanban.js"></script>
 <script>
-const { daysFromToday, pilha } = V;
+const { daysFromToday, colunas } = V;
 const page = V.layout("index.html", "Painel comercial", "Suas metas e tarefas de hoje e o andamento dos orçamentos.", V.scopeHtml());
 const mine = V.bindScope(render);
 V.live(render);
@@ -20,7 +20,7 @@ function render() {
   const metas = V.metasDoMes(V.perOf("mes")).filter(m => V.IND[m.ind].grupo !== "Pós-venda" && m.quem === me);
   const tarefas = V.tarefasPara(me).filter(t => t.status !== "concluida" && daysFromToday(t.due) <= 0);
   const deals = V.openDeals().filter(d => mine(d.resp));
-  const parte = (nome, ds, cor) => ({ nome, n: ds.length, valor: ds.reduce((t, d) => t + d.valor, 0), cor });
+  const parte = (nome, ds, cor) => ({ nome, ds, cor });
   const neg = deals.filter(d => d.stage === "Em negociação"), temps = ["Quente", "Morno", "Frio"];
   const porTemp = temps.map(t => parte(t, neg.filter(d => d.temp === t), `var(--t-${t.toLowerCase()})`));
   const semTemp = neg.filter(d => !temps.includes(d.temp));
@@ -37,8 +37,8 @@ function render() {
     </div>
   </div>
   <div class="grid g2 painel" style="margin-top:16px">
-    <div class="card" id="w-temperatura"><h2>Temperatura das negociações</h2>${pilha(porTemp, "Nenhum orçamento em negociação.")}</div>
-    <div class="card" id="w-etapas"><h2>Orçamentos por etapa</h2>${pilha(porEtapa, "Nenhum orçamento aberto.")}</div>
+    <div class="card" id="w-temperatura"><h2>Temperatura das negociações</h2>${colunas(porTemp, "Nenhum orçamento em negociação.")}</div>
+    <div class="card" id="w-etapas"><h2>Orçamentos por etapa</h2>${colunas(porEtapa, "Nenhum orçamento aberto.")}</div>
   </div>
   <div class="card" id="w-kanban" style="margin-top:16px"><h2><span>Orçamentos <span class="tag navy">${deals.length}</span></span><a class="btn ghost sm" href="orcamentos.html">Ver lista →</a></h2>
     ${V.kanbanHtml(deals)}
@@ -56,8 +56,8 @@ V.tutorial("painel-comercial-v14", [
   { sel: "#w-metas", title: "Minhas metas", text: "As suas metas do mês, com o realizado contado pelo CRM. A marca fina na barra é onde ela deveria estar hoje. As metas da empresa e da equipe ficam na tela <b>Metas</b>." },
   { sel: "#w-tarefas", title: "Tarefas de hoje", text: "As suas tarefas que vencem hoje ou estão atrasadas. Dá para <b>Concluir</b> aqui mesmo; a lista completa fica na tela <b>Hoje</b>." },
   { sel: ".pagehead .seg", title: "Todos ou Meus", text: "Vale para os dois gráficos e o Kanban: <b>Meus</b> mostra só os orçamentos sob sua responsabilidade. Metas e tarefas de hoje são sempre as suas." },
-  { sel: "#w-temperatura", title: "Temperatura das negociações", text: "Os orçamentos <b>Em negociação</b> divididos em Quente, Morno e Frio, com quantidade e valor." },
-  { sel: "#w-etapas", title: "Orçamentos por etapa", text: "Todos os orçamentos abertos divididos pelas cinco etapas, da primeira (Novo) à última (Em negociação)." },
+  { sel: "#w-temperatura", title: "Temperatura das negociações", text: "Os orçamentos <b>Em negociação</b> em colunas por mês de abertura, empilhadas em Quente, Morno e Frio. A altura é o valor; a legenda traz a quantidade." },
+  { sel: "#w-etapas", title: "Orçamentos por etapa", text: "Os orçamentos abertos em colunas por mês de abertura, empilhadas nas cinco etapas: Novo na base, Em negociação no topo. A altura é o valor; orçamento ainda sem valor aparece só na contagem da legenda." },
   { sel: "#w-kanban", title: "Kanban de orçamentos", text: "<b>Arraste</b> um cartão para mudar a etapa. Ao entrar em <b>Em negociação</b> o CRM pede a temperatura. Clique no cartão para abrir o orçamento." },
 ]);
 </script>
