@@ -1,0 +1,2 @@
+htmx 4.0.2 (npm htmx.org)
+SortableJS 1.15.7 (npm sortablejs)
