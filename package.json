@@ -3,7 +3,8 @@
   "private": true,
   "description": "Testes de jornada do mock (mockup/) no navegador",
   "scripts": {
-    "test:mock": "node --test \"tests/mock/**/*.test.mjs\""
+    "test:mock": "node --test tests/mock/t01-telas.test.mjs tests/mock/t13-jornada.test.mjs tests/mock/t32-jornada-v0.test.mjs",
+    "test:mock:tudo": "node --test \"tests/mock/**/*.test.mjs\""
   },
   "devDependencies": {
     "playwright-core": "^1.65.2"
