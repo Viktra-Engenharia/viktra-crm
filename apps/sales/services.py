@@ -174,6 +174,11 @@ def update_quote(actor: TeamMember, quote: Quote, expected_version: int, **chang
     if changes.keys() - EDITABLE:
         raise SalesError("Este campo não pode ser alterado por aqui.")
     quote = _lock(quote, expected_version)
+    # The project and the parcelas were born from these three.
+    if quote.status == Status.WON and any(name in changes and changes[name] != getattr(quote, name)
+                                          for name in ("value", "sector", "service_type")):
+        raise SalesError("O valor, o setor e o tipo de um orçamento ganho não mudam. "
+                         "Para corrigir, cancele a venda e ganhe de novo.")
     service_type = quote.service_type
     responsible = changes.pop("responsible", quote.responsible)
     # A closed quote may keep someone who has left.
@@ -217,7 +222,9 @@ def record_drive_file(actor: TeamMember, quote: Quote, expected_version: int, *,
         raise SalesError("Informe o link do orçamento no Drive (começa com https://).")
     quote.drive_link, quote.value = drive_link, value
     if sent_on or quote.stage == Stage.NEGOTIATING:
-        _set_stage(quote, Stage.NEGOTIATING if sent_on else quote.stage, temperature, sent_on)
+        # The first sent date stays: a new file of a sent quote is not a new sending.
+        _set_stage(quote, Stage.NEGOTIATING if sent_on else quote.stage, temperature,
+                   None if quote.sent_on else sent_on)
     return _save(quote, expected_version)
 
 
@@ -260,7 +267,10 @@ def reopen_quote(actor: TeamMember, quote: Quote, expected_version: int, *, resp
     quote.resume_on = quote.closed_on = None
     quote.responsible = _responsible(responsible)
     _set_stage(quote, quote.stage, temperature, None)
-    return _save(quote, expected_version)
+    _save(quote, expected_version)
+    # The list of the type may have changed while the items were read only.
+    create_items(actor, quote)
+    return quote
 
 
 @_operation
@@ -310,7 +320,7 @@ def win_quote(actor: TeamMember, quote: Quote, expected_version: int, *, closed_
         raise SalesError("Informe o valor fechado.")
     if site is None:
         raise SalesError("Escolha o local do serviço.")
-    client = Client.all_objects.select_for_update().get(pk=quote.client_id)
+    client = Client.all_objects.select_for_update(no_key=True).get(pk=quote.client_id)
     if client.is_archived:
         raise SalesError("Este cadastro está arquivado. Desarquive antes de ganhar o orçamento.")
     place = _own_site(client.pk, site)
@@ -341,7 +351,7 @@ def cancel_sale(actor: TeamMember, quote: Quote, expected_version: int, *, reaso
     quote = _lock(quote, expected_version)
     if quote.status != Status.WON:
         raise SalesError("Só uma venda ganha pode ser cancelada.")
-    client = Client.all_objects.select_for_update().get(pk=quote.client_id)
+    client = Client.all_objects.select_for_update(no_key=True).get(pk=quote.client_id)
     quote.status, quote.status_note = Status.CANCELLED, reason
     _save(quote, expected_version)
     try:

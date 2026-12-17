@@ -4,13 +4,14 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import date
 from difflib import SequenceMatcher
+from typing import Any
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import QuerySet
 from django.utils.text import capfirst
 
-from apps.core.audit import save_checked, use_actor
+from apps.core.audit import StaleObject, save_checked, use_actor
 from apps.core.codes import next_code
 from apps.core.models import TeamMember
 from apps.core.permissions import can_cancel_sale
@@ -51,21 +52,67 @@ def check_fields(record, error: type[Exception]) -> None:
         raise error(f"{label}: {messages[0]}") from None
 
 
+def _active_responsible(person):
+    stored = TeamMember.objects.filter(pk=getattr(person, "pk", None), active=True).first()
+    if stored is None:
+        raise PeopleError("O responsável precisa ser uma pessoa ativa da equipe. "
+                          "Escolha outra pessoa em Responsável.")
+    return stored
+
+
 def _create(actor, model, responsible, fields):
     fields = {key: value.strip() if isinstance(value, str) else value for key, value in fields.items()}
     if not fields["name"]:
         raise PeopleError("Informe o nome.")
     with transaction.atomic():
         me = acting_member(actor)
-        stored = TeamMember.objects.filter(pk=responsible.pk, active=True).first()
-        if stored is None:
-            raise PeopleError("O responsável precisa ser uma pessoa ativa da equipe. "
-                              "Escolha outra pessoa em Responsável.")
-        record = model(responsible=stored, **fields)
+        record = model(responsible=_active_responsible(responsible), **fields)
         check_fields(record, PeopleError)
         with use_actor(me):
             record.save()
     return record
+
+
+def _update(actor, model, record, expected_version, editable, changes):
+    if changes.keys() - editable:
+        raise PeopleError("Este campo não pode ser alterado por aqui.")
+    with transaction.atomic():
+        me = acting_member(actor)
+        stored = model.all_objects.select_for_update(no_key=True).get(pk=record.pk)
+        if stored.version != expected_version:
+            raise StaleObject()
+        if stored.is_archived:
+            raise PeopleError("Este cadastro está arquivado. Desarquive antes de editar.")
+        if model is Lead:
+            converted = Client.all_objects.filter(lead=stored).first()
+            if converted is not None:
+                raise PeopleError(f"Este lead já virou o prospect {converted.psp_code}. Edite o prospect.")
+        if "responsible" in changes:
+            # Someone who has left may stay, but nobody new without being active.
+            person = changes.pop("responsible")
+            if person is None or person.pk != stored.responsible_id:
+                stored.responsible = _active_responsible(person)
+        for name, value in changes.items():
+            setattr(stored, name, value.strip() if isinstance(value, str) else value)
+        if not stored.name:
+            raise PeopleError("Informe o nome.")
+        check_fields(stored, PeopleError)
+        with use_actor(me):
+            return save_checked(stored, expected_version)
+
+
+def update_lead(actor: TeamMember, lead: Lead, expected_version: int, **changes: Any) -> Lead:
+    """§4.1: edit a lead still in the Leads tab, including when to contact it again."""
+    return _update(actor, Lead, lead, expected_version, {
+        "name", "person_type", "phone", "email", "city", "origin", "interest", "responsible", "next_contact",
+        "note"}, changes)
+
+
+def update_prospect(actor: TeamMember, client: Client, expected_version: int, **changes: Any) -> Client:
+    """§4.1: edit the data of a prospect or client; the codes are not edited."""
+    return _update(actor, Client, client, expected_version, {
+        "name", "person_type", "document", "phone", "email", "city", "address", "origin", "responsible",
+        "note"}, changes)
 
 
 def _words(name):
@@ -152,7 +199,7 @@ def ensure_client_code(actor: TeamMember, client: Client) -> str:
     """§4.1 and §4.3: give the CLI code at the first win; returns the existing one afterwards."""
     with transaction.atomic():
         me = acting_member(actor)
-        stored = Client.all_objects.select_for_update().get(pk=client.pk)
+        stored = Client.all_objects.select_for_update(no_key=True).get(pk=client.pk)
         if not stored.cli_code:
             stored.cli_code = next_code("CLI")
             with use_actor(me):
@@ -168,7 +215,7 @@ def release_client_code(actor: TeamMember, client: Client) -> None:
         me = acting_member(actor)
         if not can_cancel_sale(me):
             raise PermissionDenied
-        stored = Client.all_objects.select_for_update().get(pk=client.pk)
+        stored = Client.all_objects.select_for_update(no_key=True).get(pk=client.pk)
         if stored.cli_code:
             stored.cli_code = ""
             with use_actor(me):

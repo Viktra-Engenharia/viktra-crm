@@ -5,6 +5,7 @@ import pytest
 from django.utils import timezone
 
 from apps.core.audit import StaleObject
+from apps.core.models import TeamMember
 from apps.money import services as money
 from apps.projects import services
 from apps.projects.models import NoticeKind, Project, ProjectStage, StageKind, Status
@@ -135,7 +136,7 @@ def test_cancelling_the_sale_archives_the_project(ana, make_member, project):
 
     archived = fresh(project)
     assert (archived.archive_reason, archived.archived_by) == ("Venda cancelada: Desistiu", boss)
-    assert texts(boss) == []
+    assert texts(boss, NoticeKind.PURCHASE) == []
     # Winning the reopened quote again creates a new project.
     assert services.create_project(ana, project.quote).code == "OBR-001-PRO-02"
 
@@ -443,3 +444,18 @@ def test_a_repeated_notice_does_not_pile_up(ana, project):
     project.archive("Teste")
     assert services.raise_notice(ana, project, NoticeKind.BILLING, "Cobrança enviada ao cliente").pk
     assert texts(ana) == []
+
+
+# --- review findings ---
+
+def test_an_old_object_of_a_deactivated_or_demoted_member_does_not_act(ana, project, make_member):
+    boss = make_member("chefe", "diretoria")
+    services.raise_notice(ana, project, NoticeKind.PURCHASE, "Compra de exemplo")
+    TeamMember.objects.filter(pk=boss.pk).update(is_diretoria=False)
+    assert texts(boss, NoticeKind.PURCHASE) == []
+    with pytest.raises(ProjectError, match="Só Admin"):
+        services.archive_cancelled_project(boss, project.quote, reason="x")
+    TeamMember.objects.filter(pk=ana.pk).update(active=False)
+    assert texts(ana) == []
+    with pytest.raises(ProjectError, match="Entre de novo"):
+        services.add_note(ana, project, "x")

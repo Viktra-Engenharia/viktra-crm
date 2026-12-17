@@ -113,3 +113,12 @@ def test_archiving_the_open_meeting_corrects_the_notice(ana, project):
     book(ana, project)
     with pytest.raises(work.WorkError, match="já tem uma reunião"):
         work.restore_contact(ana, meeting, meeting.version)
+
+
+# --- review findings ---
+
+def test_cancelling_the_sale_archives_the_booked_meeting(ana, project, make_member):
+    meeting = book(ana, project)
+    services.archive_cancelled_project(make_member("chefe", "diretoria"), project.quote, reason="Desistiu")
+    meeting.refresh_from_db()
+    assert meeting.is_archived

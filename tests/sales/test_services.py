@@ -338,3 +338,30 @@ def test_a_new_quote_gets_its_checklist_and_a_new_type_changes_it(ana, quote):
     ChecklistTemplate.objects.create(service_type=ServiceType.SOLAR_RURAL, items=["Conta de luz rural"])
     act(services.update_quote, ana, quote, service_type=ServiceType.SOLAR_RURAL)
     assert names() == ["Conta de luz rural"]
+
+
+# --- review findings ---
+
+def test_value_sector_and_type_of_a_won_quote_do_not_change(ana, quote, site):
+    won(ana, quote, site)
+    for changes in ({"value": VALUE + 1}, {"service_type": ServiceType.SOLAR_RURAL},
+                    {"sector": Sector.CLIMATE, "service_type": ServiceType.BOILER}):
+        with pytest.raises(SalesError, match="orçamento ganho"):
+            act(services.update_quote, ana, quote, **changes)
+    act(services.update_quote, ana, quote, title="Novo título", value=VALUE)
+
+
+def test_a_new_drive_file_keeps_the_first_sent_date(ana, quote):
+    first = today() - timedelta(days=40)
+    act(services.move_stage, ana, quote, Stage.NEGOTIATING, temperature=Temperature.HOT, sent_on=first)
+    act(services.move_stage, ana, quote, Stage.NEW)
+    act(services.record_drive_file, ana, quote, drive_link="https://example.com/a", value=VALUE,
+        sent_on=today(), temperature=Temperature.HOT)
+    assert (fresh(quote).stage, fresh(quote).sent_on) == (Stage.NEGOTIATING, first)
+
+
+def test_reopening_brings_the_checklist_up_to_date(ana, quote):
+    act(services.freeze_quote, ana, quote, resume_on=tomorrow())
+    ChecklistTemplate.objects.create(service_type=quote.service_type, items=["Item novo"])
+    act(services.reopen_quote, ana, quote, responsible=ana)
+    assert [item.name for item in quote.checklist.filter(archived_at=None)] == ["Item novo"]

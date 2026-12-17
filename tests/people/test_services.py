@@ -1,4 +1,6 @@
 """Rules of leads, prospects and clients (system design §3.2 and §4.1)."""
+from datetime import date
+
 import pytest
 from django.core.exceptions import PermissionDenied
 
@@ -158,3 +160,19 @@ def test_released_client_code_is_never_reused(ana, make_member):
     services.release_client_code(boss, client)
     assert Client.objects.get().cli_code == ""
     assert services.ensure_client_code(ana, client) == "CLI-002"
+
+
+# --- editing (review findings) ---
+
+def test_a_lead_and_a_prospect_can_be_edited(ana, bia):
+    lead, client = make_lead(ana), make_client(ana)
+    lead = services.update_lead(ana, lead, lead.version, name=" Novo Nome ", responsible=bia,
+                                next_contact=date(2030, 1, 2))
+    assert (lead.name, lead.responsible, lead.next_contact, lead.updated_by) == (
+        "Novo Nome", bia, date(2030, 1, 2), ana)
+    client = services.update_prospect(ana, client, client.version, phone="(16) 99999-0002", responsible=bia)
+    assert (client.phone, client.responsible) == ("(16) 99999-0002", bia)
+    with pytest.raises(StaleObject):
+        services.update_lead(ana, lead, lead.version - 1, note="x")
+    with pytest.raises(services.PeopleError, match="não pode ser alterado"):
+        services.update_prospect(ana, client, client.version, cli_code="CLI-999")

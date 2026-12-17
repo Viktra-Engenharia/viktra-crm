@@ -299,8 +299,11 @@ def create_task(actor: TeamMember, *, what: str, responsible: TeamMember, deadli
     _check_deadline(deadline)
     if sum(link is not None for link in (lead, client, quote, project)) > 1:
         raise WorkError("Ligue a tarefa a um registro só: lead, prospect ou cliente, orçamento ou projeto.")
-    if lead is not None:
-        lead, _ = _lock_person(lead, None)
+    lead, client = _lock_person(lead, client)
+    for model, record, name in ((Quote, quote, "orçamento"), (Project, project, "projeto")):
+        if record is not None and (model.all_objects.select_for_update(of=("self",), no_key=True)
+                                   .get(pk=record.pk).is_archived):
+            raise WorkError(f"Este {name} está arquivado. Desarquive antes de criar a tarefa.")
     if contact is not None:
         contact = Contact.all_objects.select_for_update(of=("self",), no_key=True).get(pk=contact.pk)
         if contact.is_archived:
@@ -466,8 +469,10 @@ def follow_ups_due(actor: TeamMember, today: date) -> FollowUps:
         frozen = [quote for quote in client.live_quotes if quote.status == QuoteStatus.FROZEN]
         lost = all(quote.status in (QuoteStatus.LOST, QuoteStatus.CANCELLED) for quote in client.live_quotes)
         holding = frozen or (client.live_quotes if lost else [])
-        resume_on = min((quote.resume_on for quote in holding if quote.resume_on), default=None)
-        if resume_on and resume_on <= today and not contacted.filter(client=client, happens_on__gte=resume_on).exists():
+        # The latest date already due: a contact after an earlier one does not answer it.
+        resume_on = max((quote.resume_on for quote in holding if quote.resume_on and quote.resume_on <= today),
+                        default=None)
+        if resume_on and not contacted.filter(client=client, happens_on__gte=resume_on).exists():
             paused.append((resume_on, client.pk, client))
 
     since_sent = contacted.filter(quotes=OuterRef("pk"), happens_on__gt=OuterRef("sent_on"))

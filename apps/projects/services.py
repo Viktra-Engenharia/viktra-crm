@@ -96,18 +96,21 @@ class Pending:
     warnings: tuple[str, ...]
 
 
-def _require_member(actor):
-    if actor is None or not actor.active:
-        raise ProjectError(NOT_SIGNED_IN)
+def _stored_member(actor):
+    """The actor as stored now, or None: an old object may hide a deactivation or a lost profile."""
+    return TeamMember.objects.filter(pk=getattr(actor, "pk", None), active=True).first()
 
 
 def _operation(rule):
     """One rule: an active person, one transaction, every save stamped with who did it."""
     @wraps(rule)
     def run(actor, *args, **kwargs):
-        _require_member(actor)
-        with transaction.atomic(), use_actor(actor):
-            return rule(actor, *args, **kwargs)
+        with transaction.atomic():
+            me = _stored_member(actor)
+            if me is None:
+                raise ProjectError(NOT_SIGNED_IN)
+            with use_actor(me):
+                return rule(me, *args, **kwargs)
     return run
 
 
@@ -252,6 +255,9 @@ def archive_cancelled_project(actor: TeamMember, quote: Quote, *, reason: str) -
         raise ProjectError("Escreva o motivo do cancelamento.")
     for project in Project.objects.select_for_update(no_key=True).filter(quote_id=quote.pk):
         project.archive(f"Venda cancelada: {reason}")
+        # A meeting not held will not happen; one already held stays in the history.
+        for meeting in project.contacts.filter(kind=ContactKind.DELIVERY_MEETING, satisfaction=""):
+            meeting.archive(f"Venda cancelada: {reason}")
 
 
 @_operation
@@ -703,7 +709,8 @@ def pending_notices(actor: TeamMember) -> QuerySet[NoticeEvent]:
     events = NoticeEvent.objects.filter(
         resolved_at__isnull=True, project__archived_at__isnull=True, project__site__archived_at__isnull=True,
         project__site__client__archived_at__isnull=True)
-    if actor is None or not actor.active:
+    actor = _stored_member(actor)
+    if actor is None:
         return events.none()
     hidden = [] if can_collect(actor) else [NoticeKind.BILLING]
     hidden += [] if can_see_costs(actor) else [NoticeKind.PURCHASE]

@@ -8,7 +8,7 @@ from apps.core.audit import StaleObject
 from apps.people import services as people
 from apps.projects import services as projects
 from apps.projects.models import NoticeKind
-from apps.sales.models import LossClass, Stage, Temperature
+from apps.sales.models import LossClass, Quote, Stage, Temperature
 from apps.sales.models import Status as QuoteStatus
 from apps.work import services
 from apps.work.models import Contact, ContactKind, Task, TaskStatus
@@ -248,3 +248,22 @@ def test_quotes_sent_over_seven_days_ago_without_a_contact_since(ana):
     assert services.follow_ups_due(ana, today()).quotes == (quiet,)
     call(ana, quiet.client, quotes=[quiet])
     assert services.follow_ups_due(ana, today()).quotes == ()
+
+
+# --- review findings ---
+
+def test_the_latest_due_resume_date_counts(ana):
+    first = make_won_quote(ana, status=QuoteStatus.FROZEN, closed_on=None, resume_on=days(-10))
+    make_won_quote(ana, status=QuoteStatus.FROZEN, closed_on=None, resume_on=today())
+    Quote.objects.exclude(pk=first.pk).update(client=first.client, site=first.site)
+    call(ana, first.client, happens_on=days(-5))
+    assert services.follow_ups_due(ana, today()).prospects == (first.client,)
+
+
+@pytest.mark.parametrize("link", ["lead", "client", "quote", "project"])
+def test_no_task_for_an_archived_record(ana, project, link):
+    record = {"lead": lambda: make_lead(ana), "client": lambda: project.quote.client,
+              "quote": lambda: project.quote, "project": lambda: project}[link]()
+    record.archive("Teste")
+    with pytest.raises(WorkError, match="arquivad"):
+        ask(ana, ana, **{link: record})
