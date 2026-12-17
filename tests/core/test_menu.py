@@ -1,0 +1,73 @@
+"""The menu links by route name, hides what the person may not open and remembers the area."""
+import pytest
+from django.urls import reverse
+
+from apps.core import access
+from apps.core.context_processors import nav
+from apps.core.models import TeamMember
+from tests.core.menu_urls import SCREENS
+
+COMERCIAL = ["hoje", "orcamentos", "leads", "prospects", "empreendimentos", "metas"]
+POS_VENDA = ["pv_painel", "pv_hoje", "clientes", "projetos", "obras", "fluxo"]
+
+
+@pytest.fixture
+def declared(monkeypatch):
+    for name in SCREENS:
+        monkeypatch.setitem(access.routes(), name, "director" if name == "fluxo" else "member")
+
+
+def menu(rf, area, **flags):
+    request = rf.get("/", {"area": area})
+    request.member = TeamMember(last_area=area, **flags)
+    return nav(request)
+
+
+def urls(context):
+    return [item["url"] for item in context["nav_items"]]
+
+
+@pytest.mark.urls("tests.core.menu_urls")
+def test_menu_links_to_the_screens_that_exist(rf, declared):
+    comercial = menu(rf, "comercial", is_diretoria=True)
+    assert urls(comercial) == [f"{reverse('home')}?area=comercial", *map(reverse, COMERCIAL)]
+    assert urls(menu(rf, "posvenda", is_diretoria=True)) == list(map(reverse, POS_VENDA))
+
+
+@pytest.mark.urls("apps.core.urls")
+def test_screens_without_a_route_stay_disabled(rf):
+    for area, disabled in (("comercial", 6), ("posvenda", 5)):
+        assert urls(menu(rf, area, is_diretoria=True)) == [f"{reverse('home')}?area={area}", *[None] * disabled]
+
+
+@pytest.mark.urls("tests.core.menu_urls")
+def test_items_the_person_may_not_open_are_hidden(rf, declared, monkeypatch):
+    monkeypatch.setitem(access.routes(), "leads", "collect")
+    comercial = menu(rf, "comercial")
+    assert "Leads" not in [item["label"] for item in comercial["nav_items"]]
+    assert [item["label"] for item in comercial["shortcuts"]] == ["Hoje", "Orçamentos"]
+    assert reverse("fluxo") not in urls(menu(rf, "posvenda", is_cobranca=True, is_admin=True))
+
+
+@pytest.mark.urls("tests.core.menu_urls")
+def test_last_area_is_remembered(login_as, make_member, declared):
+    member = make_member("maria")
+    client = login_as(member)
+    history = member.history.count()
+
+    def area_of(url):
+        return client.get(url).context["area"]
+
+    assert area_of("/") == "comercial"
+    assert area_of("/?area=posvenda") == "posvenda"
+    assert area_of("/") == "posvenda"          # the start page belongs to neither side
+    assert area_of(reverse("hoje")) == "comercial"
+    assert area_of(reverse("password")) == "comercial"
+    response = client.get(reverse("clientes"))
+    assert response.context["area"] == "posvenda"
+    assert [item["label"] for item in response.context["nav_items"] if item["active"]] == ["Clientes"]
+    client.get(reverse("hoje"))
+    assert client.get(reverse("fluxo")).status_code == 403
+    member.refresh_from_db()
+    # A refused page changes nothing, and switching sides leaves no history.
+    assert (member.last_area, member.version, member.history.count()) == ("comercial", 1, history)

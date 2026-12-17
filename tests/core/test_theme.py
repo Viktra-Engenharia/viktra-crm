@@ -10,6 +10,7 @@ from django.core.management import call_command
 from whitenoise.media_types import MediaTypes
 
 from apps.core.context_processors import nav
+from apps.core.models import TeamMember
 from tests.core.settings_probe import ROOT
 
 COMERCIAL = ["Painel", "Hoje", "Orçamentos", "Leads", "Prospects", "Empreendimentos", "Metas"]
@@ -93,7 +94,7 @@ def test_menu_labels_per_area(rf, area, labels):
 
 def test_only_the_director_sees_the_project_flow(rf):
     request = rf.get("/", {"area": "posvenda"})
-    request.member = type("Member", (), {"is_diretoria": True})()
+    request.member = TeamMember(is_diretoria=True, last_area="posvenda")
     assert nav(request)["nav_items"][-1]["label"] == "Fluxo dos projetos"
 
 

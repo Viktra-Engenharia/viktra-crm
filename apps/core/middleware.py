@@ -1,12 +1,14 @@
-"""Every page needs a signed-in team member (system design §5)."""
+"""Every page needs a signed-in team member with the right profile (system design §4.8 and §5)."""
 from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import logout
 from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, HttpResponseRedirect
-from django.urls import reverse
+from django.urls import Resolver404, resolve, reverse
 
+from apps.core import access
 from apps.core.audit import use_actor
 from apps.core.models import TeamMember
 
@@ -36,9 +38,21 @@ class LoginRequiredMiddleware:
         with use_actor(request.member):
             return self.get_response(request)
 
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        """Runs once the address is resolved, so an unknown one is still a 404."""
+        if not access.allows(request.member, access.level_of(request.resolver_match)):
+            raise PermissionDenied
+
+    def is_public(self, request):
+        try:
+            match = resolve(request.path_info)
+        except Resolver404:
+            return False
+        return access.level_of(match) == "public"
+
     def redirect_target(self, request):
         if request.member is None:
-            if request.path == reverse("login"):
+            if self.is_public(request):
                 return None
             return self.login_url(request)
         if request.member.must_change_password:
