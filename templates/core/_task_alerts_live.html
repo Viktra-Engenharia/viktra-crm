@@ -1,0 +1,2 @@
+{# The badge, asked again after each saved action (ui:saved, static/js/ui.js). #}
+<span class="alerts" hx-get="{% url 'task_alerts' %}" hx-trigger="ui:saved from:document" hx-target="this" hx-swap="innerHTML">{% include "core/_task_alerts.html" %}</span>

@@ -24,6 +24,7 @@ ROUTES = {
     "login": "public",
     "logout": "member",
     "password": "member",
+    "task_alerts": "member",
     "team": "team",
     "team_rows": "team",
     "team_new": "team",

@@ -18,7 +18,7 @@
   {% if form.summary %}<div class="small muted">{{ form.summary }}</div>{% endif %}
   {% if form.locked %}<p class="note">{{ form.locked }}{% if not form.plan_ok %} Peça a quem é da Cobrança ou da Diretoria para informá-la.{% endif %}</p>
   {% else %}
-  <p class="small muted">{% if form.plan_ok %}Só preencha se o valor fechado for outro: as parcelas são refeitas.{% else %}As parcelas somam o valor fechado, uma por mês. Para misturar formas, use <b>Forma de pagamento</b> na página do orçamento.{% endif %}</p>
+  <p class="small muted">{% if form.plan_ok %}Deixe a forma em branco para manter as parcelas. Se escolher uma forma, as parcelas são refeitas.{% else %}As parcelas somam o valor fechado, uma por mês. Para misturar formas, use <b>Forma de pagamento</b> na página do orçamento.{% endif %}</p>
   <div class="grid g3">{% include "ui/field.html" with field=form.method %}{% include "ui/field.html" with field=form.times %}{% include "ui/field.html" with field=form.first %}</div>
   {% endif %}
 </div>

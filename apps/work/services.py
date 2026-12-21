@@ -10,7 +10,7 @@ from functools import wraps
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Case, Exists, OuterRef, Prefetch, Q, QuerySet, When
+from django.db.models import Case, Exists, OuterRef, Prefetch, Q, QuerySet, Subquery, When
 from django.utils import timezone
 
 from apps.core.audit import StaleObject, use_actor
@@ -20,6 +20,7 @@ from apps.projects import services as projects
 from apps.projects.models import NoticeEvent, NoticeKind, Project
 from apps.sales.models import Quote, Stage
 from apps.sales.models import Status as QuoteStatus
+from apps.sales.selectors import lost_prospects
 from apps.work.models import MEETING_KINDS, Contact, ContactKind, Task, TaskStatus
 
 
@@ -484,16 +485,18 @@ def follow_ups_due(actor: TeamMember, today: date) -> FollowUps:
     contacted = Contact.objects.filter(happens_on__lte=today)
 
     paused = []
-    mine = Client.objects.filter(responsible=actor).prefetch_related(
+    latest = contacted.filter(client=OuterRef("pk")).order_by("-happens_on").values("happens_on")[:1]
+    mine = Client.objects.filter(responsible=actor).annotate(last_contact=Subquery(latest)).prefetch_related(
         Prefetch("quotes", queryset=Quote.objects.all(), to_attr="live_quotes"))
+    lost_ones = set(lost_prospects().filter(responsible=actor).values_list("pk", flat=True))
     for client in mine:
         frozen = [quote for quote in client.live_quotes if quote.status == QuoteStatus.FROZEN]
-        lost = all(quote.status in (QuoteStatus.LOST, QuoteStatus.CANCELLED) for quote in client.live_quotes)
+        lost = client.pk in lost_ones
         holding = frozen or (client.live_quotes if lost else [])
         # The latest date already due: a contact after an earlier one does not answer it.
         resume_on = max((quote.resume_on for quote in holding if quote.resume_on and quote.resume_on <= today),
                         default=None)
-        if resume_on and not contacted.filter(client=client, happens_on__gte=resume_on).exists():
+        if resume_on and not (client.last_contact and client.last_contact >= resume_on):
             client.resume_on, client.lost = resume_on, not frozen  # said on the card
             paused.append((resume_on, client.pk, client))
 

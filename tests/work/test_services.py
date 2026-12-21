@@ -2,6 +2,8 @@
 from datetime import timedelta
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.core.audit import StaleObject
@@ -281,3 +283,25 @@ def test_no_task_for_an_archived_record(ana, project, link):
     record.archive("Teste")
     with pytest.raises(WorkError, match="arquivad"):
         ask(ana, ana, **{link: record})
+
+
+def test_a_hidden_sale_keeps_a_prospect_out_of_retomar_contato_as_lost(ana):
+    sold = make_won_quote(ana)
+    lost = make_won_quote(ana, status=QuoteStatus.LOST, closed_on=days(-30), resume_on=days(-2),
+                          loss_class=LossClass.PRICE)
+    Quote.objects.filter(pk=lost.pk).update(client=sold.client, site=sold.site)
+    sold.archive("Lançado em duplicidade")
+    assert services.follow_ups_due(ana, today()).prospects == ()
+
+
+def test_retomar_contato_does_not_query_once_per_paused_prospect(ana, django_assert_num_queries):
+    def paused():
+        make_won_quote(ana, status=QuoteStatus.FROZEN, closed_on=None, resume_on=days(-2))
+
+    paused()
+    with CaptureQueriesContext(connection) as one:
+        services.follow_ups_due(ana, today())
+    paused()
+    paused()
+    with django_assert_num_queries(len(one)):
+        assert len(services.follow_ups_due(ana, today()).prospects) == 3

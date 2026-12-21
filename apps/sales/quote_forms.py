@@ -246,7 +246,7 @@ def _first_due():
 class SplitForm(forms.Form):
     """"Adicionar": a value split into monthly parcelas of one forma."""
 
-    method = forms.ChoiceField(label="Forma", choices=PaymentMethod.choices)
+    method = forms.ChoiceField(label="Forma", required=False, choices=[CHOOSE, *PaymentMethod.choices])
     total = MoneyField(label="Valor total (R$)", required=False)
     times = _times()
     first = _date("Primeiro vencimento")
@@ -275,7 +275,7 @@ class PlanForm:
         self.missing = max(0, quote.value - self.total)
         self.over = max(0, self.total - quote.value)
         self.split = SplitForm(data, prefix="add", initial={
-            "method": PaymentMethod.PIX, "total": MoneyField.typed(self.missing), "times": 1, "first": _first_due()})
+            "total": MoneyField.typed(self.missing), "times": 1, "first": _first_due()})
 
     @classmethod
     def of(cls, quote, installments):
@@ -300,6 +300,8 @@ class PlanForm:
         total = data["total"] or self.missing
         if not total:
             raise money_services.MoneyError("As parcelas já somam o valor do orçamento.")
+        if not data["method"]:
+            raise money_services.MoneyError("Escolha a forma de pagamento.")
         return [{"installment": None, "method": p.method, "value": p.value, "due_date": p.due_date}
                 for p in money_services.split_plan(data["method"], total, data["times"] or 1, data["first"])]
 

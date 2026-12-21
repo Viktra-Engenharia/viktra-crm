@@ -85,7 +85,9 @@ def nav(request):
         # The start page is the Comercial panel, and stands in for the Pós-venda one until it exists.
         if key == "painel" and (route == "home" or url is None):
             route, url = "home", f"{reverse('home')}?area={area}"
-        return {"key": key, "label": label, "url": url, "home": key == "painel", "active": current == route}
+        # Only the Comercial panel lists the tasks the badge counts.
+        return {"key": key, "label": label, "url": url, "home": key == "painel", "active": current == route,
+                "alerts": key == "painel" and area == "comercial"}
 
     items = []
     for key, label, route in AREAS[area]["items"]:

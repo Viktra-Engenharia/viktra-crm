@@ -1,10 +1,14 @@
 """The menu links by route name, hides what the person may not open and remembers the area."""
+from datetime import timedelta
+
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.core import access
 from apps.core.context_processors import nav
 from apps.core.models import TeamMember
+from apps.work.models import Task
 from tests.core.menu_urls import SCREENS
 
 COMERCIAL = ["orcamentos", "leads", "prospects", "empreendimentos", "metas"]
@@ -76,3 +80,26 @@ def test_last_area_is_remembered(login_as, make_member, declared):
     member.refresh_from_db()
     # A refused page changes nothing, and switching sides leaves no history.
     assert (member.last_area, member.version, member.history.count()) == ("comercial", 1, history)
+
+
+def late_task(member):
+    Task.objects.create(what="Ligar", responsible=member, requested_by=member,
+                        deadline=timezone.localdate() - timedelta(days=1))
+
+
+def test_the_task_badge_is_asked_again_after_a_saved_action(login_as, make_member):
+    member = make_member("maria")
+    client = login_as(member)
+    page = client.get("/").content.decode()
+    assert f'hx-get="{reverse("task_alerts")}" hx-trigger="ui:saved from:document"' in page
+    assert client.get(reverse("task_alerts")).content.decode().strip() == ""
+    late_task(member)
+    assert "1 tarefa pede" in client.get(reverse("task_alerts")).content.decode()
+
+
+def test_pos_venda_has_no_task_badge(login_as, make_member):
+    member = make_member("maria")
+    late_task(member)
+    client = login_as(member)
+    assert "tarefa pede" in client.get("/?area=comercial").content.decode()
+    assert "tarefa pede" not in client.get("/?area=posvenda").content.decode()

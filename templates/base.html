@@ -33,7 +33,7 @@
       <div class="content">{% block content %}{% endblock %}</div>
     </main>
     <nav class="tabbar" aria-label="Atalhos">
-      {% for item in shortcuts %}<a{% if item.url %} href="{{ item.url }}"{% else %} aria-disabled="true"{% endif %}{% if item.active %} class="on"{% endif %}>{{ item.label }}{% if item.home %}{% include "core/_task_alerts.html" %}{% endif %}</a>{% endfor %}
+      {% for item in shortcuts %}<a{% if item.url %} href="{{ item.url }}"{% else %} aria-disabled="true"{% endif %}{% if item.active %} class="on"{% endif %}>{{ item.label }}{% if item.alerts %}{% include "core/_task_alerts_live.html" %}{% endif %}</a>{% endfor %}
       <button type="button" id="menu-btn" aria-controls="menu" aria-expanded="false">Menu</button>
     </nav>
   </div>

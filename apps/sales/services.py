@@ -23,6 +23,7 @@ from apps.projects.services import ProjectError, archive_cancelled_project, crea
 from apps.sales.catalogs import SECTOR_TYPES
 from apps.sales.checklists import create_items
 from apps.sales.models import LossClass, Priority, Quote, Stage, Status, Temperature
+from apps.sales.selectors import lost_prospects
 from apps.sites.models import Site
 from apps.sites.services import ensure_work_code
 
@@ -425,18 +426,20 @@ def win_filling_in(actor: TeamMember, quote: Quote, expected_version: int, *, cl
     """§4.3: the win dialog, with what was missing filled in there. All of it is saved, or none.
 
     The closed value goes to the quote first: the parcelas have to add up to it. signed_on counts only for a
-    contract not yet signed, and plan (forma, times, first due date) only while the parcelas do not add up.
+    contract not yet signed. A plan (forma, times, first due date) replaces the parcelas; None keeps them.
     """
     quote = _lock_open(quote, expected_version)
     if type(closed_value) is not int or closed_value <= 0:
         raise SalesError("Informe o valor fechado.")
+    # Not through update_quote: winning allows a responsible who has left, whether or not the value changes.
     if quote.value != closed_value:
-        quote = update_quote(actor, quote, quote.version, value=closed_value)
+        quote.value = closed_value
+        quote = _save(quote, quote.version)
     if signed_on and not quote.contract_signed_on:
         quote = save_contract(actor, quote, quote.version, model=quote.contract_model, link=quote.contract_link,
                               prepared_on=quote.contract_prepared_on, sent_on=quote.contract_sent_on,
                               signed_on=signed_on)
-    if plan and plan_total(quote) != closed_value:
+    if plan:
         method, times, first = plan
         try:
             save_payment_plan(actor, quote, quote.version, split_plan(method, closed_value, times, first))
@@ -474,11 +477,3 @@ def cancel_sale(actor: TeamMember, quote: Quote, expected_version: int, *, reaso
 def prospects_with_frozen_quote() -> QuerySet[Client]:
     """§4.1: the Congelados tab of Leads."""
     return Client.objects.filter(Exists(Quote.objects.filter(client=OuterRef("pk"), status=Status.FROZEN)))
-
-
-def lost_prospects() -> QuerySet[Client]:
-    """§4.1: the Perdidos tab of Leads, prospects whose quotes are all lost or cancelled."""
-    quotes = Quote.objects.filter(client=OuterRef("pk"))
-    over = [Status.LOST, Status.CANCELLED]
-    sold = Quote.all_objects.filter(client=OuterRef("pk"), status=Status.WON)  # hidden sales count too
-    return Client.objects.filter(Exists(quotes), ~Exists(quotes.exclude(status__in=over)), ~Exists(sold))

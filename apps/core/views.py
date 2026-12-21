@@ -186,3 +186,8 @@ def team_access(request, pk):
         messages.success(request, f"{person.name} pode entrar de novo." if active
                          else f"{person.name} foi desativada e saiu de todos os aparelhos.")
     return redirect("team")
+
+
+def task_alerts(request):
+    """The task badge of the menu; the count comes from the nav context processor."""
+    return render(request, "core/_task_alerts.html")

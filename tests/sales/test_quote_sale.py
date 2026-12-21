@@ -188,3 +188,28 @@ def test_only_admin_and_diretoria_cancel_a_sale(login_as, make_member, ana, quot
     assert saved(web.post(address, data)) == "Venda ORC-001 cancelada."
     assert (fresh(quote).status, Project.objects.count()) == (Status.CANCELLED, 0)
     assert "Ganho marcado por engano" in page(web, quote)
+
+
+# --- review findings ---
+
+def test_the_forma_starts_blank_and_nothing_is_saved_without_choosing_it(web, quote):
+    address = url("quote_plan", quote)
+    assert 'value="pix" selected' not in web.get(address).content.decode()
+    for step in ({}, {"step": "add"}):
+        assert "Escolha a forma de pagamento" in refused(web.post(address, split_data(quote, **{"add-method": ""}, **step)))
+    assert not parcelas(quote)
+
+
+def test_a_forma_chosen_on_ganhar_replaces_parcelas_that_already_add_up(web, quote, site):
+    saved(web.post(url("quote_plan", quote), split_data(quote)))
+    saved(web.post(url("quote_win", quote), win_data(quote, site, closed_value="28.500", method="pix", times="1")))
+    assert [(method, value) for method, value, _ in parcelas(quote)] == [("pix", 2_850_000)]
+
+
+def test_correcting_the_value_on_ganhar_accepts_a_responsible_who_left(web, make_member, ana, quote, site):
+    bia = make_member("bia")
+    act(services.update_quote, ana, quote, responsible=bia)
+    bia.active = False
+    bia.save()
+    saved(web.post(url("quote_win", quote), win_data(quote, site, technical_responsible=ana.pk)))
+    assert (fresh(quote).status, fresh(quote).value) == (Status.WON, 2_700_000)
