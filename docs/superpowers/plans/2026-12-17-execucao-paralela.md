@@ -70,15 +70,13 @@ Dependências: cada onda parte da anterior já integrada. Dentro da onda as fati
 
 **Onda 2 concluída** (17/12/2026): regras de negócio revisadas, 423 testes.
 
-**Onda 3 em andamento:** publicadas em 21/12/2026 as telas de Leads, Empreendimentos, Prospects, Metas e Orçamentos (lista, Kanban e página do orçamento) e os diálogos de contato e tarefa. Faltam contrato, forma de pagamento, Ganhar e Cancelar venda na página do orçamento, e o Painel com o Hoje dentro.
+**Onda 3 concluída** (21/12/2026): Leads, Empreendimentos, Prospects, Metas, Orçamentos (lista, Kanban, página, contrato, forma de pagamento, Ganhar e Cancelar venda) e o Painel do Comercial com o Hoje dentro, com o menu novo (pedido do CEO).
 
-Ficou de Orçamentos: "+ Novo prospect" e "+ Novo empreendimento" dentro da janela de novo orçamento; concluir e passar tarefa e editar contato (sem diálogo em `apps/work`).
+Ficou para depois: "+ Novo prospect" e "+ Novo empreendimento" dentro das janelas de orçamento; editar contato; restaurar tarefa arquivada pela tela; no contato, hora, participantes, outros orçamentos, itens de ação e área; prospect não se arquiva e Metas não mostra "previsto" nem "já recebido". O protótipo e o glossário ainda mostram "Hoje" no menu: vale o sistema.
 
-**Pedidos do CEO (21/12/2026), valem nas duas áreas:** o Hoje passa para dentro do Painel e sai do menu (Metas em cima; Hoje e Gráficos lado a lado; Kanban de orçamentos embaixo; no Pós-venda, a agenda de instalações no lugar do Kanban). No menu, Prospects, Empreendimentos e Metas vão para um grupo recolhido "Cadastros", e o Painel ganha "+ Orçamento".
+**No Pós-venda (onda 4):** o Painel já nasce com o Hoje dentro (metas em cima; Hoje e indicadores lado a lado; agenda de instalações de 14 dias embaixo).
 
-Ficou de Prospects e Metas: as abas Congelados e Perdidos não têm "Reabrir" (entra com Orçamentos); prospect não se arquiva (entra com a página do cliente, onda 4); Metas não mostra "previsto" nem "já recebido" (faltam as funções de leitura).
-
-Ficou para as telas seguintes: no contato, hora, participantes, outros orçamentos, itens de ação, área (grava sempre "comercial") e baixa do "Avisar o cliente"; tarefa sem vínculo (Hoje); concluir e editar tarefa (Hoje). Falha conhecida e rara: reenviar o diálogo de contato após a resposta se perder grava o contato duas vezes.
+Falha conhecida e rara: reenviar o diálogo de contato após a resposta se perder grava o contato duas vezes.
 
 ### O que as telas (ondas 3 a 5) precisam saber
 
