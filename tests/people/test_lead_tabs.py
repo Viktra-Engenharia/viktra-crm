@@ -89,7 +89,15 @@ def test_frozen_rows_show_the_frozen_quotes_and_when_to_resume(client_of_ana, an
                  f"{record.resume_on:%d/%m/%Y}", "em 30 dias", "Ana Exemplo", "Esperando a safra",
                  f'{reverse("contact_new")}?client={prospect.pk}', f'{reverse("task_new")}?client={prospect.pk}']:
         assert text in html, text
-    assert other.code not in html and "Reabrir" not in html and "1 de 1" in html
+    assert other.code not in html and "1 de 1" in html
+
+
+@pytest.mark.parametrize("tab", ["congelados", "perdidos"])
+def test_each_quote_of_the_row_can_be_reopened(client_of_ana, ana, tab):
+    record = (frozen if tab == "congelados" else lost)(ana, make_client(ana))
+    html = rows(client_of_ana, tab)
+    for route in ["orcamento", "quote_reopen"]:
+        assert f'"{reverse(route, args=[record.pk])}"' in html, route
 
 
 def test_lost_rows_show_the_classification_and_cancelled_ones(client_of_ana, ana):
