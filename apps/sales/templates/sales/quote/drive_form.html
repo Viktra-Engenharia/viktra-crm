@@ -6,7 +6,8 @@
 {% if form.sent %}
 <label class="check">{{ form.sent }} {{ form.sent.label }}</label>
 <div class="only-sent">
-  <div class="grid g2">{% include "ui/field.html" with field=form.sent_on %}{% include "ui/field.html" with field=form.temperature %}</div>
+  <div class="grid g2">{% if form.sent_on %}{% include "ui/field.html" with field=form.sent_on %}{% endif %}{% include "ui/field.html" with field=form.temperature %}</div>
+  {% if quote.sent_on %}<p class="small muted">Enviado ao cliente em {{ quote.sent_on|date_br }}.</p>{% endif %}
   <p class="small muted">Enviado ao cliente, o orçamento passa para <b>Em negociação</b>.</p>
 </div>
 {% else %}<p class="small muted">Enviado ao cliente em {{ quote.sent_on|date_br }}.</p>{% endif %}

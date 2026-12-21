@@ -67,6 +67,14 @@ def refused(response):
     return response.content.decode()
 
 
+def created(web, response):
+    """The message on the page of the new quote, where the browser is sent."""
+    assert response.status_code == 204, response.content.decode()
+    address = response["HX-Redirect"]
+    assert address == url("orcamento", Quote.objects.latest("pk"))
+    return re.search(r'role="status">([^<]*criado[^<]*)<', page(web.get(address)))[1]
+
+
 def page(response):
     assert response.status_code == 200
     return response.content.decode().replace("\xa0", " ")
@@ -235,7 +243,7 @@ def test_new_quote_for_a_prospect(web, ana, prospect):
     site = make_site(prospect)
     response = web.post(url("quote_new"), quote_data(ana, client=prospect.pk, site=site.pk))
     quote = Quote.objects.get()
-    assert saved(response) == f"{quote.code} criado na etapa “Novo”."
+    assert created(web, response) == f"{quote.code} criado na etapa “Novo”."
     assert (quote.client, quote.site, quote.value, quote.sector, quote.sent_on) == (
         prospect, site, 2_850_050, Sector.SOLAR, None)
 
@@ -269,7 +277,7 @@ def test_new_quote_for_a_lead_converts_it_and_only_if_saved(web, ana):
     people.update_lead(ana, lead, lead.version, city="Ibaté")
     assert "Outra pessoa alterou este registro." in refused(web.post(address, data))
 
-    message = saved(web.post(address, {**data, "version": 2}))
+    message = created(web, web.post(address, {**data, "version": 2}))
     quote = Quote.objects.get()
     assert (quote.client.lead, quote.origin) == (lead, Origin.INSTAGRAM)
     assert lead.code in message and quote.client.psp_code in message
@@ -279,3 +287,27 @@ def test_new_quote_for_a_lead_converts_it_and_only_if_saved(web, ana):
 def test_each_open_lead_offers_a_new_quote(web, ana):
     lead = make_lead(ana, name="Carlos Teste")
     assert f"{url('quote_new')}?lead={lead.pk}" in page(web.get(url("leads")))
+
+
+def test_a_huge_number_in_the_request_is_not_an_error(web, ana, prospect):
+    quote, huge = make_quote(ana, prospect), "9" * 5000
+    refused(web.post(url("quote_move", quote), {"version": huge, "stage": Stage.AWAITING_INFO}))
+    assert web.get(url("quote_new"), {"lead": huge}).status_code == 200
+    assert web.get(url("quote_new_sites"), {"client": huge}).status_code == 200
+    services.archive_quote(ana, quote, quote.version, reason="Parado")
+    assert web.post(url("quote_restore", quote), {"version": 2, "responsible": huge}).status_code == 204
+
+
+def test_the_responsible_starts_as_the_one_of_the_chosen_prospect(web, ana, make_member):
+    bia = make_member("bia", name="Bia Exemplo")
+    client = make_client(bia, name="Marina Exemplo")
+    chosen = f'<option value="{bia.pk}" selected>'
+
+    def swapped():
+        html = page(web.get(url("quote_new_sites"), {"client": client.pk}))
+        return html.split('id="quote-responsible" hx-swap-oob="true"')[1]
+
+    assert chosen in swapped()
+    bia.active = False
+    bia.save()
+    assert f'<option value="{ana.pk}" selected>' in swapped()

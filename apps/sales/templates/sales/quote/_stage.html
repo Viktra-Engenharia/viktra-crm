@@ -4,7 +4,7 @@
   <div class="quote-status">
     <span class="tag {% if quote.status == "won" %}ok{% elif quote.status == "lost" or quote.status == "cancelled" %}alta{% elif quote.status == "frozen" %}cold{% else %}navy{% endif %}">{{ quote.get_status_display }}</span>
     {% if quote.status == "open" %}
-      <span class="tag {% if quote.priority == "high" %}alta{% elif quote.priority == "medium" %}media{% else %}baixa{% endif %}">Prioridade {{ quote.get_priority_display|lower }}</span>
+      {% include "sales/_priority.html" %}
       {% if quote.temperature %}<span class="tag {% if quote.temperature == "hot" %}media{% else %}cold{% endif %}">{{ quote.get_temperature_display }}</span>{% endif %}
     {% elif quote.status == "won" %}
       Ganho em {{ quote.closed_on|date_br }} por <b class="nw">{{ quote.value|money }}</b>.{% if project %} <b>Gerou o projeto <span class="code">{{ project.code }}</span></b> no pós-venda.{% endif %}

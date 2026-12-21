@@ -4,10 +4,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.core.models import TeamMember
-from apps.goals.forms import TYPED_MONEY
+from apps.core.screens import as_id
 from apps.people.models import Client
 from apps.sales.catalogs import SECTOR_TYPES
 from apps.sales.models import Priority, Stage, Temperature
+from apps.sales.quote_forms import MoneyField
 from apps.sites.models import Site
 
 TEMPERATURES = [("", "— escolha —"), *Temperature.choices]
@@ -53,7 +54,7 @@ class QuoteForm(forms.Form):
     temperature = forms.ChoiceField(label="Temperatura (interesse do cliente)", choices=TEMPERATURES,
                                     required=False)
     sent_on = _sent_on()
-    value = forms.CharField(label="Valor (R$)", max_length=20, required=False, widget=forms.TextInput(
+    value = MoneyField(label="Valor (R$)", required=False, widget=forms.TextInput(
         attrs={"inputmode": "decimal", "autocomplete": "off", "placeholder": "estimado, até enviar"}))
     drive_link = forms.CharField(label="Link do orçamento no Drive (opcional)", max_length=500, required=False,
                                  widget=forms.TextInput(attrs={"type": "url",
@@ -74,17 +75,8 @@ class QuoteForm(forms.Form):
             "hx-get": reverse("quote_new_sites"), "hx-target": "#quote-site", "hx-trigger": "change"})
         self.fields["client"].queryset = Client.objects.order_by("name", "pk")
         self.fields["client"].label_from_instance = lambda c: f"{c.name} · {c.cli_code or c.psp_code}"
-        chosen = self["client"].value()
-        self.chosen = (Client.objects.filter(pk=chosen).first()
-                       if str(chosen or "").isdecimal() else None)
+        self.chosen = Client.objects.filter(pk=as_id(self["client"].value())).first()
         if self.chosen:
             self.fields["site"].queryset = Site.objects.filter(client=self.chosen)
-
-    def clean_value(self):
-        typed = self.cleaned_data["value"].removeprefix("R$").strip()
-        if not typed:
-            return 0
-        found = TYPED_MONEY.fullmatch(typed)
-        if not found:
-            raise forms.ValidationError("Escreva o valor em reais, assim: 10000 ou 10.000,50.")
-        return int(found[1].replace(".", "")) * 100 + int(found[2] or 0)
+            if self.chosen.responsible.active:  # the new quote starts with who looks after the prospect
+                self.initial["responsible"] = self.chosen.responsible_id

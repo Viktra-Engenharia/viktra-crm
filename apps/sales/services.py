@@ -205,6 +205,10 @@ def update_quote(actor: TeamMember, quote: Quote, expected_version: int, **chang
         raise SalesError("O valor, o setor e o tipo de um orçamento ganho não mudam. "
                          "Para corrigir, cancele a venda e ganhe de novo.")
     service_type = quote.service_type
+    # A dialog without that field (the strategy one) has to say where it is.
+    if "responsible" not in changes and quote.status == Status.OPEN and not quote.responsible.active:
+        raise SalesError(f"{quote.responsible.name} não está mais na equipe. "
+                         "Troque o responsável em “Editar dados” antes de salvar.")
     responsible = changes.pop("responsible", quote.responsible)
     # A closed quote may keep someone who has left.
     if quote.status == Status.OPEN or getattr(responsible, "pk", None) != quote.responsible_id:

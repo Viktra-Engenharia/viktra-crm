@@ -32,7 +32,7 @@ class MoneyField(forms.CharField):
         return money(cents).removeprefix("R$\xa0").removesuffix(",00") if cents else ""
 
     def clean(self, value):
-        value = super().clean(value)
+        value = super().clean(value).removeprefix("R$").strip()
         if not value:
             return 0
         found = TYPED_MONEY.fullmatch(value)
@@ -111,7 +111,8 @@ class QuoteForm(forms.Form):
 
 
 class DriveForm(forms.Form):
-    """"+ Link do Drive" and "Atualizar orçamento". The sending is asked only while it has not happened."""
+    """"+ Link do Drive" and "Atualizar orçamento". The sending is asked while the quote is out of Em negociação;
+    one already sent keeps its date."""
 
     drive_link = _link("Link do orçamento no Drive")
     value = MoneyField(label="Valor (R$)")
@@ -120,10 +121,12 @@ class DriveForm(forms.Form):
         kwargs["initial"] = {"drive_link": quote.drive_link, "value": MoneyField.typed(quote.value),
                              "sent": True, "sent_on": timezone.localdate()}
         super().__init__(data, **kwargs)
-        if quote.sent_on is None:
+        self.sent_on = quote.sent_on
+        if quote.sent_on is None or quote.stage != Stage.NEGOTIATING:
             self.fields["sent"] = forms.BooleanField(label="Já foi enviado ao cliente", required=False)
-            self.fields["sent_on"] = _date("Enviado ao cliente em", required=False)
             self.fields["temperature"] = _temperature()
+        if quote.sent_on is None:
+            self.fields["sent_on"] = _date("Enviado ao cliente em", required=False)
 
     def clean(self):
         cleaned = super().clean()
@@ -135,7 +138,8 @@ class DriveForm(forms.Form):
         data = self.cleaned_data
         sent = data.get("sent")
         return {"drive_link": data["drive_link"], "value": data["value"],
-                "sent_on": data["sent_on"] if sent else None, "temperature": data["temperature"] if sent else ""}
+                "sent_on": (self.sent_on or data["sent_on"]) if sent else None,
+                "temperature": data["temperature"] if sent else ""}
 
 
 class _ActionForm(forms.Form):
@@ -155,6 +159,12 @@ class StrategyForm(_ActionForm):
         if quote.stage == Stage.NEGOTIATING:
             self.fields["temperature"] = _temperature()
         self.fields["strategy"] = _strategy()
+
+
+class ArchiveForm(forms.Form):
+    # Not required here: the service says in words that the reason is missing.
+    reason = forms.CharField(label="Motivo", max_length=200, required=False, widget=forms.TextInput(
+        attrs={"required": True, "placeholder": "Ex.: cadastro duplicado"}))
 
 
 class FreezeForm(_ActionForm):

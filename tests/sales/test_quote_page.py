@@ -364,3 +364,44 @@ def test_evolution_shows_who_changed_what_with_money_in_reais(web, ana, quote):
     html = page(web, quote, "evolucao")
     assert money(2_850_000) in html and money(3_100_000) in html and "Ana Exemplo" in html
     assert money(3_100_000) in web.get(url("orcamento_linhas", quote, aba="evolucao")).content.decode()
+
+
+def test_a_sent_quote_moved_back_can_return_to_negotiation_with_the_drive_file(web, ana, quote):
+    first = today() - timedelta(days=10)
+    act(services.move_stage, ana, quote, Stage.NEGOTIATING, temperature=Temperature.HOT, sent_on=first)
+    act(services.move_stage, ana, quote, Stage.AWAITING_SEND)
+    html = web.get(url("quote_drive", quote)).content.decode()
+    assert 'name="sent"' in html and 'name="temperature"' in html and 'name="sent_on"' not in html
+
+    saved(web.post(url("quote_drive", quote), {
+        "version": fresh(quote).version, "drive_link": "https://drive.google.com/exemplo", "value": "10.000",
+        "sent": "on", "temperature": Temperature.WARM}))
+    stored = fresh(quote)
+    assert (stored.stage, stored.temperature, stored.sent_on) == (Stage.NEGOTIATING, Temperature.WARM, first)
+
+
+def test_an_archive_reason_with_a_null_character_is_refused(web, quote):
+    refused(web.post(url("quote_archive", quote), {"version": quote.version, "reason": "Parado\x00"}))
+    assert not fresh(quote).is_archived
+
+
+def test_edit_and_drive_take_the_value_typed_with_the_currency(web, quote):
+    saved(web.post(url("quote_edit", quote), form_data(quote, value="R$ 10.000")))
+    assert fresh(quote).value == 1_000_000
+    saved(web.post(url("quote_drive", quote), {
+        "version": fresh(quote).version, "drive_link": "https://drive.google.com/exemplo", "value": "R$ 12.000"}))
+    assert fresh(quote).value == 1_200_000
+
+
+def test_the_priority_of_the_page_is_the_tag_of_the_list(web, quote):
+    status = page(web, quote).split('class="quote-status"')[1]
+    assert re.search(r'<span class="tag navy" title="Prioridade: [^"]+">Prior\. média</span>', status)
+
+
+def test_strategy_with_a_responsible_who_left_says_where_to_change_it(web, ana, make_member, prospect):
+    bia = make_member("bia", name="Bia Exemplo")
+    quote = new_quote(ana, client=prospect, responsible=bia)
+    bia.active = False
+    bia.save()
+    html = refused(web.post(url("quote_strategy", quote), {"version": quote.version, "strategy": "Ligar"}))
+    assert "Editar dados" in html and "em Responsável" not in html

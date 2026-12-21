@@ -50,10 +50,15 @@ def saved(message):
     return response
 
 
+def as_id(text) -> int | None:
+    """A number that came in a request; None when missing, forged or too long for int() and the database."""
+    text = str(text or "")
+    return int(text) if text.isdecimal() and len(text) <= 18 else None
+
+
 def posted_version(request) -> int:
     """The version the person was looking at; 0, which no record has, when missing or forged."""
-    version = request.POST.get("version", "")
-    return int(version) if version.isdecimal() else 0
+    return as_id(request.POST.get("version")) or 0
 
 
 def _shown(field, value, cents=False, empty="—"):

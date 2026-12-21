@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from apps.core.audit import StaleObject
 from apps.core.live import live_response, live_version
 from apps.core.models import TeamMember
-from apps.core.screens import STALE, dialog, history_rows, posted_version, refusal, saved
+from apps.core.screens import STALE, as_id, dialog, history_rows, posted_version, refusal, saved
 from apps.core.templatetags.fmt import date_br
 from apps.projects.models import Project
 from apps.sales import checklists, quote_forms, services
@@ -169,10 +169,10 @@ def quote_archive(request, pk):
     title = f"Arquivar o orçamento {quote.code}"
     if quote.is_archived:
         return refusal(request, title, "Este orçamento já está arquivado.")
-    error, reason = None, request.POST.get("reason", "")
-    if request.method == "POST":
+    error, form = None, quote_forms.ArchiveForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
         try:
-            services.archive_quote(request.member, quote, posted_version(request), reason=reason)
+            services.archive_quote(request.member, quote, posted_version(request), **form.cleaned_data)
         except StaleObject:
             quote, error = _quote(pk), STALE
         except services.SalesError as refused:
@@ -180,15 +180,14 @@ def quote_archive(request, pk):
         else:
             return saved(f"{quote.code} arquivado.")
     return dialog(request, "sales/quote/archive_form.html", {
-        "title": title, "version": quote.version, "reason": reason, "won": quote.status == Status.WON}, error=error)
+        "title": title, "version": quote.version, "form": form, "won": quote.status == Status.WON}, error=error)
 
 
 @require_POST
 def quote_restore(request, pk):
     """The page's button posts here; the dialog only opens when something stops the restore."""
     quote = _quote(pk)
-    chosen = request.POST.get("responsible", "")
-    responsible = TeamMember.objects.filter(pk=chosen).first() if chosen.isdecimal() else None
+    responsible = TeamMember.objects.filter(pk=as_id(request.POST.get("responsible", ""))).first()
     try:
         services.restore_quote(request.member, quote, posted_version(request), responsible=responsible)
     except StaleObject:

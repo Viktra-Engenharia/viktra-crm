@@ -2,6 +2,7 @@
 {% load live %}
 {% block title %}{{ quote.code }}{% endblock %}
 {% block content %}
+{% for message in messages %}<div class="notice" role="status">{{ message }}</div>{% endfor %}
 {% url "orcamento_linhas" quote.pk as rows_url %}
 {% with address=rows_url|add:"?aba="|add:tab %}<div {% live_region address %}>{% include "sales/quote/_body.html" %}</div>{% endwith %}
 {% endblock %}

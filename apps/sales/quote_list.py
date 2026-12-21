@@ -1,11 +1,14 @@
 """The Orçamentos screen (system design §4.2). Reads and filters here; every write is a call to services.py."""
+from django.contrib import messages
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.core.audit import StaleObject
 from apps.core.live import live_response, live_version
 from apps.core.permissions import can_collect
-from apps.core.screens import STALE, dialog, posted_version, refusal, saved
+from apps.core.screens import STALE, as_id, dialog, posted_version, refusal, saved
 from apps.money import services as money
 from apps.people.listing import responsibles, searched, selects
 from apps.people.models import Client, Lead
@@ -175,8 +178,8 @@ def quote_move(request, pk):
 
 def _lead(request):
     """?lead= when the quote is asked from the Leads screen; None for a prospect's or client's."""
-    pk = request.GET.get("lead", "")
-    return get_object_or_404(Lead.all_objects, pk=pk) if pk.isdecimal() else None
+    pk = as_id(request.GET.get("lead"))
+    return None if pk is None else get_object_or_404(Lead.all_objects, pk=pk)
 
 
 def _lead_closed(lead):
@@ -227,10 +230,14 @@ def quote_new(request):
     message = f"{quote.code} criado na etapa “{quote.get_stage_display()}”."
     if lead:
         message += f" {lead.code} virou o prospect {quote.client.psp_code}."
-    return saved(message)
+    # As in the prototype, the browser goes to the new quote; the message waits for that page.
+    messages.success(request, message)
+    response = HttpResponse(status=204)
+    response["HX-Redirect"] = reverse("orcamento", args=[quote.pk])
+    return response
 
 
 def quote_new_sites(request):
-    """The places of the prospect just chosen in the new quote dialog."""
-    form = QuoteForm(initial={"client": request.GET.get("client")})
-    return render(request, "sales/_quote_sites.html", {"form": form})
+    """The places and the responsável of the prospect just chosen in the new quote dialog."""
+    form = QuoteForm(initial={"client": request.GET.get("client"), "responsible": request.member.pk})
+    return render(request, "sales/_quote_prospect.html", {"form": form})

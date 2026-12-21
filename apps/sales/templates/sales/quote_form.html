@@ -11,7 +11,7 @@
 <div class="grid g2">{% include "ui/field.html" with field=form.stage %}{% include "ui/field.html" with field=form.priority %}</div>
 <div class="only-negotiating grid g2">{% include "ui/field.html" with field=form.temperature %}{% include "ui/field.html" with field=form.sent_on %}</div>
 <div class="grid g2">{% include "ui/field.html" with field=form.value %}{% include "ui/field.html" with field=form.drive_link %}</div>
-{% include "ui/field.html" with field=form.responsible %}
+<div id="quote-responsible">{% include "ui/field.html" with field=form.responsible %}</div>
 {% include "ui/field.html" with field=form.strategy %}
 {% endblock %}
 {% block submit_label %}Criar orçamento{% endblock %}
