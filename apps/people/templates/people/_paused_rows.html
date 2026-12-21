@@ -7,7 +7,8 @@
   <tr>
     <td data-l="Prospect" class="sem-rotulo">
       <b>{{ prospect.name }}</b>{% if prospect.is_client %} <span class="tag ok">Já é cliente</span>{% endif %}
-      <div class="small muted"><span class="code">{{ prospect.psp_code }}</span>{% if prospect.phone %} · {{ prospect.phone }}{% endif %}</div>
+      <div class="small muted"><span class="code">{{ prospect.psp_code }}</span>{% if prospect.cli_code %} → <span class="code">{{ prospect.cli_code }}</span>{% endif %}{% if prospect.phone %} · {{ prospect.phone }}{% endif %}</div>
+      {% if prospect.going_on %}<div class="small muted">também tem {{ prospect.going_on }} orçamento(s) em andamento</div>{% endif %}
     </td>
     <td data-l="{% if tab == "perdidos" %}Orçamentos perdidos{% else %}Orçamentos congelados{% endif %}" class="larga small">
       {% for quote in prospect.paused %}

@@ -5,10 +5,12 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.people.services import ensure_client_code
 from apps.sales import services as sales
 from apps.sales.catalogs import Sector, ServiceType
 from apps.sales.models import LossClass
 from tests.people.factories import make_client, make_lead
+from tests.sales.test_services import cancel, make_site, won
 
 pytestmark = pytest.mark.django_db
 
@@ -123,3 +125,59 @@ def test_empty_tabs_say_so(client_of_ana, ana):
     assert "Nenhum prospect perdido." in rows(client_of_ana, "perdidos")
     frozen(ana, make_client(ana))
     assert "Nenhum prospect com esses filtros." in rows(client_of_ana, "congelados", q="xyz")
+
+
+@pytest.mark.parametrize("tab", ["congelados", "perdidos"])
+def test_the_resume_filter_follows_the_date_on_the_row(client_of_ana, ana, tab):
+    for name, days in [("Vencida", -1), ("Perto", 30), ("Longe", 31)]:
+        prospect = make_client(ana, name=f"{name} Teste")
+        if tab == "congelados":
+            frozen(ana, prospect, days=days)
+        else:
+            lost(ana, prospect, resume_on=today() + timedelta(days=days))
+    if tab == "perdidos":  # a frozen quote always has a date
+        lost(ana, make_client(ana, name="Nunca Teste"))
+    everyone = ["Vencida", "Perto", "Longe", "Nunca"]
+    for choice, found in [("now", ["Vencida"]), ("30", ["Vencida", "Perto"]),
+                          ("none", ["Nunca"] if tab == "perdidos" else [])]:
+        html = rows(client_of_ana, tab, resume=choice)
+        assert [name for name in everyone if f"{name} Teste" in html] == found, choice
+    assert 'name="resume"' in page(client_of_ana, aba=tab)
+
+
+@pytest.mark.parametrize("tab", ["congelados", "perdidos"])
+def test_the_sector_filter_looks_at_the_quotes_on_the_row(client_of_ana, ana, tab):
+    pause = frozen if tab == "congelados" else lost
+    pause(ana, make_client(ana, name="Solar Teste"))
+    pause(ana, make_client(ana, name="Piscina Teste"), sector=Sector.POOL, service_type=ServiceType.POOL_HEATING)
+    html = rows(client_of_ana, tab, sector=Sector.POOL)
+    assert "Piscina Teste" in html and "Solar Teste" not in html and "1 de 2" in html
+    assert 'name="sector"' in page(client_of_ana, aba=tab)
+
+
+def test_a_frozen_prospect_with_work_going_on_says_so(client_of_ana, ana):
+    prospect = make_client(ana)
+    frozen(ana, prospect)
+    assert "em andamento" not in rows(client_of_ana, "congelados")
+    quote(ana, prospect)
+    quote(ana, prospect)
+    assert "também tem 2 orçamento(s) em andamento" in rows(client_of_ana, "congelados")
+
+
+def test_a_client_row_shows_both_codes(client_of_ana, ana):
+    prospect = make_client(ana)
+    code = ensure_client_code(ana, prospect)
+    frozen(ana, prospect)
+    html = rows(client_of_ana, "congelados")
+    assert prospect.psp_code in html and code in html
+
+
+def test_searching_the_status_on_the_row_finds_a_cancelled_quote(client_of_ana, ana, make_member):
+    chefe = make_member("chefe", "diretoria")
+    prospect = make_client(ana, name="Cancelada Teste")
+    record = quote(ana, prospect)
+    won(ana, record, make_site(prospect))
+    cancel(chefe, record)
+    lost(ana, make_client(ana, name="Perdida Teste"))
+    html = rows(client_of_ana, "perdidos", q="cancelado")
+    assert "Cancelada Teste" in html and "1 de 2" in html
