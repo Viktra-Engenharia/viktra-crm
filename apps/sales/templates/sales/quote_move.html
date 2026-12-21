@@ -1,0 +1,10 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p class="small muted">{{ quote.client.name }} · {{ quote.title }}</p>
+{% include "ui/field.html" with field=form.stage %}
+<div class="only-negotiating">
+  {% include "ui/field.html" with field=form.temperature %}
+  {% if form.sent_on %}{% include "ui/field.html" with field=form.sent_on %}{% endif %}
+</div>
+{% endblock %}
+{% block submit_label %}Mover{% endblock %}

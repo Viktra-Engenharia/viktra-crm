@@ -1,0 +1,25 @@
+{% load fmt %}
+<p class="count muted small">{{ quotes|length }} de {{ total }}</p>
+<div class="kanban">
+  {% for column in columns %}
+  <div class="col">
+    <h3><span>{{ column.label }}</span><span>{{ column.quotes|length }}</span></h3>
+    <div class="sum">{{ column.sum|money }}</div>
+    <div class="cards" data-stage="{{ column.value }}">
+      {% for quote in column.quotes %}
+      <div class="kcard" data-move="{% url 'quote_move' quote.pk %}" data-version="{{ quote.version }}">
+        <a class="dcard{% if quote.temperature == "hot" %} quente{% endif %}" href="/orcamentos/{{ quote.pk }}" draggable="false">
+          <div class="nm">{{ quote.client.name }}</div>
+          <div class="small"><span class="code">{{ quote.code }}</span>{% if quote.drive_link %} <span title="Orçamento no Drive">📎</span>{% endif %} · <span class="code">{{ quote.client.psp_code }}</span>{% if quote.client.is_client %} <span class="tag ok">Já é cliente</span>{% endif %}</div>
+          <div>{{ quote.title }}</div>
+          <div class="small muted">📍 {% if quote.site %}{{ quote.site.obr_code|default:quote.site.emp_code }} · {{ quote.site.address }}{% else %}local a definir{% endif %}</div>
+          <div class="small dcard-foot"><b>{% if quote.value %}{{ quote.value|money }}{% else %}sem valor{% endif %}</b><span>{% include "sales/_priority.html" %}{% if quote.temperature %} {% include "sales/_temperature.html" %}{% endif %}</span></div>
+          <div class="small muted">{{ quote.responsible.name }}</div>
+        </a>
+        <button type="button" class="mover" hx-get="{% url 'quote_move' quote.pk %}" hx-target="#ui-dialog">Mover etapa</button>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
