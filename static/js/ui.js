@@ -27,10 +27,15 @@
     return !!dialog && !!ctx && (ctx.target === dialog || ctx.target === "#" + dialog.id);
   }
 
-  function failed() {
+  // The dialog that asked was closed while the answer was on its way: the one there now is another.
+  function late(ctx) {
+    return !!ctx.fromDialog && !ctx.sourceElement.isConnected;
+  }
+
+  function failed(ctx) {
     var message = "Não foi possível concluir. Recarregue a página e tente de novo.";
     var dialog = box();
-    if (!dialog.open) return toast(message);
+    if (!dialog.open || late(ctx)) return toast(message);
     var notice = document.createElement("div");
     notice.className = "notice error";
     notice.setAttribute("role", "alert");
@@ -49,9 +54,9 @@
     if (!forDialog(ctx)) return;
     if ([200, 204, 422].indexOf(ctx.response.status) < 0) {
       event.preventDefault();
-      failed();
-    } else if (ctx.fromDialog && !box().open) {
-      event.preventDefault();  // closed while the answer was on its way
+      failed(ctx);
+    } else if (late(ctx)) {
+      event.preventDefault();
     }
   });
 
@@ -63,12 +68,13 @@
   });
 
   document.addEventListener("htmx:error", function (event) {
-    if (event.detail && forDialog(event.detail.ctx)) failed();
+    if (event.detail && forDialog(event.detail.ctx)) failed(event.detail.ctx);
   });
 
   // The server's saved(): see apps/core/screens.py.
+  // htmx fires it on the sender, or on the document once the sender is gone: only the open dialog's closes it.
   document.addEventListener("ui:saved", function (event) {
-    if (box().open) box().close();
+    if (box().open && box().contains(event.target)) box().close();
     toast(event.detail.message);
     refreshLists();
   });
@@ -134,9 +140,11 @@
 
   document.addEventListener("click", function (event) {
     if (event.target.closest("[data-close]")) box().close();
-    // A menu left open would keep its list from refreshing.
+    // A menu left open would keep its list from refreshing: a choice or a click outside closes it.
     var choice = event.target.closest("details.more .menu button");
-    if (choice) choice.closest("details").open = false;
+    document.querySelectorAll("details.more[open]").forEach(function (menu) {
+      if (choice || !menu.contains(event.target)) menu.open = false;
+    });
     if (event.target.closest("[data-filtrar]")) {
       var form = filtersForm();
       form.classList.toggle("aberto");

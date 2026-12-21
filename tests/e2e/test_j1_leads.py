@@ -161,3 +161,100 @@ def test_j1_2_the_list_updates_after_saving_on_a_computer(as_member, make_member
     leads.button("Arquivar").click()
     expect(leads.row("Carlos Alterado")).to_have_count(0)
     assert not_reloaded(page), "the page was reloaded"
+
+
+def test_j1_3_a_late_answer_does_not_touch_the_next_dialog(as_member, make_member):
+    ana = make_member("ana", name="Ana Exemplo")
+    services.create_lead(ana, name="Carlos Teste", responsible=ana, origin=Origin.EVENT)
+    leads = LeadsPage(as_member(ana))
+    page = leads.page
+    leads.open()
+
+    held = []
+    page.route(re.compile(r"/leads/\d+$"), lambda route: held.append(route) if route.request.method == "POST"
+               else route.continue_())
+
+    def save_then_give_up(name):
+        """Saves, closes the dialog while the answer is on its way and starts a new lead."""
+        leads.field("Nome").fill(name)
+        with page.expect_request(lambda request: request.method == "POST"):
+            leads.button("Salvar alterações").click()
+        while not held:  # the route handler runs only while Playwright waits
+            page.wait_for_timeout(20)
+        page.keyboard.press("Escape")
+        expect(leads.dialog).to_be_hidden()
+        leads.new_button.click()
+        leads.field("Nome").fill("Marina Exemplo")
+
+    def answer():
+        with page.expect_event("requestfinished", lambda request: request.method == "POST"):
+            held.pop().continue_()
+        page.wait_for_timeout(300)  # htmx handles the answer after the network does
+        expect(leads.field("Nome")).to_have_value("Marina Exemplo")
+        leads.button("Cancelar").click()
+
+    # A late success: the new form stays, the list and the notice still tell.
+    leads.edit("Carlos Teste")
+    save_then_give_up("Carlos Alterado")
+    answer()
+    expect(leads.row("Carlos Alterado")).to_be_visible()
+    expect(leads.notice("Alterações salvas.")).to_be_visible()
+
+    # A late refusal does not replace it either.
+    leads.edit("Carlos Alterado")
+    services.update_lead(ana, Lead.objects.get(), 2, city="Ibaté")
+    save_then_give_up("Carlos de Novo")
+    answer()
+
+    # Nor does a late server error write on it: it is only a notice.
+    leads.edit("Carlos Alterado")
+    save_then_give_up("Carlos Mais Uma Vez")
+    held.pop().fulfill(status=500, body="Erro")
+    expect(leads.notice("Não foi possível concluir.")).to_be_visible()
+    expect(leads.dialog.get_by_role("alert")).to_have_count(0)
+    expect(leads.field("Nome")).to_have_value("Marina Exemplo")
+
+
+def test_j1_4_a_double_tap_restores_once(as_member, make_member):
+    ana = make_member("ana", name="Ana Exemplo")
+    lead = services.create_lead(ana, name="Carlos Teste", responsible=ana, origin=Origin.EVENT)
+    services.archive_lead(ana, lead, lead.version, reason="Teste")
+    leads = LeadsPage(as_member(ana, **PHONE))
+    page = leads.page
+    leads.open("?archived=only")
+
+    held = []
+    page.route("**/leads/*/desarquivar", lambda route: held.append(route))
+    button = leads.row("Carlos Teste").get_by_role("button", name="Desarquivar")
+    button.tap()
+    expect(button).to_be_disabled()
+    button.tap(force=True)
+    held.pop().continue_()
+    expect(leads.notice("Carlos Teste desarquivado.")).to_be_visible()
+    page.wait_for_timeout(300)  # a queued second request would leave by now
+    assert held == [], "the second tap was sent too"
+    expect(leads.dialog).to_be_hidden()
+
+
+def test_j1_5_an_open_menu_does_not_hold_the_list(as_member, make_member):
+    ana = make_member("ana", name="Ana Exemplo")
+    services.create_lead(ana, name="Carlos Teste", responsible=ana, origin=Origin.EVENT)
+    leads = LeadsPage(as_member(ana))
+    leads.open()
+
+    leads.row("Carlos Teste").get_by_text("Mais").click()
+    leads.new_button.click()
+    leads.field("Nome").fill("Marina Exemplo")
+    leads.button("Cadastrar lead").click()
+    expect(leads.row("Marina Exemplo")).to_be_visible()
+
+
+def test_j1_6_the_phone_card_needs_no_label_for_code_and_name(as_member, make_member):
+    ana = make_member("ana", name="Ana Exemplo")
+    services.create_lead(ana, name="Carlos Teste", responsible=ana, origin=Origin.EVENT)
+    leads = LeadsPage(as_member(ana, **PHONE))
+    leads.open()
+
+    labels = leads.row("Carlos Teste").evaluate(
+        "row => [...row.cells].slice(0, 3).map(cell => getComputedStyle(cell, '::before').content)")
+    assert labels == ["none", "none", '"Interesse"']

@@ -7,7 +7,9 @@ Como criar uma tela
 3. The page view puts "live_version": live_version() in the context before reading; the rows view answers
    live_response(request, partial, lambda: ...). Filter the rows from request.GET; never name a filter `v`.
 4. Rows: "N de M" (p.count), empty state (p.empty), table.cartoes (table.mais with a menu), data-l on
-   every td; row actions in their own partial. Buttons: hx-get="..." hx-target="#ui-dialog".
+   every td (td.sem-rotulo where the phone card needs no label); row actions in their own partial.
+   Buttons: hx-get="..." hx-target="#ui-dialog". A button that posts from the row also has
+   hx-disable="this", so that a double tap sends one request.
 5. Form: a template that extends ui/dialog_form.html (blocks warning, fields, submit_label), fields drawn
    with ui/field.html. It posts to its own address. The view answers dialog(...) to show it (422 when
    refused) and saved("message") after writing: the dialog closes, lists refresh, the notice shows.
@@ -23,8 +25,9 @@ from django.db import models
 from django.http import HttpResponse
 from django.shortcuts import render
 
-from apps.core.templatetags.fmt import date_br
+from apps.core.templatetags.fmt import date_br, money
 
+CENTS = " (centavos)"  # how a money field's verbose_name ends
 STALE = "Outra pessoa alterou este registro. Confira os dados e salve de novo."
 
 
@@ -50,7 +53,7 @@ def saved(message):
 def posted_version(request) -> int:
     """The version the person was looking at; 0, which no record has, when missing or forged."""
     version = request.POST.get("version", "")
-    return int(version) if version.isdigit() else 0
+    return int(version) if version.isdecimal() else 0
 
 
 def _shown(field, value):
@@ -58,6 +61,10 @@ def _shown(field, value):
         return "—"
     if field.is_relation:
         return str(field.related_model._base_manager.filter(pk=value).first() or "—")
+    if isinstance(field, models.BooleanField):
+        return "sim" if value else "não"
+    if field.verbose_name.endswith(CENTS):
+        return money(value)
     if field.choices:
         return dict(field.flatchoices).get(value, value)
     if isinstance(field, models.DateField):
@@ -81,7 +88,7 @@ def history_rows(record, fields) -> list[dict]:
                 field = meta.get_field(name)
                 before, after = getattr(previous, field.attname), getattr(version, field.attname)
                 if before != after:
-                    label = str(field.verbose_name)
+                    label = str(field.verbose_name).removesuffix(CENTS)
                     changes.append((label[:1].upper() + label[1:], _shown(field, before), _shown(field, after)))
             was, archived = getattr(previous, "archived_at", None), getattr(version, "archived_at", None)
             if bool(was) != bool(archived):

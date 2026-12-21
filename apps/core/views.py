@@ -152,7 +152,7 @@ def team_edit(request, pk):
                 is_admin=posted_flag(request, "is_admin", not own),
                 is_diretoria=posted_flag(request, "is_diretoria", me.is_diretoria and not own),
                 is_cobranca=posted_flag(request, "is_cobranca", me.is_diretoria),
-                version=int(version) if version.isdigit() else 0)
+                version=int(version) if version.isdecimal() else 0)
         except accounts.AccountError as refused:
             error = str(refused)
         else:

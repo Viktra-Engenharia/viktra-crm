@@ -5,8 +5,8 @@
   <tr class="cab"><th>Lead</th><th>Nome</th><th>Interesse</th><th>Origem</th><th>Próximo contato</th><th>Último contato</th><th>Resp.</th><th></th></tr>
   {% for lead in leads %}
   <tr>
-    <td data-l="Lead"><span class="code">{{ lead.code }}</span>{% if lead.archived_at %} <span class="tag cold">arquivado</span>{% endif %}<div class="small muted">entrou {{ lead.created_at|relative_day }}</div></td>
-    <td data-l="Nome" class="larga">
+    <td data-l="Lead" class="sem-rotulo"><span class="code">{{ lead.code }}</span>{% if lead.archived_at %} <span class="tag cold">arquivado</span>{% endif %}<div class="small muted">entrou {{ lead.created_at|relative_day }}</div></td>
+    <td data-l="Nome" class="larga sem-rotulo">
       {% if lead.archived_at %}<b>{{ lead.name }}</b>{% else %}<button type="button" class="lnk nome" hx-get="{% url 'lead_edit' lead.pk %}" hx-target="#ui-dialog">{{ lead.name }}</button>{% endif %}
       <div class="small muted">{{ lead.phone }}{% if lead.phone and lead.city %} · {% endif %}{{ lead.city }}</div>
       {% if lead.note %}<div class="small muted">{{ lead.note }}</div>{% endif %}

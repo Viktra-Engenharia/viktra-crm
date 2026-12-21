@@ -187,3 +187,10 @@ def test_restoring_the_lead_of_someone_gone_asks_who_takes_over(client_of_ana, a
     assert "Escolha quem assume" in html and f'<option value="{ana.pk}">Ana Exemplo</option>' in html
     saved(client_of_ana.post(url("lead_restore", lead), {"version": 2, "responsible": ana.pk}))
     assert Lead.objects.get().responsible == ana
+
+
+@pytest.mark.parametrize("route, field", [("lead_archive", "version"), ("lead_restore", "responsible")])
+def test_a_forged_number_is_refused_not_a_crash(client_of_ana, ana, route, field):
+    lead = make_lead(ana)
+    response = client_of_ana.post(url(route, lead), {"reason": "Teste", field: "²"})
+    assert response.status_code == 422

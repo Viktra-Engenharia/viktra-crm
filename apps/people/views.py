@@ -216,7 +216,7 @@ def lead_restore(request, pk):
     """The row's button posts here; the dialog only opens when something stops the restore."""
     lead = _lead(pk)
     chosen = request.POST.get("responsible", "")
-    responsible = TeamMember.objects.filter(pk=chosen).first() if chosen.isdigit() else None
+    responsible = TeamMember.objects.filter(pk=chosen).first() if chosen.isdecimal() else None
     try:
         services.restore_lead(request.member, lead, posted_version(request), responsible=responsible)
     except StaleObject:

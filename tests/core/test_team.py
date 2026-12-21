@@ -260,6 +260,13 @@ def test_stale_edit_is_refused(login_as, make_member):
     assert state(person)[0] == "Joao"
 
 
+def test_forged_version_is_refused_not_a_crash(login_as, make_member):
+    person = make_member("joao")
+    client = login_as(make_member("ana", profile="admin"))
+    response = client.post(reverse("team_edit", args=[person.pk]), {"name": "Velho", "version": "²"}, follow=True)
+    assert "Outra pessoa alterou" in response.content.decode()
+
+
 def first_admin(**options):
     out = StringIO()
     call_command("create_first_admin", stdout=out, **options)
