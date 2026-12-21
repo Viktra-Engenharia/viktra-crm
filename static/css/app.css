@@ -516,3 +516,13 @@ p.count{text-align:right;margin:0 0 4px}
 #acts .more{margin-left:auto}
 /* a temperatura e o envio só aparecem quando valem */
 .modal:has(input[name=sent]:not(:checked)) .only-sent{display:none}
+/* venda na página do orçamento (apps/sales): contrato, forma de pagamento e Ganhar */
+.quote-contract{margin-top:16px}
+.quote-contract>h2 .tag{margin-left:4px;font-family:Montserrat,system-ui,sans-serif}
+.quote-plan{margin-top:4px}
+.plan-row{border:1px solid var(--line);margin:0 0 10px;padding:0 10px 10px;min-width:0}
+.plan-row legend{font:600 .72rem Montserrat;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.plan-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 12px;margin-bottom:8px}
+.plan-fields>div{min-width:0}
+.win-title{margin:18px 0 6px}
+.win-need{border-top:1px solid var(--line);padding:10px 0}

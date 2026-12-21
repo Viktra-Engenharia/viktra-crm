@@ -14,7 +14,7 @@ from django.utils import timezone
 from apps.core.audit import StaleObject, save_checked, use_actor
 from apps.core.models import TeamMember
 from apps.core.permissions import can_cancel_sale
-from apps.money.services import MoneyError, clear_billing, plan_total
+from apps.money.services import MoneyError, clear_billing, plan_total, save_payment_plan, split_plan
 from apps.people.models import Client, Lead
 from apps.people.services import (PeopleError, acting_member, check_fields, convert_lead, ensure_client_code,
                                   release_client_code)
@@ -61,6 +61,29 @@ def why_not_reopen(quote: Quote) -> str | None:
     if quote.status == Status.WON:
         return "Um orçamento ganho não se reabre: use Cancelar venda."
     return why_blocked(quote)
+
+
+def why_not_win(quote: Quote) -> str | None:
+    project = Project.objects.filter(quote=quote).first()
+    if quote.status == Status.WON and project:
+        return f"Este orçamento já foi ganho: gerou o projeto {project.code}."
+    return why_blocked(quote, open_only=True)
+
+
+def why_not_cancel_sale(actor: TeamMember, quote: Quote) -> str | None:
+    """§4.3: Admin or Diretoria only, and only a won quote."""
+    if not can_cancel_sale(actor):
+        return "Só Admin e Diretoria cancelam uma venda."
+    return why_blocked(quote) or (None if quote.status == Status.WON else "Só uma venda ganha pode ser cancelada.")
+
+
+def contract_status(quote: Quote) -> str:
+    """§4.3: a preparar, preparado, enviado, assinado."""
+    if quote.contract_signed_on:
+        return "assinado"
+    if quote.contract_sent_on:
+        return "enviado"
+    return "preparado" if quote.contract_prepared_on else "a preparar"
 
 
 def _lock_seen(quote: Quote, expected_version: int) -> Quote:
@@ -396,6 +419,35 @@ def win_quote(actor: TeamMember, quote: Quote, expected_version: int, *, closed_
 
 
 @_operation
+def win_filling_in(actor: TeamMember, quote: Quote, expected_version: int, *, closed_value: int,
+                   site: Site | None, technical_responsible: TeamMember | None = None,
+                   signed_on: date | None = None, plan: tuple[str, int, date] | None = None) -> Quote:
+    """§4.3: the win dialog, with what was missing filled in there. All of it is saved, or none.
+
+    The closed value goes to the quote first: the parcelas have to add up to it. signed_on counts only for a
+    contract not yet signed, and plan (forma, times, first due date) only while the parcelas do not add up.
+    """
+    quote = _lock_open(quote, expected_version)
+    if type(closed_value) is not int or closed_value <= 0:
+        raise SalesError("Informe o valor fechado.")
+    if quote.value != closed_value:
+        quote = update_quote(actor, quote, quote.version, value=closed_value)
+    if signed_on and not quote.contract_signed_on:
+        quote = save_contract(actor, quote, quote.version, model=quote.contract_model, link=quote.contract_link,
+                              prepared_on=quote.contract_prepared_on, sent_on=quote.contract_sent_on,
+                              signed_on=signed_on)
+    if plan and plan_total(quote) != closed_value:
+        method, times, first = plan
+        try:
+            save_payment_plan(actor, quote, quote.version, split_plan(method, closed_value, times, first))
+        except MoneyError as refused:
+            raise SalesError(str(refused)) from None
+        quote = Quote.all_objects.get(pk=quote.pk)
+    return win_quote(actor, quote, quote.version, closed_value=closed_value, site=site,
+                     technical_responsible=technical_responsible)
+
+
+@_operation
 def cancel_sale(actor: TeamMember, quote: Quote, expected_version: int, *, reason: str) -> Quote:
     """§4.3: Admin or Diretoria only; archives the project, stops collection and may remove the CLI code."""
     if not can_cancel_sale(actor):
@@ -404,8 +456,7 @@ def cancel_sale(actor: TeamMember, quote: Quote, expected_version: int, *, reaso
     if not reason:
         raise SalesError("Escreva o motivo do cancelamento.")
     quote = _lock(quote, expected_version)
-    if quote.status != Status.WON:
-        raise SalesError("Só uma venda ganha pode ser cancelada.")
+    _refuse(why_not_cancel_sale(actor, quote))
     client = Client.all_objects.select_for_update(no_key=True).get(pk=quote.client_id)
     quote.status, quote.status_note = Status.CANCELLED, reason
     _save(quote, expected_version)

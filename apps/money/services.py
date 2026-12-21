@@ -3,6 +3,7 @@
 The views only call these. Money is in centavos. expected_version is the version the person saw: anything newer
 raises StaleObject. Cobrança and Diretoria handle payments and cobranças; only Diretoria sees costs and cash.
 """
+from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from functools import wraps
@@ -16,6 +17,7 @@ from django.utils import timezone
 from apps.core.audit import StaleObject, save_checked, use_actor
 from apps.core.models import TeamMember
 from apps.core.permissions import can_collect, can_see_costs
+from apps.core.templatetags.fmt import money as shown  # "R$" never breaks away from the number
 from apps.money.models import AdvanceApproval, Installment, Payment, PaymentMethod, Purchase, QuoteCost
 from apps.projects.models import NoticeKind, Project
 from apps.sales.models import Quote, Status
@@ -154,6 +156,65 @@ def split_value(total: int, times: int) -> list[int]:
     return [base + (index < rest) for index in range(times)]
 
 
+def monthly_dates(first: date, times: int) -> list[date]:
+    """§4.7: the same day each month, or its last day when the month is shorter."""
+    _require(_day(first) and first.year <= 9000, "Confira o primeiro vencimento.")
+    dates = []
+    for later in range(times):
+        years, month = divmod(first.month - 1 + later, 12)
+        year, month = first.year + years, month + 1
+        dates.append(date(year, month, min(first.day, monthrange(year, month)[1])))
+    return dates
+
+
+def split_plan(method: str, total: int, times: int, first: date) -> list[InstallmentInput]:
+    """§4.7: `total` in `times` monthly parcelas of one forma, to be saved by save_payment_plan."""
+    return [InstallmentInput(method, value, due)
+            for value, due in zip(split_value(total, times), monthly_dates(first, times))]
+
+
+@_as_stored
+def why_not_change_plan(actor: TeamMember, quote: Quote) -> str | None:
+    """§4.7 and §4.8: why the actor cannot change the forma de pagamento; None if they can."""
+    if actor is None:
+        return "Entre com a sua conta para continuar."
+    current = Quote.all_objects.get(pk=quote.pk)
+    if current.is_archived or current.status not in (Status.OPEN, Status.WON):
+        return "Só dá para combinar o pagamento de um orçamento em andamento ou ganho."
+    locked = ((current.status == Status.WON and Installment.objects.filter(quote=current).exists())
+              or _money_moved(current))
+    return PLAN_LOCKED if locked and not can_collect(actor) else None
+
+
+@_as_stored
+def summary_of(actor: TeamMember, quote: Quote) -> str:
+    """The forma de pagamento in one line, by forma; empty when there is none the actor may see."""
+    totals = {}
+    for p in installments_of(actor, quote).order_by("due_date", "pk"):
+        times, value = totals.get(p.method, (0, 0))
+        totals[p.method] = times + 1, value + p.value
+    return " + ".join(f"{PaymentMethod(method).label} {times}x {shown(value)}"
+                      for method, (times, value) in totals.items())
+
+
+@_as_stored
+def statement_of(actor: TeamMember, quote: Quote) -> list[Installment]:
+    """§4.7 and §4.8: the parcelas with `paid` and `state`, only for who may collect."""
+    if not can_collect(actor):
+        return []
+    found = list(Installment.objects.filter(quote=quote).order_by("due_date", "pk").annotate(
+        paid=Sum("payments__value", filter=Q(payments__reversed_on__isnull=True), default=0)))
+    status, today = Quote.all_objects.values_list("status", flat=True).get(pk=quote.pk), timezone.localdate()
+    for p in found:
+        if p.paid >= p.value:
+            p.state = "Paga"
+        elif status == Status.WON and p.due_date < today:
+            p.state = "Vencida"
+        else:
+            p.state = "Paga em parte" if p.paid else "A vencer"
+    return found
+
+
 @transaction.atomic
 @_as_stored
 def save_payment_plan(actor: TeamMember, quote: Quote, expected_version: int,
@@ -170,8 +231,10 @@ def save_payment_plan(actor: TeamMember, quote: Quote, expected_version: int,
         _require(not quote.is_archived and quote.status in (Status.OPEN, Status.WON),
                  "Só dá para combinar o pagamento de um orçamento em andamento ou ganho.")
         current = {p.pk: p for p in Installment.objects.select_for_update().filter(quote=quote)}
-        locked = (quote.status == Status.WON and current) or _money_moved(quote)
-        _require(can_collect(actor) or not locked, PLAN_LOCKED)
+        refused = why_not_change_plan(actor, quote)
+        _require(not refused, refused)
+        _require(len(installments) <= MAX_INSTALLMENTS,
+                 f"A forma de pagamento pode ter até {MAX_INSTALLMENTS} parcelas.")
         _require(installments or quote.status != Status.WON, "Um orçamento ganho precisa ter forma de pagamento.")
         _require(quote.value > 0 or not installments,
                  "Informe o valor do orçamento antes de combinar o pagamento.")

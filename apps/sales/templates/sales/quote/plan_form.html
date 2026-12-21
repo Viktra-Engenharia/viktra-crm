@@ -1,0 +1,20 @@
+{# "Adicionar" and "Remover" post the dialog back without saving: formnovalidate, the other fields may be blank. #}
+{% extends "ui/dialog_form.html" %}
+{% load fmt %}
+{% block fields %}
+<p class="small muted">Valor do orçamento <b class="nw">{{ quote.value|money }}</b>. As alterações só valem ao salvar.</p>
+<input type="hidden" name="rows" value="{{ form.rows|length }}">
+<div class="grid g2">{% include "ui/field.html" with field=form.split.method %}{% include "ui/field.html" with field=form.split.total %}{% include "ui/field.html" with field=form.split.times %}{% include "ui/field.html" with field=form.split.first %}</div>
+<p><button type="submit" name="step" value="add" class="btn sec sm" formnovalidate>Adicionar</button></p>
+{% for row in form.rows %}
+<fieldset class="plan-row">
+  <legend>Parcela {{ forloop.counter }}</legend>
+  {{ row.installment }}
+  <div class="plan-fields">{% include "ui/field.html" with field=row.method %}{% include "ui/field.html" with field=row.value %}{% include "ui/field.html" with field=row.due_date %}</div>
+  <button type="submit" name="remove" value="{{ forloop.counter0 }}" class="btn ghost sm" formnovalidate aria-label="Remover a parcela {{ forloop.counter }}">Remover</button>
+</fieldset>
+{% empty %}
+<p class="empty">Nenhuma parcela ainda. Preencha acima e use <b>Adicionar</b>.</p>
+{% endfor %}
+<p class="small">Soma <b class="nw">{{ form.total|money }}</b> de <span class="nw">{{ quote.value|money }}</span>{% if form.over %} · passa <b class="nw">{{ form.over|money }}</b>{% else %} · faltam <b class="nw">{{ form.missing|money }}</b>{% endif %}</p>
+{% endblock %}

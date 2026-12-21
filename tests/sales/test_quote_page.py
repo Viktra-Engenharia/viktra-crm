@@ -20,7 +20,8 @@ from tests.sales.test_services import act, agree, fresh, make_site, new_quote, s
 pytestmark = pytest.mark.django_db
 
 PAGE_ROUTES = ["orcamento", "orcamento_linhas", "quote_edit", "quote_drive", "quote_strategy", "quote_freeze",
-               "quote_lose", "quote_reopen", "quote_archive", "quote_restore", "checklist_add"]
+               "quote_lose", "quote_reopen", "quote_archive", "quote_restore", "checklist_add", "quote_contract",
+               "quote_plan", "quote_win", "quote_cancel_sale"]
 ITEM_ROUTES = ["checklist_mark", "checklist_remove"]
 
 

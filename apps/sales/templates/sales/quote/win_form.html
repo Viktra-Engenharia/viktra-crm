@@ -1,0 +1,26 @@
+{% extends "ui/dialog_form.html" %}
+{% load fmt %}
+{% block fields %}
+<p>O orçamento fica registrado como <b>ganho</b> e <b>gera um projeto</b> no pós-venda.{% if not quote.client.is_client %} <b>{{ quote.client.psp_code }}</b> recebe também o código de cliente (CLI).{% endif %}</p>
+{% include "ui/field.html" with field=form.closed_value %}
+<p class="small muted">Confira com o orçamento aprovado pelo cliente. Este valor conta para a meta e vira o valor do projeto.</p>
+{% include "ui/field.html" with field=form.site %}
+<p class="small muted">O empreendimento sem serviço fechado vira obra (ganha o código OBR).</p>
+{% include "ui/field.html" with field=form.technical_responsible %}
+<h3 class="win-title">Obrigatório para virar projeto</h3>
+<div class="win-need">
+  <span class="tag {% if form.signed_on_stored %}ok{% else %}alta{% endif %}">{% if form.signed_on_stored %}ok{% else %}falta{% endif %}</span> <b>Contrato assinado</b>
+  {% if form.signed_on_stored %}<div class="small muted">Assinado em {{ form.signed_on_stored|date_br }}.</div>
+  {% else %}{% include "ui/field.html" with field=form.signed_on %}{% endif %}
+</div>
+<div class="win-need">
+  <span class="tag {% if form.plan_ok %}ok{% else %}alta{% endif %}">{% if form.plan_ok %}ok{% else %}falta{% endif %}</span> <b>Forma de pagamento</b>
+  {% if form.summary %}<div class="small muted">{{ form.summary }}</div>{% endif %}
+  {% if form.locked %}<p class="note">{{ form.locked }}{% if not form.plan_ok %} Peça a quem é da Cobrança ou da Diretoria para informá-la.{% endif %}</p>
+  {% else %}
+  <p class="small muted">{% if form.plan_ok %}Só preencha se o valor fechado for outro: as parcelas são refeitas.{% else %}As parcelas somam o valor fechado, uma por mês. Para misturar formas, use <b>Forma de pagamento</b> na página do orçamento.{% endif %}</p>
+  <div class="grid g3">{% include "ui/field.html" with field=form.method %}{% include "ui/field.html" with field=form.times %}{% include "ui/field.html" with field=form.first %}</div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block submit_label %}{{ submit }}{% endblock %}

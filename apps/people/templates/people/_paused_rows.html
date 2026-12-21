@@ -12,8 +12,9 @@
     </td>
     <td data-l="{% if tab == "perdidos" %}Orçamentos perdidos{% else %}Orçamentos congelados{% endif %}" class="larga small">
       {% for quote in prospect.paused %}
-      <div style="margin-bottom:6px"><span class="code">{{ quote.code }}</span> {{ quote.title }} · <span class="nw">{{ quote.value|money }}</span>
+      <div style="margin-bottom:6px"><a class="code" href="{% url 'orcamento' quote.pk %}">{{ quote.code }}</a> {{ quote.title }} · <span class="nw">{{ quote.value|money }}</span>
         <div class="muted">{% if tab == "perdidos" %}<b>{% if quote.status == "lost" %}{{ quote.get_loss_class_display }}{% else %}{{ quote.get_status_display }}{% endif %}</b>{% if quote.status_note %} · {% endif %}{% endif %}{{ quote.status_note }}{% if quote.resume_on %} · retomar {{ quote.resume_on|date_br }}{% endif %}</div>
+        <button type="button" class="btn ghost sm" hx-get="{% url 'quote_reopen' quote.pk %}" hx-target="#ui-dialog" aria-label="Reabrir {{ quote.code }}">Reabrir</button>
       </div>
       {% endfor %}
     </td>

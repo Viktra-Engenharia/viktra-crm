@@ -15,6 +15,10 @@ ROUTES = {
     "quote_freeze": "member",
     "quote_lose": "member",
     "quote_reopen": "member",
+    "quote_contract": "member",
+    "quote_plan": "member",  # who may change it: money.why_not_change_plan
+    "quote_win": "member",
+    "quote_cancel_sale": "member",  # Admin and Diretoria: services.why_not_cancel_sale
     "quote_archive": "member",
     "quote_restore": "member",
     "checklist_add": "member",

@@ -1,0 +1,23 @@
+{# Read only, for Cobrança and Diretoria. Receiving payments joins here later. #}
+{% load fmt %}
+<div class="card">
+  {% if plan_differs %}<div class="warn quote-block">As parcelas somam <b class="nw">{{ plan_total|money }}</b> e o orçamento é <b class="nw">{{ quote.value|money }}</b>. Ajuste a forma de pagamento.</div>{% endif %}
+  {% if parcelas %}
+  <p>Recebido <b class="nw">{{ paid|money }}</b> de <span class="nw">{{ quote.value|money }}</span> · faltam <span class="nw">{{ balance|money }}</span></p>
+  <table class="cartoes">
+    <tr class="cab"><th>Parcela</th><th>Forma</th><th>Vencimento</th><th>Valor</th><th>Pago</th><th>Situação</th></tr>
+    {% for parcela in parcelas %}
+    <tr>
+      <td data-l="Parcela" class="sem-rotulo"><span class="code">{{ parcela.code }}</span></td>
+      <td data-l="Forma">{{ parcela.get_method_display }}</td>
+      <td data-l="Vencimento">{{ parcela.due_date|date_br }}</td>
+      <td data-l="Valor"><span class="nw">{{ parcela.value|money }}</span></td>
+      <td data-l="Pago">{% if parcela.paid %}<span class="nw">{{ parcela.paid|money }}</span>{% else %}—{% endif %}</td>
+      <td data-l="Situação"><span class="tag {% if parcela.state == "Paga" %}ok{% elif parcela.state == "Vencida" %}alta{% elif parcela.state == "Paga em parte" %}media{% else %}cold{% endif %}">{{ parcela.state }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if quote.status == "open" %}<p class="note">O pagamento só pode ser registrado depois que o orçamento for ganho.</p>
+  {% elif quote.status == "cancelled" %}<p class="note">Venda cancelada: as parcelas não são mais cobradas. O que já foi recebido continua registrado.</p>{% endif %}
+  {% else %}<p class="empty">Nenhuma forma de pagamento combinada.</p>{% endif %}
+</div>

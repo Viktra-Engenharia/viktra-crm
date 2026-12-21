@@ -1,4 +1,7 @@
-"""The page of one quote (system design §4.2). Reads here; every write is a call to services.py or checklists.py."""
+"""The page of one quote (system design §4.2 and §4.3). Reads here; every write is a call to services.py,
+checklists.py or money."""
+from functools import partial
+
 from django.db.models import Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
@@ -8,8 +11,10 @@ from django.views.decorators.http import require_POST
 from apps.core.audit import StaleObject
 from apps.core.live import live_response, live_version
 from apps.core.models import TeamMember
+from apps.core.permissions import can_cancel_sale, can_collect
 from apps.core.screens import STALE, as_id, dialog, history_rows, posted_version, refusal, saved
 from apps.core.templatetags.fmt import date_br
+from apps.money import services as money
 from apps.projects.models import Project
 from apps.sales import checklists, quote_forms, services
 from apps.sales.catalogs import ServiceType
@@ -33,8 +38,10 @@ def _content(request, pk):
     """Everything the page shows. Later slices add their cards here."""
     quote = _quote(pk)
     client = quote.client
+    member = request.member
+    collects = can_collect(member)
     tab = request.GET.get("aba")
-    tab = tab if tab in TABS else TABS[0]
+    tab = tab if tab in TABS or (tab == "pagamento" and collects) else TABS[0]
     archived = quote.is_archived
     current = Stage.values.index(quote.stage)
 
@@ -55,7 +62,16 @@ def _content(request, pk):
         "contacts": contacts, "meeting_kinds": MEETING_KINDS,
         "items": items, "done_items": sum(item.done for item in items),
         "read_only": checklists.why_read_only(quote),
+        "contract_status": services.contract_status(quote), "collects": collects,
+        "plan_summary": money.summary_of(member, quote),
+        "may_plan": money.why_not_change_plan(member, quote) is None,
+        "can_cancel_sale": quote.status == Status.WON and not archived and can_cancel_sale(member),
     }
+    if tab == "pagamento":
+        lines = money.statement_of(member, quote)
+        total, paid = sum(p.value for p in lines), sum(p.paid for p in lines)
+        content.update(parcelas=lines, plan_total=total, paid=paid, balance=max(0, quote.value - paid),
+                       plan_differs=bool(lines) and total != quote.value)
     if quote.status == Status.WON:
         content["project"] = Project.all_objects.filter(quote=quote).order_by("-pk").first()
     if quote.status == Status.LOST:
@@ -97,6 +113,9 @@ def _quote_dialog(request, pk, title, form_class, *, why_not, write, template="s
                 return saved(write(request.member, quote, version, form.changes()))
             except StaleObject:
                 quote = _quote(pk)
+                why = why_not(quote)
+                if why:  # a second tap of Ganhar, say: what the other save did is the answer
+                    return refusal(request, heading, why)
                 form, version, error = form_class(quote=quote), quote.version, STALE
             except services.SalesError as refused:
                 error = str(refused)
@@ -200,6 +219,90 @@ def quote_restore(request, pk):
     return dialog(request, "sales/quote/restore_form.html", {
         "title": f"Desarquivar {quote.code}", "quote": quote, "version": quote.version,
         "people": TeamMember.objects.filter(active=True)}, error=error)
+
+
+# --- the sale: contract, forma de pagamento, Ganhar and Cancelar venda ---
+
+def quote_contract(request, pk):
+    def write(member, quote, version, changes):
+        services.save_contract(member, quote, version, **changes)
+        return "Dados do contrato salvos."
+    return _quote_dialog(request, pk, "Dados do contrato", quote_forms.ContractForm, why_not=_why_not_open,
+                         write=write, template="sales/quote/contract_form.html")
+
+
+def quote_plan(request, pk):
+    """The forma de pagamento. "Adicionar" and "Remover" only change the dialog; "Salvar" writes."""
+    quote = _quote(pk)
+    title = f"Forma de pagamento · {quote.code}"
+    why = money.why_not_change_plan(request.member, quote)
+    if not why and not quote.value:
+        why = "Informe o valor do orçamento antes de combinar o pagamento."
+    if why:
+        return refusal(request, title, why)
+    current = list(money.installments_of(request.member, quote))
+    version, error = quote.version, None
+    if request.method != "POST":
+        form = quote_forms.PlanForm.of(quote, current)
+    else:
+        form = quote_forms.PlanForm(request.POST, quote=quote)
+        version = posted_version(request)
+        removed = as_id(request.POST.get("remove"))
+        try:
+            if removed is not None:
+                form = form.removing(removed)
+            elif request.POST.get("step") == "add":
+                form = form.adding()
+            else:
+                parcelas = form.to_save(current)
+                if parcelas is not None:
+                    money.save_payment_plan(request.member, quote, version, parcelas)
+                    return saved("Forma de pagamento salva.")
+        except StaleObject:
+            quote = _quote(pk)
+            current = list(money.installments_of(request.member, quote))
+            form, version, error = quote_forms.PlanForm.of(quote, current), quote.version, STALE
+        except money.MoneyError as refused:
+            error = str(refused)
+    return dialog(request, "sales/quote/plan_form.html", {
+        "title": title, "form": form, "quote": quote, "version": version}, error=error)
+
+
+def _win_message(quote, site_was_work, was_client):
+    """What winning did, read after it."""
+    won = _quote(quote.pk)
+    project = Project.objects.get(quote=won)
+    message = f"Ganho! {won.code} gerou o projeto {project.code}."
+    if not site_was_work:
+        message += f" {won.site.emp_code} virou a obra {won.site.obr_code}."
+    if not was_client:
+        message += f" {won.client.psp_code} agora também é {won.client.cli_code}."
+    return message
+
+
+def quote_win(request, pk):
+    quote = _quote(pk)
+    title = "Ganhar"
+    if services.why_not_win(quote) is None and not quote_forms.places_of(quote).exists():
+        return dialog(request, "sales/quote/win_no_site.html", {"title": f"{title} · {quote.code}"})
+
+    def write(member, quote, version, changes):
+        site, was_client = changes["site"], quote.client.is_client
+        was_work = site is not None and site.is_work
+        services.win_filling_in(member, quote, version, **changes)
+        return _win_message(quote, was_work, was_client)
+    return _quote_dialog(request, pk, title, partial(quote_forms.WinForm, member=request.member),
+                         why_not=services.why_not_win, write=write, template="sales/quote/win_form.html",
+                         submit="Confirmar ganho")
+
+
+def quote_cancel_sale(request, pk):
+    def write(member, quote, version, changes):
+        services.cancel_sale(member, quote, version, **changes)
+        return f"Venda {quote.code} cancelada."
+    return _quote_dialog(request, pk, "Cancelar venda", quote_forms.CancelForm,
+                         why_not=partial(services.why_not_cancel_sale, request.member), write=write,
+                         template="sales/quote/cancel_form.html", submit="Cancelar venda")
 
 
 # --- the checklist ---
