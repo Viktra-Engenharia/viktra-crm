@@ -1,0 +1,17 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+{% if lead %}
+<p>O lead <span class="code">{{ lead.code }}</span> vira prospect ao criar o orçamento e <b>sai da lista de Leads</b>.</p>
+{% else %}
+{% include "ui/field.html" with field=form.client %}
+<div id="quote-site">{% include "sales/_quote_sites.html" %}</div>
+{% endif %}
+{% include "ui/field.html" with field=form.title %}
+{% include "ui/field.html" with field=form.service %}
+<div class="grid g2">{% include "ui/field.html" with field=form.stage %}{% include "ui/field.html" with field=form.priority %}</div>
+<div class="only-negotiating grid g2">{% include "ui/field.html" with field=form.temperature %}{% include "ui/field.html" with field=form.sent_on %}</div>
+<div class="grid g2">{% include "ui/field.html" with field=form.value %}{% include "ui/field.html" with field=form.drive_link %}</div>
+{% include "ui/field.html" with field=form.responsible %}
+{% include "ui/field.html" with field=form.strategy %}
+{% endblock %}
+{% block submit_label %}Criar orçamento{% endblock %}

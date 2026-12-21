@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load live static %}
+{% block title %}Orçamentos{% endblock %}
+{% block content %}
+{% url "quote_new" as new_url %}
+{% include "ui/page_header.html" with title="Orçamentos" help="Do primeiro contato ao fechamento." action_label="+ Orçamento" action_url=new_url %}
+<div class="card">
+  {% url "orcamentos_tabs" as tabs_url %}
+  {% with tabs_url=tabs_url|add:"?aba="|add:aba %}<div {% live_region tabs_url %}>{% include "sales/_quote_tabs.html" %}</div>{% endwith %}
+  {% url "orcamentos_rows" as rows_url %}
+  {% include "ui/filters.html" with search_placeholder="Cliente, código, título ou endereço" %}
+  <div {% live_region rows_url include="#filtros" %}>{% include rows_template %}</div>
+</div>
+{% endblock %}
+{% block scripts %}{% if aba == "kanban" %}
+<script src="{% static 'js/vendor/sortable.min.js' %}"></script>
+<script src="{% static 'js/kanban.js' %}"></script>
+{% endif %}{% endblock %}

@@ -1,0 +1,2 @@
+{% if form.chosen.is_client %}<div class="warn">{{ form.chosen.name }} <b>já é cliente</b> ({{ form.chosen.cli_code }}). Não é o primeiro contato: veja o histórico antes de ligar.</div>{% endif %}
+{% include "ui/field.html" with field=form.site %}

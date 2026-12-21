@@ -1,0 +1,36 @@
+{% load fmt %}
+<p class="count muted small">{{ quotes|length }} de {{ total }}</p>
+<div class="grid quote-totals">
+  <div class="card kpi"><div class="lbl">Fechado</div><div class="num">{{ closed_total|money }}</div></div>
+  {% if collects %}
+  <div class="card kpi"><div class="lbl">Recebido</div><div class="num">{{ paid_total|money }}</div></div>
+  <div class="card kpi"><div class="lbl">A receber</div><div class="num">{{ balance_total|money }}</div></div>
+  <div class="card kpi"><div class="lbl">Vencido (já incluído em A receber)</div><div class="num">{{ overdue_total|money }}</div></div>
+  {% endif %}
+</div>
+{% if quotes %}
+<table class="cartoes lista-orc">
+  <tr class="cab"><th>Orçamento</th><th>Cliente</th><th>Título</th><th class="right">Valor</th>{% if collects %}<th class="right">Pago</th><th>Pagamento</th>{% endif %}<th>Ganho em</th><th>Gerou o projeto</th></tr>
+  {% for quote in quotes %}
+  <tr>
+    <td data-l="Orçamento" class="sem-rotulo nowrap-wide"><a class="code" href="/orcamentos/{{ quote.pk }}">{{ quote.code }}</a></td>
+    <td data-l="Cliente" class="larga sem-rotulo"><b>{{ quote.client.name }}</b></td>
+    <td data-l="Título" class="larga"><a href="/orcamentos/{{ quote.pk }}">{{ quote.title }}</a></td>
+    <td data-l="Valor" class="right"><span class="nw">{{ quote.value|money }}</span></td>
+    {% if collects %}
+    <td data-l="Pago" class="right"><span class="nw">{{ quote.receipts.paid|money }}</span></td>
+    <td data-l="Pagamento">
+      {% with state=quote.receipts.state %}
+      {% if state == "paid" %}<span class="tag ok">Pago</span>{% elif state == "partial" %}<span class="tag media">Pago parcialmente</span>{% elif state == "unpaid" %}<span class="tag navy">Nada pago</span>{% else %}<span class="tag cold">Sem forma de pagamento</span>{% endif %}
+      {% endwith %}
+      {% if quote.receipts.late %} <span class="tag alta">{{ quote.receipts.late }} vencida{{ quote.receipts.late|pluralize }}</span>{% endif %}
+    </td>
+    {% endif %}
+    <td data-l="Ganho em" class="small">{{ quote.closed_on|date_br }}</td>
+    <td data-l="Gerou o projeto" class="small">{% for project in quote.projects.all %}{% if not project.archived_at %}<span class="code">{{ project.code }}</span>{% endif %}{% empty %}—{% endfor %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="empty">{% if total %}Nenhum orçamento com esses filtros.{% else %}Nenhum orçamento ganho ainda.{% endif %}</p>
+{% endif %}

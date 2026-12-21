@@ -40,6 +40,17 @@ class InstallmentInput:
 
 
 @dataclass(frozen=True)
+class Receipts:
+    """What came in and is still to come of one won quote."""
+
+    state: str  # "none" (no parcelas), "unpaid", "partial" or "paid"
+    paid: int
+    balance: int
+    overdue: int  # part of the balance already past its due date
+    late: int  # how many parcelas are overdue
+
+
+@dataclass(frozen=True)
 class CashLine:
     on: date
     description: str
@@ -257,6 +268,25 @@ def outstanding_balance(quote: Quote) -> int:
     paid = Payment.objects.filter(installment__quote_id=quote.pk, reversed_on=None).aggregate(
         total=Sum("value", default=0))["total"]
     return max(0, current["value"] - paid)
+
+
+@_as_stored
+def receipts_of(actor: TeamMember, quotes) -> dict[int, Receipts]:
+    """§4.7 and §4.8: the receipts of won quotes by quote pk, in one query; nothing for who may not collect."""
+    if not can_collect(actor):
+        return {}
+    parcelas = {}
+    for p in (Installment.objects.filter(quote__in=quotes)
+              .annotate(paid=Sum("payments__value", filter=Q(payments__reversed_on__isnull=True), default=0))):
+        parcelas.setdefault(p.quote_id, []).append(p)
+    today, found = timezone.localdate(), {}
+    for quote in quotes:
+        own = parcelas.get(quote.pk, [])
+        paid = sum(p.paid for p in own)
+        late = [p.value - p.paid for p in own if p.due_date < today and p.value > p.paid]
+        state = "paid" if paid >= quote.value else "partial" if paid else "unpaid" if own else "none"
+        found[quote.pk] = Receipts(state, paid, max(0, quote.value - paid), sum(late), len(late))
+    return found
 
 
 @transaction.atomic

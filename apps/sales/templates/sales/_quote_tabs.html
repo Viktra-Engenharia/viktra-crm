@@ -1,0 +1,5 @@
+{# The two lists and the Kanban: plain links, so the menu stays on Orçamentos. #}
+<nav class="abas" aria-label="Abas de Orçamentos">
+  {% for tab in tabs %}<a href="{% url 'orcamentos' %}{% if tab.key %}?aba={{ tab.key }}{% endif %}"{% if tab.on %} class="on" aria-current="page"{% endif %}>{{ tab.label }}{% if tab.count is not None %} ({{ tab.count }}){% endif %}</a>{% endfor %}
+</nav>
+<p class="small quote-paused"><a href="{% url 'leads' %}?aba=congelados">Prospects com orçamento congelado ou perdido estão em Leads ({{ paused }}) →</a></p>

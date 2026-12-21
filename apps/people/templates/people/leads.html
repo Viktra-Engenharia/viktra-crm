@@ -11,7 +11,7 @@
   {% if tab == "leads" %}
   {% include "ui/filters.html" with search_placeholder="Nome, código, telefone ou observação" %}
   <div {% live_region rows_url include="#filtros" %}>{% include "people/_lead_rows.html" %}</div>
-  <p class="note">Quando o lead vira prospect, ele <b>sai desta lista</b>: os dados e os contatos passam para o cadastro do prospect (PSP).</p>
+  <p class="note">Quando o lead vira prospect, ele <b>sai desta lista</b>: os dados e os contatos passam para o cadastro do prospect (PSP). Criar um orçamento também faz a conversão, porque orçamento só existe para prospect.</p>
   {% else %}
   {% include "ui/filters.html" with search_placeholder="Prospect, código, orçamento ou motivo" %}
   <div {% live_region rows_url include="#filtros" %}>{% include "people/_paused_rows.html" %}</div>
