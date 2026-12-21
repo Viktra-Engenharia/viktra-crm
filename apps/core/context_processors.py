@@ -27,6 +27,8 @@ AREAS = {
 # The start page is left out: it serves both sides, so it keeps the one the person was in.
 ROUTE_AREAS = {route: area for area, value in AREAS.items()
                for _, _, route in value["items"] if route != "home"}
+# The page of one record belongs to the menu item of its list.
+DETAIL_PAGES = {"orcamento": "orcamentos"}
 # Who will be able to open a screen that has no route yet; once it exists, its access.py decides.
 PLANNED = {"fluxo": "director"}
 
@@ -42,6 +44,7 @@ def nav(request):
     member = getattr(request, "member", None)
     match = request.resolver_match
     current = match.view_name if match else None
+    current = DETAIL_PAGES.get(current, current)
     area = request.GET.get("area")
     if area not in AREAS:
         area = ROUTE_AREAS.get(current) or getattr(member, "last_area", None)

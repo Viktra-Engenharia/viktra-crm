@@ -1,0 +1,14 @@
+{% extends "ui/dialog_form.html" %}
+{% load fmt %}
+{% block fields %}
+{% include "ui/field.html" with field=form.drive_link %}
+{% include "ui/field.html" with field=form.value %}
+{% if form.sent %}
+<label class="check">{{ form.sent }} {{ form.sent.label }}</label>
+<div class="only-sent">
+  <div class="grid g2">{% include "ui/field.html" with field=form.sent_on %}{% include "ui/field.html" with field=form.temperature %}</div>
+  <p class="small muted">Enviado ao cliente, o orçamento passa para <b>Em negociação</b>.</p>
+</div>
+{% else %}<p class="small muted">Enviado ao cliente em {{ quote.sent_on|date_br }}.</p>{% endif %}
+<p class="note">O arquivo fica no Drive da Viktra; o CRM guarda o link e o valor. A aba Evolução guarda os valores anteriores.</p>
+{% endblock %}

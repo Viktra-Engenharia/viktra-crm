@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% load live %}
+{% block title %}{{ quote.code }}{% endblock %}
+{% block content %}
+{% url "orcamento_linhas" quote.pk as rows_url %}
+{% with address=rows_url|add:"?aba="|add:tab %}<div {% live_region address %}>{% include "sales/quote/_body.html" %}</div>{% endwith %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p>O orçamento volta para as listas.</p>
+{% if quote.status == "open" and not quote.responsible.active %}
+<label for="responsible">Responsável</label>
+<select id="responsible" name="responsible" required>
+  <option value="">— escolha —</option>
+  {% for person in people %}<option value="{{ person.pk }}">{{ person.name }}</option>{% endfor %}
+</select>
+{% endif %}
+{% endblock %}
+{% block submit_label %}Desarquivar{% endblock %}

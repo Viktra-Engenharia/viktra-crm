@@ -41,7 +41,7 @@ def create_items(actor: TeamMember, quote: Quote) -> list[QuoteChecklistItem]:
     _require_member(actor)
     with transaction.atomic(), use_actor(actor):
         stored = _lock_quote(quote.pk)
-        if _why_read_only(stored) is None:
+        if why_read_only(stored) is None:
             _sync(stored, template_items(stored.service_type))
         return list(QuoteChecklistItem.objects.filter(quote=stored))
 
@@ -133,17 +133,22 @@ def _lock_quote(pk):
     return Quote.all_objects.select_for_update(no_key=True).get(pk=pk)
 
 
-def _why_read_only(quote):
+def why_read_only(quote):
+    """Why the checklist is read only; None while it may change."""
     if quote.is_archived:
-        return "arquivado"
-    return None if quote.status in EDITABLE_STATUSES else Status(quote.status).label.lower()
+        word = "arquivado"
+    elif quote.status in EDITABLE_STATUSES:
+        return None
+    else:
+        word = Status(quote.status).label.lower()
+    return f"Este orçamento está {word}: a checklist é só para consulta."
 
 
 def _editable_quote(pk):
     quote = _lock_quote(pk)
-    why = _why_read_only(quote)
+    why = why_read_only(quote)
     if why:
-        raise ChecklistError(f"Este orçamento está {why}: a checklist é só para consulta.")
+        raise ChecklistError(why)
     return quote
 
 

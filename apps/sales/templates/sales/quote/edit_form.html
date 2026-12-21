@@ -1,0 +1,14 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+{% include "ui/field.html" with field=form.title %}
+<div class="grid g2">{% include "ui/field.html" with field=form.service_type %}{% include "ui/field.html" with field=form.value %}</div>
+<div class="grid g2">{% include "ui/field.html" with field=form.stage %}{% include "ui/field.html" with field=form.priority %}</div>
+<div class="only-negotiating">{% include "ui/field.html" with field=form.temperature %}</div>
+<div{% if not quote.sent_on %} class="only-negotiating"{% endif %}>{% include "ui/field.html" with field=form.sent_on %}</div>
+<div class="grid g2">{% include "ui/field.html" with field=form.responsible %}{% include "ui/field.html" with field=form.origin %}</div>
+{% include "ui/field.html" with field=form.site %}
+{% include "ui/field.html" with field=form.drive_link %}
+{% include "ui/field.html" with field=form.strategy %}
+{% if quote.status == "won" %}<p class="note">O valor, o tipo e o local de um orçamento ganho não mudam: o projeto nasceu deles.</p>{% endif %}
+{% endblock %}
+{% block submit_label %}{{ submit }}{% endblock %}

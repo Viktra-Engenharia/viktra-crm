@@ -1,0 +1,18 @@
+{# Forma de pagamento and Contrato join here in a later slice. #}
+{% load fmt %}
+<div class="card">
+  <div class="kv">
+    <div><div class="k">Prospect / cliente</div><div class="v">{{ client.name }} <span class="code">{{ client.cli_code|default:client.psp_code }}</span>{% if client.is_client %} <span class="tag ok">Já é cliente</span>{% endif %}</div></div>
+    <div><div class="k">Telefone</div><div class="v">{{ client.phone|default:"—" }}</div></div>
+    <div><div class="k">Setor / tipo</div><div class="v">{{ quote.get_sector_display }} · {{ quote.get_service_type_display }}</div></div>
+    <div><div class="k">{% if quote.sent_on or quote.status == "won" %}Valor{% else %}Valor estimado{% endif %}</div><div class="v">{% if quote.value %}<b class="nw">{{ quote.value|money }}</b>{% else %}—{% endif %}</div></div>
+    <div><div class="k">Orçamento (arquivo)</div><div class="v">{% if quote.drive_link %}<a href="{{ quote.drive_link }}" target="_blank" rel="noopener noreferrer">Abrir no Drive ↗</a>{% else %}<span class="muted">sem link</span>{% endif %}</div></div>
+    <div><div class="k">Local</div><div class="v">{% with site=quote.site %}{% if site %}<span class="code">{{ site.obr_code|default:site.emp_code }}</span>{% if site.is_work %} <span class="tag ok">Já é obra</span>{% endif %}<div class="small">{{ site.address }} · {{ site.city }}</div>{% else %}<span class="muted">a definir</span>{% endif %}{% endwith %}</div></div>
+    <div><div class="k">Prioridade</div><div class="v">{{ quote.get_priority_display }}</div></div>
+    <div><div class="k">Responsável</div><div class="v">{{ quote.responsible.name }}</div></div>
+    <div><div class="k">Origem</div><div class="v">{{ quote.get_origin_display }}</div></div>
+    <div><div class="k">Enviado ao cliente em</div><div class="v">{{ quote.sent_on|date_br }}</div></div>
+    <div><div class="k">Criado em</div><div class="v">{{ quote.created_at|date_br }}</div></div>
+    {% if quote.closed_on %}<div><div class="k">Fechado em</div><div class="v">{{ quote.closed_on|date_br }}</div></div>{% endif %}
+  </div>
+</div>

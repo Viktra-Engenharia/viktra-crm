@@ -1,0 +1,25 @@
+{# The whole page, refreshed as one: the actions follow the status. One partial per card. #}
+{% load fmt %}
+{% url "orcamentos" as list_url %}
+<div class="pagehead">
+  <div class="quote-head">
+    <div class="crumb">{{ area_label }} · {% if list_url %}<a href="{{ list_url }}">Orçamentos</a>{% else %}Orçamento{% endif %}</div>
+    <h1>{{ quote.code }} · {{ quote.title }}</h1>
+  </div>
+  <div class="actions">{% include "sales/quote/_actions.html" %}</div>
+</div>
+{% if archived %}<div class="warn quote-block">Arquivado em {{ quote.archived_at|date_br }} por {{ quote.archived_by.name|default:"—" }} · {{ quote.archive_reason }}. Não aparece nas listas nem nos painéis.</div>{% endif %}
+{% include "sales/quote/_stage.html" %}
+{% if client.is_client %}<div class="warn quote-block"><b>{{ client.name }} já é cliente ({{ client.cli_code }}).</b> Não é o primeiro contato: {{ client_projects }} projeto(s) feitos ou em curso.</div>{% endif %}
+{% include "sales/quote/_strategy.html" %}
+{% include "sales/quote/_tasks.html" %}
+{% include "sales/quote/_info.html" %}
+{% url "orcamento" quote.pk as page_url %}
+<nav class="abas quote-tabs" aria-label="Abas do orçamento">
+  <a href="{{ page_url }}"{% if tab == "contatos" %} class="on" aria-current="page"{% endif %}>Contatos ({{ contacts|length }})</a>
+  <a href="{{ page_url }}?aba=checklist"{% if tab == "checklist" %} class="on" aria-current="page"{% endif %}>Checklist{% if items %} ({{ done_items }}/{{ items|length }}){% endif %}</a>
+  <a href="{{ page_url }}?aba=evolucao"{% if tab == "evolucao" %} class="on" aria-current="page"{% endif %}>Evolução</a>
+</nav>
+{% if tab == "checklist" %}{% include "sales/quote/_checklist.html" %}
+{% elif tab == "evolucao" %}<div class="card">{% include "ui/history_table.html" %}</div>
+{% else %}{% include "sales/quote/_contacts.html" %}{% endif %}
