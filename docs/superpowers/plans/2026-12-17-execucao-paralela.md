@@ -70,8 +70,12 @@ Dependências: cada onda parte da anterior já integrada. Dentro da onda as fati
 
 **Onda 2 concluída** (17/12/2026): regras de negócio revisadas, 423 testes.
 
+**Onda 3 em andamento:** Leads publicada (21/12/2026) com as peças comuns das telas, 478 testes e 11 jornadas.
+
 ### O que as telas (ondas 3 a 5) precisam saber
 
+- Antes de criar uma tela, ler "Como criar uma tela" no topo de `apps/core/screens.py`; Leads é o exemplo.
+- O histórico só formata dinheiro em campo cujo `verbose_name` termina em " (centavos)". O `alvo` das metas não termina: tratar na tela de Metas.
 - Ganhar venda: o diálogo grava o valor fechado no orçamento antes de `save_payment_plan`; tratar `SalesError`, `MoneyError` e `StaleObject`.
 - `plan_total` e `outstanding_balance` não recebem quem pergunta: só mostrar a Cobrança e Diretoria.
 - Recarregar o projeto depois de `mark_stage` (status e versão mudam).
