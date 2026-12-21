@@ -46,21 +46,46 @@ def _operation(rule):
     return run
 
 
-def _lock(quote: Quote, expected_version: int) -> Quote:
+def why_blocked(quote: Quote, *, open_only: bool = False) -> str | None:
+    """Why the quote takes no change (or none that asks for em andamento); None if it does."""
+    if quote.is_archived:
+        return "Este orçamento está arquivado. Desarquive antes de mexer nele."
+    if open_only and quote.status != Status.OPEN:
+        return f"Isto só se faz com o orçamento em andamento. Este está {quote.get_status_display().lower()}."
+    return None
+
+
+def why_not_reopen(quote: Quote) -> str | None:
+    if quote.status == Status.OPEN:
+        return "Este orçamento já está em andamento."
+    if quote.status == Status.WON:
+        return "Um orçamento ganho não se reabre: use Cancelar venda."
+    return why_blocked(quote)
+
+
+def _lock_seen(quote: Quote, expected_version: int) -> Quote:
     """The quote as it is now, locked, provided the person saw this version of it."""
     current = Quote.all_objects.select_for_update(no_key=True).get(pk=quote.pk)
     if current.version != expected_version:
         raise StaleObject()
-    if current.is_archived:
-        raise SalesError("Este orçamento está arquivado. Desarquive antes de mexer nele.")
+    return current
+
+
+def _refuse(why: str | None) -> None:
+    if why:
+        raise SalesError(why)
+
+
+def _lock(quote: Quote, expected_version: int) -> Quote:
+    """Like _lock_seen, for the changes an archived quote does not take."""
+    current = _lock_seen(quote, expected_version)
+    _refuse(why_blocked(current))
     return current
 
 
 def _lock_open(quote: Quote, expected_version: int) -> Quote:
-    current = _lock(quote, expected_version)
-    if current.status != Status.OPEN:
-        raise SalesError(f"Isto só se faz com o orçamento em andamento. Este está "
-                         f"{current.get_status_display().lower()}.")
+    current = _lock_seen(quote, expected_version)
+    _refuse(why_blocked(current, open_only=True))
     return current
 
 
@@ -255,11 +280,8 @@ def lose_quote(actor: TeamMember, quote: Quote, expected_version: int, *, loss_c
 def reopen_quote(actor: TeamMember, quote: Quote, expected_version: int, *, responsible: TeamMember,
                  temperature: str = "") -> Quote:
     """§4.2 and §4.3: back to em andamento with an active responsável; a cancelled sale loses its signature."""
-    quote = _lock(quote, expected_version)
-    if quote.status == Status.OPEN:
-        raise SalesError("Este orçamento já está em andamento.")
-    if quote.status == Status.WON:
-        raise SalesError("Um orçamento ganho não se reabre: use Cancelar venda.")
+    quote = _lock_seen(quote, expected_version)
+    _refuse(why_not_reopen(quote))
     if quote.status == Status.CANCELLED:
         quote.contract_signed_on = quote.contract_signed_by = None
         clear_billing(actor, quote)
@@ -269,6 +291,35 @@ def reopen_quote(actor: TeamMember, quote: Quote, expected_version: int, *, resp
     _set_stage(quote, quote.stage, temperature, None)
     _save(quote, expected_version)
     # The list of the type may have changed while the items were read only.
+    create_items(actor, quote)
+    return quote
+
+
+@_operation
+def archive_quote(actor: TeamMember, quote: Quote, expected_version: int, *, reason: str) -> Quote:
+    """§0 and §4.3: archive, never delete. A won quote is only hidden: its sale and project stay."""
+    quote = _lock_seen(quote, expected_version)
+    if quote.is_archived:
+        raise SalesError("Este orçamento já está arquivado.")
+    if not reason.strip():
+        raise SalesError("Informe o motivo para arquivar.")
+    quote.archive(reason)
+    return quote
+
+
+@_operation
+def restore_quote(actor: TeamMember, quote: Quote, expected_version: int, *,
+                  responsible: TeamMember | None = None) -> Quote:
+    """§0: bring an archived quote back; an open one needs someone active to look after it."""
+    quote = _lock_seen(quote, expected_version)
+    if not quote.is_archived:
+        raise SalesError("Este orçamento não está arquivado.")
+    if responsible is not None:
+        quote.responsible = _responsible(responsible)
+    elif quote.status == Status.OPEN and not quote.responsible.active:
+        raise SalesError(f"{quote.responsible.name} não está mais na equipe. Escolha quem assume o orçamento.")
+    quote.restore()
+    # The list of the type may have changed while it was archived.
     create_items(actor, quote)
     return quote
 
