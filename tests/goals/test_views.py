@@ -4,6 +4,8 @@ import re
 from datetime import date, datetime
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -403,3 +405,43 @@ def test_the_live_list_keeps_the_month(client_of_dora, dora):
     response = client_of_dora.get(url("metas_rows", mes="2026-02"))
     version = response["X-Live-Version"]
     assert client_of_dora.get(url("metas_rows", mes="2026-02", v=version)).status_code == 204
+
+
+def test_a_month_that_closes_on_a_weekend_has_no_business_day_left(client_of_dora, dora, monkeypatch):
+    real = timezone.localdate
+    saturday = date(2026, 5, 30)  # May ends on a Sunday
+    monkeypatch.setattr(timezone, "localdate",
+                        lambda value=None, timezone=None: saturday if value is None else real(value, timezone))
+    goal = make_goal(dora, start=date(2026, 5, 1))
+    line = block(rows(client_of_dora), goal)
+    assert "0 de 10 · faltam 10 e não há mais dias úteis" in line
+    assert "0 dias úteis" not in line
+
+
+def test_history_calls_the_company_by_name(client_of_dora, dora, edu):
+    goal = make_goal(dora)
+    goal = services.update_goal(dora, goal, 1, member=edu)
+    services.update_goal(dora, goal, 2, member=None)
+    html = body(client_of_dora.get(url("goal_history", goal)))
+    cells = re.findall(r'<td data-l="(De|Para)"[^>]*>(.*?)</td>', html)
+    assert cells[:4] == [("De", "Edu Exemplo"), ("Para", "Empresa"), ("De", "Empresa"), ("Para", "Edu Exemplo")]
+
+
+@pytest.mark.parametrize("route", ["metas", "metas_rows"])
+def test_each_goal_costs_the_board_one_query(client_of_dora, dora, edu, route):
+    def queries():
+        with CaptureQueriesContext(connection) as captured:
+            body(client_of_dora.get(url(route)))
+        return len(captured)
+
+    make_goal(dora)
+    make_goal(dora, Indicator.VALUE_WON, start=FEBRUARY)
+    client_of_dora.get(url(route))  # the first request of a session also writes it
+    before = queries()
+    # A card, a money card (number and sum), two cells of the six months, one in both and a year.
+    make_goal(dora, member=edu)
+    make_goal(dora, Indicator.VALUE_SENT)
+    make_goal(dora, start=FEBRUARY)
+    make_goal(dora, start=JANUARY)
+    make_goal(dora, Indicator.SALES, kind=PeriodKind.YEAR, start=JANUARY)
+    assert queries() == before + 5

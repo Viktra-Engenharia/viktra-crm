@@ -56,9 +56,9 @@ def posted_version(request) -> int:
     return int(version) if version.isdecimal() else 0
 
 
-def _shown(field, value, cents=False):
+def _shown(field, value, cents=False, empty="—"):
     if value is None or value == "":
-        return "—"
+        return empty
     if field.is_relation:
         return str(field.related_model._base_manager.filter(pk=value).first() or "—")
     if isinstance(field, models.BooleanField):
@@ -72,11 +72,12 @@ def _shown(field, value, cents=False):
     return str(value)
 
 
-def history_rows(record, fields, *, in_cents=None) -> list[dict]:
+def history_rows(record, fields, *, in_cents=None, empty=None) -> list[dict]:
     """Who changed which of `fields` from what to what, newest first; also creation and archiving.
 
     List only fields the person may see: money follows the visibility of the data (system design §3.2).
     in_cents(version, name) says when a field whose name does not tell it holds centavos in that version.
+    empty = {name: word} for a field where having no value means something.
     """
     meta = type(record)._meta
     rows, previous = [], None
@@ -91,7 +92,7 @@ def history_rows(record, fields, *, in_cents=None) -> list[dict]:
                 if before != after:
                     label = str(field.verbose_name).removesuffix(CENTS)
                     changes.append((label[:1].upper() + label[1:], *(
-                        _shown(field, value, bool(in_cents and in_cents(at, name)))
+                        _shown(field, value, bool(in_cents and in_cents(at, name)), (empty or {}).get(name, "—"))
                         for at, value in ((previous, before), (version, after)))))
             was, archived = getattr(previous, "archived_at", None), getattr(version, "archived_at", None)
             if bool(was) != bool(archived):

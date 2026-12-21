@@ -42,9 +42,9 @@ def _percent(done, target):
     return (200 * done + target) // (2 * target)
 
 
-def _line(member, goal, today):
+def _line(goal, progress, today):
     """Everything one goal shows."""
-    progress, pace = services.goal_progress(member, goal, today), services.goal_pace(goal, today)
+    pace = services.goal_pace(goal, today)
     done, target = progress.done, goal.target
     if done >= target:
         tone, status = "ok", "Meta batida"
@@ -59,12 +59,12 @@ def _line(member, goal, today):
     left = ""
     if pace.phase == "current" and done < target:
         days = "1 dia útil" if pace.days_left == 1 else f"{pace.days_left} dias úteis"
-        left = f" · faltam {_amount(goal, target - done)} em {days}"
+        # The weekend that closes a period leaves none.
+        when = f"em {days}" if pace.days_left else "e não há mais dias úteis"
+        left = f" · faltam {_amount(goal, target - done)} {when}"
     percent = _percent(done, target)
-    # For money the number is a sum: the records have to be counted apart.
-    count = len(services.goal_items(member, goal, today)) if goal.indicator in MONEY_INDICATORS else done
     return {"goal": goal, "tone": tone, "status": status, "percent": percent, "width": min(100, percent),
-            "done": _amount(goal, done), "target": _amount(goal, target), "left": left, "count": count,
+            "done": _amount(goal, done), "target": _amount(goal, target), "left": left, "count": progress.records,
             # Text, so that the decimal comma of pt-BR does not reach the style attribute.
             "mark": f"{100 * pace.elapsed:.2f}%" if 0 < pace.elapsed < 1 else ""}
 
@@ -79,28 +79,28 @@ def _by_owner(goal):
     return goal.member is not None, goal.member.name if goal.member else ""
 
 
-def _owners(member, goals, today):
+def _owners(member, board, today):
     """One card per owner: the company, then who is looking, then the others."""
     cards = {}
-    for goal in sorted(goals, key=lambda goal: (goal.member is not None, goal.member != member, _by_owner(goal))):
+    for goal in sorted(board.goals,
+                       key=lambda goal: (goal.member is not None, goal.member != member, _by_owner(goal))):
         cards.setdefault(goal.member, []).append(goal)
     return [{"name": owner.name if owner else "Empresa", "is_me": owner == member,
              "inactive": owner is not None and not owner.active,
-             "lines": [_line(member, goal, today) for goal in sorted(found, key=_in_card)]}
+             "lines": [_line(goal, board.progress[goal.pk], today) for goal in sorted(found, key=_in_card)]}
             for owner, found in cards.items()]
 
 
-def _last_months(member, month, today):
-    """§4.9: the monthly goals of six months side by side; None where there was no goal."""
-    months = [shift_month(month, i) for i in range(-5, 1)]
+def _last_months(board, months, today):
+    """§4.9: the monthly goals of several months side by side; None where there was no goal."""
     same = {}
-    for goal in services.monthly_goals(member, months).select_related("member"):
+    for goal in board.monthly:
         same.setdefault((goal.member_id, goal.indicator, goal.sector, goal.origin), {})[goal.period_start] = goal
 
     def cell(goal):
         if goal is None:
             return None
-        done = services.goal_progress(member, goal, today).done
+        done = board.progress[goal.pk].done
         phase, reached = services.goal_pace(goal, today).phase, done >= goal.target
         return {"percent": _percent(done, goal.target), "reached": reached,
                 "missed": phase == "past" and not reached, "running": phase == "current" and not reached}
@@ -115,23 +115,22 @@ def _last_months(member, month, today):
 def _board(request, month):
     """The part of the screen that refreshes itself."""
     member, today = request.member, timezone.localdate()
+    months = [shift_month(month, i) for i in range(-5, 1)]
+    board = services.month_board(member, month, months, today)
     may_define = can_define_goals(member)
-    archived = list(services.archived_goals_in_month(member, month).select_related("member", "archived_by")
-                    .order_by("-archived_at")) if may_define else []
     show_archived = may_define and request.GET.get("arquivadas") == "1"
     return {
-        "owners": _owners(member, services.goals_in_month(member, month).select_related("member"), today),
-        "history": _last_months(member, month, today), "may_define": may_define, "mes": _key(month),
-        "month_label": month_label(month), "previous_short": short_month(shift_month(month, -1)),
-        "archived_count": len(archived), "show_archived": show_archived,
+        "owners": _owners(member, board, today), "history": _last_months(board, months, today),
+        "may_define": may_define, "mes": _key(month), "month_label": month_label(month),
+        "previous_short": short_month(shift_month(month, -1)), "indicators": board.indicators,
+        "archived_count": len(board.archived), "show_archived": show_archived,
         "archived": [{"goal": goal, "period": period_label(goal.period_kind, goal.period_start)}
-                     for goal in archived] if show_archived else [],
+                     for goal in board.archived] if show_archived else [],
     }
 
 
-def _catalog(member):
-    """§4.8: Valor recebido is not even listed for who does not see receipts."""
-    seen = services.visible_indicators(member)
+def _catalog(seen):
+    """§4.8: only the indicators the person may hear of."""
     return [{"value": indicator.value, "name": indicator.label, "group": about.group, "credit": about.credit,
              "how": about.how, "filters": filters_of(indicator)}
             for indicator, about in CATALOG.items() if indicator in seen]
@@ -143,11 +142,12 @@ def metas(request):
     query = {"mes": _key(month)}
     if request.GET.get("arquivadas") == "1":
         query["arquivadas"] = "1"
+    board = _board(request, month)
     return render(request, "goals/metas.html", {
         "live_version": version, "rows_url": f"{reverse('metas_rows')}?{urlencode(query)}",
         "previous": _key(shift_month(month, -1)), "following": _key(shift_month(month, 1)),
-        "current": month == timezone.localdate().replace(day=1), "catalog": _catalog(request.member),
-        **_board(request, month)})
+        "current": month == timezone.localdate().replace(day=1), "catalog": _catalog(board["indicators"]),
+        **board})
 
 
 def metas_rows(request):
@@ -166,7 +166,7 @@ def _name(goal):
 def _goal_form(request, form, *, goal=None, version=None, error=None):
     return dialog(request, "goals/goal_form.html", {
         "title": "Editar meta" if goal else "Nova meta", "form": form, "goal": goal, "version": version,
-        "catalog": _catalog(request.member)}, error=error)
+        "catalog": _catalog(services.visible_indicators(request.member))}, error=error)
 
 
 def goal_new(request):
@@ -233,8 +233,8 @@ def goal_history(request, pk):
     goal = _goal(pk)
     if not services.may_see_history(request.member, goal):
         raise PermissionDenied
-    return dialog(request, "ui/history.html", {
-        "title": f"Histórico · {_name(goal)}", "rows": history_rows(goal, HISTORY_FIELDS, in_cents=_in_cents)})
+    rows = history_rows(goal, HISTORY_FIELDS, in_cents=_in_cents, empty={"member": "Empresa"})
+    return dialog(request, "ui/history.html", {"title": f"Histórico · {_name(goal)}", "rows": rows})
 
 
 def goal_archive(request, pk):

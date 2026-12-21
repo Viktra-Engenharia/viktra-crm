@@ -5,13 +5,13 @@ Only Diretoria creates, edits, copies and archives goals (§4.8).
 The CRM counts what was done from the records; archived ones do not count, except a won quote and its
 project, which archiving only hides (§4.3).
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef, Q, QuerySet, Sum
+from django.db.models import Count, Exists, OuterRef, Q, QuerySet, Sum
 from django.utils import timezone
 
 from apps.core.audit import StaleObject, save_checked, use_actor
@@ -41,6 +41,7 @@ class GoalError(Exception):
 class Progress:
     done: int
     expected_by_today: int
+    records: int = field(default=0, compare=False)  # how many counted: what goal_items lists
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,17 @@ class Item:
     day: date
     text: str
     value: int | None = None  # centavos, only when the indicator is money
+
+
+@dataclass(frozen=True)
+class Board:
+    """What the screen of a month shows."""
+
+    goals: list[Goal]  # of the month, its quarter and year
+    monthly: list[Goal]  # of the months compared
+    archived: list[Goal]  # of the month, its quarter and year, only for who may bring them back
+    progress: dict[int, Progress]  # of goals and monthly, by goal pk
+    indicators: list[str]  # those the person may hear of
 
 
 def create_goal(actor: TeamMember, *, indicator: str, period_kind: str, period_start: date, target: int,
@@ -162,16 +174,22 @@ def monthly_goals(actor: TeamMember, month_starts: list[date]) -> QuerySet[Goal]
     return _visible(me, Goal.objects.filter(period_kind=PeriodKind.MONTH, period_start__in=month_starts))
 
 
-def archived_goals_in_month(actor: TeamMember, month_start: date) -> QuerySet[Goal]:
-    """§1 and §4.8: what was archived of the month, its quarter and year, for who may bring it back."""
-    _director(actor)
-    return Goal.all_objects.filter(_of_month(month_start), archived_at__isnull=False)
+def month_board(actor: TeamMember, month_start: date, months: list[date], today: date) -> Board:
+    """§4.9 and §4.8: everything the screen of a month shows, checking the actor once and counting each goal once."""
+    me = acting_member(actor)
+    goals = list(_visible(me, Goal.objects.filter(_of_month(month_start))).select_related("member"))
+    monthly = list(_visible(me, Goal.objects.filter(period_kind=PeriodKind.MONTH, period_start__in=months))
+                   .select_related("member"))
+    archived = list(Goal.all_objects.filter(_of_month(month_start), archived_at__isnull=False)
+                    .select_related("member", "archived_by").order_by("-archived_at")) if can_define_goals(me) else []
+    distinct = {goal.pk: goal for goal in [*goals, *monthly]}
+    return Board(goals, monthly, archived, {pk: _progress(me, goal, today) for pk, goal in distinct.items()},
+                 _indicators(me))
 
 
 def visible_indicators(actor: TeamMember) -> list[str]:
     """§4.8: the indicators the person may hear of."""
-    me = acting_member(actor)
-    return [indicator for indicator in Indicator if can_collect(me) or indicator != Indicator.VALUE_RECEIVED]
+    return _indicators(acting_member(actor))
 
 
 def may_see_history(actor: TeamMember, goal: Goal) -> bool:
@@ -182,14 +200,12 @@ def may_see_history(actor: TeamMember, goal: Goal) -> bool:
 
 def goal_progress(actor: TeamMember, goal: Goal, today: date) -> Progress:
     """§4.9: what the CRM counted and where the pace, in business days, should be."""
-    _may_count(actor, goal)
-    start, end = _period(goal)
-    return Progress(_count(goal, start, end - timedelta(days=1), today), _expected(goal.target, start, end, today))
+    return _progress(acting_member(actor), goal, today)
 
 
 def goal_items(actor: TeamMember, goal: Goal, today: date) -> list[Item]:
     """§4.9: the records behind the number of goal_progress, newest first."""
-    _may_count(actor, goal)
+    _may_count(acting_member(actor), goal)
     start, end = _period(goal)
     records, money = _records(goal, start, end - timedelta(days=1), today)
     items = [Item(*_described(goal, record), getattr(record, money) if money else None)
@@ -220,10 +236,21 @@ def _visible(member, goals):
     return goals if can_collect(member) else goals.exclude(indicator=Indicator.VALUE_RECEIVED)
 
 
-def _may_count(actor, goal):
-    me = acting_member(actor)
-    if goal.indicator == Indicator.VALUE_RECEIVED and not can_collect(me):
+def _indicators(member):
+    return [indicator for indicator in Indicator if can_collect(member) or indicator != Indicator.VALUE_RECEIVED]
+
+
+def _may_count(member, goal):
+    """§4.8, for a member already checked by acting_member."""
+    if goal.indicator == Indicator.VALUE_RECEIVED and not can_collect(member):
         raise PermissionDenied
+
+
+def _progress(member, goal, today):
+    _may_count(member, goal)
+    start, end = _period(goal)
+    done, records = _count(goal, start, end - timedelta(days=1), today)
+    return Progress(done, _expected(goal.target, start, end, today), records)
 
 
 def _of_month(month_start):
@@ -300,9 +327,16 @@ def _expected(target, start, end, today):
 
 
 def _count(goal, first, last, today):
-    """What counts for the goal between first and last, both included; money in centavos."""
+    """What counts for the goal between first and last, both included, and how many records that is.
+
+    Money is in centavos. One query either way.
+    """
     records, money = _records(goal, first, last, today)
-    return records.aggregate(total=Sum(money, default=0))["total"] if money else records.count()
+    if not money:
+        number = records.count()
+        return number, number
+    found = records.aggregate(total=Sum(money, default=0), number=Count("pk"))
+    return found["total"], found["number"]
 
 
 def _records(goal, first, last, today):

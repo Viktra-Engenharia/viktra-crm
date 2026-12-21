@@ -154,3 +154,18 @@ def test_j1_13_the_team_only_follows_on_a_computer(as_member, make_member):
     page.evaluate("htmx.trigger(document.querySelector('[data-live]'), 'live:refresh')")
     expect(screen.goal("Novos leads")).to_contain_text("1 de 3")
     assert not_reloaded(page), "the page was reloaded"
+
+
+def test_j1_14_a_long_word_in_the_reason_does_not_widen_the_phone(as_member, make_member):
+    dora = director(make_member)
+    goal = goals.create_goal(dora, indicator=Indicator.NEW_LEADS, period_kind=PeriodKind.MONTH,
+                             period_start=this_month(), target=3)
+    goals.archive_goal(dora, goal, goal.version, reason="x" * 120)
+    screen = GoalsPage(as_member(dora, **PHONE))
+    page = screen.page
+    screen.open("?arquivadas=1")
+    expect(screen.goal("Novos leads")).to_contain_text("x" * 120)
+    assert overflow(page) == 0
+    screen.action("Novos leads", "Histórico").tap()
+    expect(screen.dialog).to_contain_text("x" * 120)
+    assert screen.dialog.evaluate("box => box.scrollWidth - box.clientWidth") == 0

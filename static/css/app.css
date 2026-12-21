@@ -452,6 +452,8 @@ p.count{text-align:right;margin:0 0 4px}
 .card>h2.goal-owner{justify-content:flex-start;flex-wrap:wrap;overflow-wrap:anywhere}
 .goal-board .meta-top>span:first-child,.goal-block .meta-top>span:first-child{min-width:0;overflow-wrap:anywhere}
 .goal-acts{display:flex;flex-wrap:wrap;gap:4px 14px}
+/* um motivo sem espaços (um endereço colado) quebra em vez de alargar a página */
+.goal-block .meta-foot>span{min-width:0;overflow-wrap:anywhere}
 .goal-block,.goal-about{margin-top:16px}
 .goal-archived-link{margin:12px 0 0}
 .goal-scroll{overflow-x:auto}

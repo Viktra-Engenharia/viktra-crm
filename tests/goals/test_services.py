@@ -283,10 +283,12 @@ def test_what_is_listed_is_what_is_counted(ana, bia, edu):
 
     for indicator in Indicator:
         found = goal(ana, indicator)
-        counted = goals.goal_progress(bia, found, TODAY).done
+        progress = goals.goal_progress(bia, found, TODAY)
+        counted = progress.done
         items = goals.goal_items(bia, found, TODAY)
         money = indicator in MONEY_INDICATORS
         assert counted > 0, indicator
+        assert progress.records == len(items), indicator
         assert counted == (sum(item.value for item in items) if money else len(items)), indicator
         assert all((item.value is not None) == money and item.text for item in items), indicator
         days = [item.day for item in items]
@@ -321,9 +323,12 @@ def test_lists_of_goals_hide_receipts_and_archived_ones_are_for_diretoria(ana, b
 
     assert set(goals.monthly_goals(edu, [MARCH, APRIL])) == {sales}
     assert set(goals.monthly_goals(bia, [MARCH, APRIL])) == {sales, received}
-    assert list(goals.archived_goals_in_month(ana, MARCH)) == [old]
-    with pytest.raises(PermissionDenied):
-        goals.archived_goals_in_month(bia, MARCH)
+    board = goals.month_board(ana, MARCH, [MARCH, APRIL], TODAY)
+    assert board.archived == [old] and set(board.monthly) == {sales, received}
+    assert goals.month_board(bia, MARCH, [MARCH], TODAY).archived == []
+    unseen = goals.month_board(edu, MARCH, [MARCH, APRIL], TODAY)
+    assert unseen.monthly == [sales] and Indicator.VALUE_RECEIVED not in unseen.indicators
+    assert set(unseen.progress) == {goal.pk for goal in [*unseen.goals, *unseen.monthly]}
 
 
 def test_history_of_what_once_was_a_receipt_stays_restricted(ana, bia, edu):
