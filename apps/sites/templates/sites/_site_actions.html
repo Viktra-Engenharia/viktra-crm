@@ -1,0 +1,14 @@
+{# The actions of one row (`site`); later slices add theirs here. #}
+<div class="acoes">
+  {% if site.archived_at %}
+  <button type="button" class="btn ghost sm" hx-post="{% url 'site_restore' site.pk %}" hx-vals='{"version": {{ site.version }}}' hx-target="#ui-dialog" hx-disable="this">Desarquivar</button>
+  {% else %}
+  <button type="button" class="btn ghost sm" hx-get="{% url 'site_edit' site.pk %}" hx-target="#ui-dialog">Editar</button>
+  {% endif %}
+  <details class="more"><summary class="btn ghost sm">Mais ▾</summary>
+    <div class="menu">
+      <button type="button" hx-get="{% url 'site_history' site.pk %}" hx-target="#ui-dialog">Histórico</button>
+      {% if not site.archived_at %}<button type="button" hx-get="{% url 'site_archive' site.pk %}" hx-target="#ui-dialog">Arquivar</button>{% endif %}
+    </div>
+  </details>
+</div>

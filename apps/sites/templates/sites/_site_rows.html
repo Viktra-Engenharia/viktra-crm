@@ -1,0 +1,20 @@
+<p class="count muted small">{{ sites|length }} de {{ total }}</p>
+{% if sites %}
+<table class="cartoes mais">
+  <tr class="cab"><th>Código</th><th>Endereço</th><th>Prospect / cliente</th><th>Tipo</th><th></th></tr>
+  {% for site in sites %}
+  <tr>
+    <td data-l="Código" class="sem-rotulo"><span class="code">{{ site.emp_code }}</span>{% if site.obr_code %}<div class="small muted">{{ site.obr_code }}</div>{% endif %}</td>
+    <td data-l="Endereço" class="larga sem-rotulo">
+      <b>{{ site.address }}</b>{% if site.is_work %} <span class="tag ok">Já é obra</span>{% endif %}{% if site.archived_at %} <span class="tag cold">arquivado</span>{% endif %}
+      <div class="small muted">{{ site.city }}</div>
+    </td>
+    <td data-l="Prospect / cliente">{{ site.client.name }} <span class="code">{{ site.client.cli_code|default:site.client.psp_code }}</span>{% if site.client.is_client %} <span class="tag ok">Já é cliente</span>{% endif %}</td>
+    <td data-l="Tipo">{{ site.get_site_type_display }}</td>
+    <td>{% include "sites/_site_actions.html" %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="empty">{% if total %}Nenhum empreendimento com esses filtros.{% else %}Nenhum empreendimento aqui ainda.{% endif %}</p>
+{% endif %}

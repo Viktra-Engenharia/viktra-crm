@@ -1,0 +1,8 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+{% if not site %}{% include "ui/field.html" with field=form.client %}{% endif %}
+<div class="grid g2">{% include "ui/field.html" with field=form.address %}{% include "ui/field.html" with field=form.city %}</div>
+{% include "ui/field.html" with field=form.site_type %}
+{% if not site %}<p class="note">O local nasce como <b>empreendimento</b> (código EMP). Quando o primeiro orçamento dele for ganho, vira <b>obra</b> (ganha o código OBR) e continua aqui, marcado como “já é obra”.</p>{% endif %}
+{% endblock %}
+{% block submit_label %}{% if site %}Salvar alterações{% else %}Criar empreendimento{% endif %}{% endblock %}

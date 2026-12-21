@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load live %}
+{% block title %}Empreendimentos{% endblock %}
+{% block content %}
+{% url "site_new" as new_url %}
+{% include "ui/page_header.html" with title="Empreendimentos" help="Os endereços onde a Viktra pode fazer um serviço." action_label="+ Novo empreendimento" action_url=new_url %}
+<div class="card">
+  {% include "ui/filters.html" with search_placeholder="Código, endereço ou prospect/cliente" %}
+  {% url "empreendimentos_rows" as rows_url %}
+  <div {% live_region rows_url include="#filtros" %}>{% include "sites/_site_rows.html" %}</div>
+  <p class="note">Quando um orçamento de um local é ganho, ele vira <b>obra</b>, mas continua aqui com a marca <b>Já é obra</b>.</p>
+</div>
+{% endblock %}
