@@ -199,3 +199,8 @@ def test_archive_asks_the_reason_and_restore_brings_it_back(client_of_ana, ana):
 def test_a_forged_version_is_refused_not_a_crash(client_of_ana, ana):
     site = make_site(ana)
     refused(client_of_ana.post(url("site_archive", site), {"version": "²", "reason": "Teste"}))
+
+
+def test_archiving_warns_what_stops_with_the_site(client_of_ana, ana):
+    html = client_of_ana.get(url("site_archive", make_site(ana))).content.decode()
+    assert "os projetos da obra ficam parados" in html and "não podem ser ganhos" in html

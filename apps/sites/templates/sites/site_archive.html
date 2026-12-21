@@ -1,6 +1,7 @@
 {% extends "ui/dialog_form.html" %}
 {% block fields %}
 <p>Sai das listas e dos painéis, mas <b>nada é apagado</b>: o histórico continua guardado e dá para desarquivar a qualquer momento.</p>
+<div class="notice">Enquanto o local estiver arquivado, os projetos da obra ficam parados e os orçamentos abertos deste local não podem ser ganhos.</div>
 <label for="reason">Motivo</label><input id="reason" name="reason" value="{{ reason }}" maxlength="200" required placeholder="Ex.: cadastro duplicado">
 {% endblock %}
 {% block submit_label %}Arquivar{% endblock %}

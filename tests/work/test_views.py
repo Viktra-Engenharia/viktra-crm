@@ -191,3 +191,11 @@ def test_the_lead_row_has_the_buttons_and_its_open_tasks(client_of_ana, ana, lea
     people_services.archive_lead(ana, lead, lead.version, reason="Teste")
     html = client_of_ana.get(reverse("leads_rows"), {"archived": "only"}).content.decode()
     assert url("contact_new", lead=lead) not in html and url("task_new", lead=lead) not in html
+
+
+def test_a_meeting_booked_ahead_shows_on_the_lead_row(client_of_ana, lead):
+    saved(client_of_ana.post(url("contact_new", lead=lead),
+                             contact_data(kind=ContactKind.MEETING, happens_on=later(5))))
+    html = client_of_ana.get(reverse("leads_rows")).content.decode()
+    day = (timezone.localdate() + timedelta(days=5)).strftime("%d/%m/%Y")
+    assert f"Reunião marcada para {day}" in html

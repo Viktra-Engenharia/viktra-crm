@@ -55,9 +55,11 @@ def _lead_list(params):
     if params.get("archived") != "all":
         base = base.filter(archived_at__isnull=params.get("archived") != "only")
     talks = Contact.objects.filter(happens_on__lte=today).order_by("-happens_on", "-pk")
+    booked = Contact.objects.filter(happens_on__gt=today).order_by("happens_on", "pk")  # only meetings can be
     tasks = Task.objects.exclude(status=TaskStatus.DONE).select_related("responsible")
     found = list(base.select_related("responsible")
                  .prefetch_related(Prefetch("contacts", queryset=talks, to_attr="talks"),
+                                   Prefetch("contacts", queryset=booked, to_attr="booked"),
                                    Prefetch("tasks", queryset=tasks, to_attr="open_tasks"))
                  .order_by(F("next_contact").asc(nulls_first=True), "pk"))
     return {"leads": [lead for lead in found if _matches(lead, params, today)], "total": len(found),
