@@ -14,3 +14,7 @@ INSTALLED_APPS = [*INSTALLED_APPS, "tests.testapp"]
 ALLOWED_HOSTS = ["testserver"]
 SECURE_SSL_REDIRECT = False
 STORAGES = {**STORAGES, "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
+
+# The default hasher takes about half a second per password and almost every test creates a member:
+# it was 10 of the 11 minutes of the run. Production keeps the default, in config/settings.py.
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
