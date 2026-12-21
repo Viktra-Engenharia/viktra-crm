@@ -70,7 +70,11 @@ Dependências: cada onda parte da anterior já integrada. Dentro da onda as fati
 
 **Onda 2 concluída** (17/12/2026): regras de negócio revisadas, 423 testes.
 
-**Onda 3 em andamento:** publicadas em 21/12/2026 as telas de Leads, Empreendimentos, Prospects e Metas e os diálogos de contato e tarefa (641 testes, 20 jornadas). Faltam Orçamentos, Hoje e Painel.
+**Onda 3 em andamento:** publicadas em 21/12/2026 as telas de Leads, Empreendimentos, Prospects, Metas e Orçamentos (lista, Kanban e página do orçamento) e os diálogos de contato e tarefa. Faltam contrato, forma de pagamento, Ganhar e Cancelar venda na página do orçamento, e o Painel com o Hoje dentro.
+
+Ficou de Orçamentos: "+ Novo prospect" e "+ Novo empreendimento" dentro da janela de novo orçamento; concluir e passar tarefa e editar contato (sem diálogo em `apps/work`).
+
+**Pedidos do CEO (21/12/2026), valem nas duas áreas:** o Hoje passa para dentro do Painel e sai do menu (Metas em cima; Hoje e Gráficos lado a lado; Kanban de orçamentos embaixo; no Pós-venda, a agenda de instalações no lugar do Kanban). No menu, Prospects, Empreendimentos e Metas vão para um grupo recolhido "Cadastros", e o Painel ganha "+ Orçamento".
 
 Ficou de Prospects e Metas: as abas Congelados e Perdidos não têm "Reabrir" (entra com Orçamentos); prospect não se arquiva (entra com a página do cliente, onda 4); Metas não mostra "previsto" nem "já recebido" (faltam as funções de leitura).
 
