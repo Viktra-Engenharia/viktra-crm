@@ -1,0 +1,29 @@
+{% load fmt %}
+<div class="tk{% if task.to_confirm %} tk-ver{% endif %}" data-task="{{ task.pk }}">
+  <div class="tk-txt">
+    <div><span class="tag {% if not task.open %}ok{% elif task.status == "in_progress" %}navy{% else %}cold{% endif %}">{{ task.get_status_display }}</span>{% if task.late_days %} <span class="tag alta">Atrasada há {{ task.late_days }} dia{{ task.late_days|pluralize }}</span>{% endif %}{% if task.is_new %} <span class="tag media">nova</span>{% endif %} <b>{{ task.what }}</b></div>
+    <div class="small muted">{% for kind, text, href, archived in task.links %}{{ kind }}: {% if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% if archived %} (arquivado){% endif %} · {% endfor %}pedida por {{ task.requested_by.name }} para {% if task.requested_by_id == task.responsible_id %}si{% else %}{{ task.responsible.name }}{% endif %} · prazo {{ task.deadline|date_br }}{% if task.open %} ({{ task.deadline|relative_day }}){% endif %}</div>
+    {% if not task.open %}<div class="small">Concluída por {{ task.done_by.name }} em {{ task.done_at|date_br }} {{ task.done_at|time:"H:i" }}{% if task.to_confirm %}. Confirme que viu.{% endif %}</div>{% endif %}
+  </div>
+  <div class="tk-btns">
+    {% if task.open and task.mine %}
+    <button type="button" class="btn sm" hx-post="{% url 'task_complete' task.pk %}" hx-vals='{"version": {{ task.version }}}' hx-target="#ui-dialog" hx-disable="this">Concluir</button>
+    {% elif task.to_confirm %}
+    <button type="button" class="btn sm" hx-post="{% url 'task_ack' task.pk %}" hx-vals='{"version": {{ task.version }}}' hx-target="#ui-dialog" hx-disable="this">Ok, vi</button>
+    {% endif %}
+    <details class="more"><summary class="btn ghost sm">Mais ▾</summary>
+      <div class="menu">
+        {# Concluir of someone else's task stays in the menu, not to be tapped by accident. #}
+        {% if task.open and not task.mine %}<button type="button" hx-post="{% url 'task_complete' task.pk %}" hx-vals='{"version": {{ task.version }}}' hx-target="#ui-dialog" hx-disable="this">Concluir</button>{% endif %}
+        {% if task.status == "todo" %}<button type="button" hx-post="{% url 'task_start' task.pk %}" hx-vals='{"version": {{ task.version }}}' hx-target="#ui-dialog" hx-disable="this">Iniciar</button>{% endif %}
+        {% if task.open %}
+        <button type="button" hx-get="{% url 'task_edit' task.pk %}" hx-target="#ui-dialog">Editar</button>
+        <button type="button" hx-get="{% url 'task_pass' task.pk %}" hx-target="#ui-dialog">Passar para outra pessoa</button>
+        {% else %}
+        <button type="button" hx-get="{% url 'task_reopen' task.pk %}" hx-target="#ui-dialog">Reabrir</button>
+        {% endif %}
+        <button type="button" hx-get="{% url 'task_archive' task.pk %}" hx-target="#ui-dialog">Arquivar</button>
+      </div>
+    </details>
+  </div>
+</div>

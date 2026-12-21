@@ -1,0 +1,10 @@
+{# The person's tasks (apps/work/today_block.py): linked to a record, then personal. #}
+{% for group in groups %}
+<div class="card panel-card" id="h-{{ group.key }}">
+  <h2><span>{{ group.title }} <span class="tag navy">{{ group.open }}</span></span></h2>
+  <h3>Para mim</h3>
+  {% for task in group.mine %}{% include "work/_task.html" %}{% empty %}<p class="empty">{{ group.empty }}</p>{% endfor %}
+  <h3 class="asked">Pedi para outros</h3>
+  {% for task in group.asked %}{% include "work/_task.html" %}{% empty %}<p class="empty">Você não está esperando nada de ninguém.</p>{% endfor %}
+</div>
+{% endfor %}

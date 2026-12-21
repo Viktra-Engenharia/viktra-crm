@@ -129,6 +129,19 @@ def _board(request, month):
     }
 
 
+def my_goals_context(member):
+    """The person's goals of this month, quarter and year, for the start page; the Pós-venda ones are not there."""
+    today = timezone.localdate()
+    found = services.goals_in_month(member, today.replace(day=1)).filter(member=member)
+    return {"may_define": can_define_goals(member), "lines": [
+        _line(goal, services.goal_progress(member, goal, today), today)
+        for goal in sorted(found, key=_in_card) if CATALOG[goal.indicator].group != "Pós-venda"]}
+
+
+def my_goals(request):
+    return live_response(request, "goals/_mine.html", lambda: my_goals_context(request.member))
+
+
 def _catalog(seen):
     """§4.8: only the indicators the person may hear of."""
     return [{"value": indicator.value, "name": indicator.label, "group": about.group, "credit": about.credit,

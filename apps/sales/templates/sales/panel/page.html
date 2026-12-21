@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load live static %}
+{% block title %}Painel{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumb">{{ area_label }}</div><h1>Painel</h1><p class="muted">Suas metas e tarefas de hoje e o andamento dos orçamentos.</p></div>
+  <div class="actions">
+    <nav class="scope" aria-label="Orçamentos nos gráficos e no Kanban">
+      <a href="{% url 'home' %}?area=comercial"{% if not mine %} class="on" aria-current="true"{% endif %}>Todos</a>
+      <a href="{% url 'home' %}?area=comercial&amp;ver=meus"{% if mine %} class="on" aria-current="true"{% endif %}>Meus</a>
+    </nav>
+    <button type="button" class="btn panel-new" hx-get="{% url 'quote_new' %}" hx-target="#ui-dialog">+ Orçamento</button>
+  </div>
+</div>
+
+{% url "metas_minhas" as goals_url %}
+<section class="card panel-goals" id="painel-metas" {% live_region goals_url interval=60 %}>{% include "goals/_mine.html" %}</section>
+
+<div class="panel-columns">
+  <section class="panel-today" id="painel-hoje" aria-labelledby="hoje-title">
+    <div class="panel-title">
+      <h2 id="hoje-title">Hoje</h2>
+      <button type="button" class="btn sec sm" hx-get="{% url 'task_new' %}" hx-target="#ui-dialog">+ Tarefa</button>
+    </div>
+    {# Apart, so that opening "Ver mais" does not stop the tasks from refreshing. #}
+    {% url "hoje_retomar" as follow_ups_url %}
+    <div {% live_region follow_ups_url %}>{% include "work/_follow_ups.html" %}</div>
+    <div {% live_region tasks_url %}>{% include "work/_activities.html" %}</div>
+  </section>
+  <section id="painel-graficos" aria-label="Gráficos dos orçamentos" {% live_region charts_url interval=60 %}>{% include "sales/panel/_charts.html" %}</section>
+</div>
+
+<section class="card" id="painel-kanban" aria-labelledby="kanban-title">
+  <h2><span id="kanban-title">Orçamentos</span><a class="btn ghost sm" href="{% url 'orcamentos' %}">Ver lista →</a></h2>
+  <div {% live_region board_url %}>{% include "sales/_quote_board.html" %}</div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/vendor/sortable.min.js' %}"></script>
+<script src="{% static 'js/kanban.js' %}"></script>
+{% endblock %}

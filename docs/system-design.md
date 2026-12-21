@@ -26,7 +26,7 @@
 
 ## 1. Requirements
 
-**Functional:** leads and prospects · empreendimentos and obras · orçamentos with stages, contacts and tasks · winning and cancelling a sale · projects with contract and etapas · client notices · parcelas, baixas, cobranças, material costs and cash flow · goals · two areas (Comercial, Pós-venda), each with *Painel* and *Hoje* · access by profile.
+**Functional:** leads and prospects · empreendimentos and obras · orçamentos with stages, contacts and tasks · winning and cancelling a sale · projects with contract and etapas · client notices · parcelas, baixas, cobranças, material costs and cash flow · goals · two areas (Comercial, Pós-venda), each with a *Painel* that holds *Hoje* · access by profile.
 
 **Non-functional:** reachable from any network; recover in ≤ 4 h; RPO ≤ 24 h; strong consistency; server time p95 < 500 ms; every change records who and when; a change shows on colleagues' open lists within ~20 s; usable on a 375 px wide phone screen.
 
@@ -164,7 +164,9 @@ People are foreign keys, never names copied into records.
 - Archiving a won quote or its project only hides it, and the dialog says so.
 
 ### 4.4 Hoje and follow-up
-Comercial *Hoje* shows the logged-in person's tasks and, above them, one compact **Retomar contato** card (hidden when empty; five lines visible, the rest collapsed):
+*Hoje* is a block of each area's *Painel* (§4.10), not a screen or a menu item. The number of tasks that ask for attention (new, late, or concluded and not yet seen by who asked) sits next to *Painel* in the menu.
+
+Comercial *Hoje* shows the logged-in person's tasks (linked to a record, then personal; each *Para mim* and *Pedi para outros*), where they are created, concluded, edited and passed on, and, above them, one compact **Retomar contato** card (hidden when empty; five lines visible, the rest collapsed):
 1. leads whose next contact is today or earlier;
 2. frozen or lost prospects whose resume date has arrived, until a contact is recorded on or after that date;
 3. quotes sent more than 7 days ago with no contact since.
@@ -204,8 +206,8 @@ The server enforces every restriction: restricted data is never sent to a profil
 Indicator + who (company or person) + period (month, quarter, year) + target + optional setor/origin. Only what the CRM counts by itself: new leads, conversions, contacts, follow-ups, technical visits, quotes sent and value sent, closed value and sales, received value (Cobrança and Diretoria), after-sales meetings, completed projects. Pace uses business days.
 
 ### 4.10 Dashboards and alerts
-- Comercial *Painel*: my goals, today's tasks, negotiation temperature and quotes by stage (stacked columns by opening month), quote Kanban; *Todos / Meus* applies to the charts and Kanban.
-- Pós-venda *Painel*: project counts, completed services by period, alerts, 14-day installation schedule, meetings, after-sales goals, and projects short of cash (Diretoria).
+- The *Painel* is the start page. Comercial, top to bottom: *Minhas metas*; two columns, *Hoje* (§4.4) on the left and the charts on the right (negotiation temperature and quotes by stage, stacked columns by opening month); the quote Kanban. A phone stacks them in that order. *Todos / Meus* applies to the charts and Kanban only; *+ Orçamento* is at the top.
+- Pós-venda *Painel*, same shape: after-sales goals on top, *Hoje* beside project counts, completed services by period, alerts, meetings and projects short of cash (Diretoria), and at the bottom, instead of the Kanban, the 14-day installation schedule.
 - Alert thresholds (days): contract pending 5 · not scheduled 7 · etapa stuck 10 · quote without reply 7 · meeting without notes 1 · after-sales without contact 30 · cobrança window 7.
 
 ---
@@ -249,8 +251,9 @@ From the Viktra landing page ("Obra em campo"), as implemented in `mockup/assets
 - Colours: navy `#0e1e48`, orange `#fc6e00` (fills, never text on light), orange ink `#b84f00`, cream background `#f8f2e5`, surface `#fdf9f0`, danger `#b3261e`, ok `#1f7a4d`. Light and dark themes.
 - Type: Oswald for headings and buttons, Montserrat for text, self-hosted. No rounded corners, shadows or gradients.
 - Status is always written in words; colour is never the only signal. Visible focus; 44 px touch targets.
+- **Menu** — Comercial: Painel, Orçamentos, Leads and the group *Cadastros* (Prospects, Empreendimentos, Metas), collapsed unless the page is one of them, the same for every profile. Pós-venda: Painel, Clientes, Projetos, Obras (and *Fluxo dos projetos* for Diretoria).
 - **Phone** (same screens, another arrangement; as in the prototype):
-  - ≤ 820 px: top bar; bottom bar with three shortcuts and *Menu* (Comercial: Hoje, Orçamentos, Leads · Pós-venda: Hoje, Projetos, Clientes); *Menu* covers the screen with everything else. Kanban columns swipe one at a time and each card has *Mover etapa*, which goes through the same rule as dragging.
+  - ≤ 820 px: top bar; bottom bar with three shortcuts and *Menu* (Comercial: Painel, Orçamentos, Leads · Pós-venda: Painel, Projetos, Clientes); *Menu* covers the screen with everything else. Kanban columns swipe one at a time and each card has *Mover etapa*, which goes through the same rule as dragging.
   - ≤ 700 px: each table row becomes a card with every value labelled (the goal history grid keeps scrolling); only the search field shows, the other filters open with *Filtros*; dialogs fill the screen with the confirm button always visible; form fields use 16 px text.
 - **PWA:** manifest, icons and standalone display, so it can be added to the home screen. No offline cache of data.
 

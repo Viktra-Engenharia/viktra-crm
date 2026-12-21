@@ -2,8 +2,8 @@
 from django.shortcuts import render
 from django.urls import include, path
 
-SCREENS = ["hoje", "orcamentos", "leads", "prospects", "empreendimentos", "metas",
-           "pv_painel", "pv_hoje", "clientes", "projetos", "obras", "fluxo"]
+# The Pós-venda screens, still to be built. The Comercial ones are the real ones.
+SCREENS = ["pv_painel", "clientes", "projetos", "obras", "fluxo"]
 
 
 def screen(request):
@@ -11,6 +11,6 @@ def screen(request):
 
 
 urlpatterns = [
-    path("", include("apps.core.urls")),
+    path("", include("config.urls")),
     *[path(f"t/{name}", screen, name=name) for name in SCREENS],
 ]

@@ -36,10 +36,6 @@ def health(request):
     )
 
 
-def home(request):
-    return render(request, "home.html")
-
-
 class SignInView(LoginView):
     template_name = "login.html"
     authentication_form = LoginForm

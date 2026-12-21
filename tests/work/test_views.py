@@ -87,9 +87,13 @@ def test_signed_out_gets_nothing(client, lead, ana, route):
 
 
 @pytest.mark.parametrize("route", ROUTES)
-@pytest.mark.parametrize("query", ["", "?lead=999", "?lead=abc", "?client=999"])
+@pytest.mark.parametrize("query", ["?lead=999", "?lead=abc", "?client=999"])
 def test_no_such_target_is_not_found(client_of_ana, lead, route, query):
     assert client_of_ana.get(reverse(route) + query).status_code == 404
+
+
+def test_a_contact_needs_a_target(client_of_ana):
+    assert client_of_ana.get(reverse("contact_new")).status_code == 404
 
 
 @pytest.mark.parametrize("route", ROUTES)

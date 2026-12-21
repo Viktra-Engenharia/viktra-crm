@@ -1,8 +1,10 @@
 from django.urls import path
 
-from apps.sales import quote_list, quote_views
+from apps.sales import panel, quote_list, quote_views
 
 urlpatterns = [
+    path("painel/graficos", panel.charts, name="painel_graficos"),
+    path("painel/kanban", panel.kanban, name="painel_kanban"),
     path("orcamentos", quote_list.quotes, name="orcamentos"),
     path("orcamentos/linhas", quote_list.quotes_rows, name="orcamentos_rows"),
     path("orcamentos/abas", quote_list.quotes_tabs, name="orcamentos_tabs"),

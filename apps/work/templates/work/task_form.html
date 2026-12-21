@@ -1,7 +1,8 @@
 {% extends "ui/dialog_form.html" %}
 {% block fields %}
-<p class="small muted">{{ about }}</p>
+{% if about %}<p class="small muted">{{ about }}</p>{% endif %}
 {% include "ui/field.html" with field=form.what %}
 <div class="grid g2">{% include "ui/field.html" with field=form.responsible %}{% include "ui/field.html" with field=form.deadline %}</div>
+{% if form.link %}{% include "ui/field.html" with field=form.link %}{% endif %}
 {% endblock %}
 {% block submit_label %}Criar tarefa{% endblock %}

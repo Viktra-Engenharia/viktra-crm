@@ -3,6 +3,7 @@
 ROUTES = {
     "metas": "member",
     "metas_rows": "member",
+    "metas_minhas": "member",
     "goal_items": "member",
     "goal_history": "member",
     "goal_new": "director",

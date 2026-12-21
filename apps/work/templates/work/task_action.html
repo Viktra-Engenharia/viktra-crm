@@ -1,0 +1,6 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p class="small muted">{{ about }}</p>
+{% for field in form %}{% include "ui/field.html" %}{% endfor %}
+{% endblock %}
+{% block submit_label %}{{ submit }}{% endblock %}

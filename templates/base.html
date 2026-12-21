@@ -9,7 +9,13 @@
         {% for item in areas %}<a href="{% url 'home' %}?area={{ item.key }}"{% if item.key == area %} class="on" aria-current="true"{% endif %}>{{ item.label }}</a>{% endfor %}
       </div>
       <nav aria-label="Menu">
-        {% for item in nav_items %}<a{% if item.url %} href="{{ item.url }}"{% else %} aria-disabled="true"{% endif %} class="{% if item.home %}home{% endif %}{% if item.active %} on{% endif %}">{{ item.label }}</a>{% endfor %}
+        {% for item in nav_items %}
+        {% if item.children %}
+        <details class="nav-group"{% if item.active %} open{% endif %}><summary>{{ item.label }}</summary>
+          {% for child in item.children %}{% include "core/_nav_link.html" with item=child %}{% endfor %}
+        </details>
+        {% else %}{% include "core/_nav_link.html" %}{% endif %}
+        {% endfor %}
       </nav>
       <div class="who">
         {% if request.member %}
@@ -27,7 +33,7 @@
       <div class="content">{% block content %}{% endblock %}</div>
     </main>
     <nav class="tabbar" aria-label="Atalhos">
-      {% for item in shortcuts %}<a{% if item.url %} href="{{ item.url }}"{% else %} aria-disabled="true"{% endif %}{% if item.active %} class="on"{% endif %}>{{ item.label }}</a>{% endfor %}
+      {% for item in shortcuts %}<a{% if item.url %} href="{{ item.url }}"{% else %} aria-disabled="true"{% endif %}{% if item.active %} class="on"{% endif %}>{{ item.label }}{% if item.home %}{% include "core/_task_alerts.html" %}{% endif %}</a>{% endfor %}
       <button type="button" id="menu-btn" aria-controls="menu" aria-expanded="false">Menu</button>
     </nav>
   </div>
