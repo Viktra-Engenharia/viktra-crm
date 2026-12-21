@@ -4,6 +4,8 @@
   <button type="button" class="btn ghost sm" hx-post="{% url 'lead_restore' lead.pk %}" hx-vals='{"version": {{ lead.version }}}' hx-target="#ui-dialog" hx-disable="this">Desarquivar</button>
   {% else %}
   <button type="button" class="btn sm" hx-get="{% url 'lead_convert' lead.pk %}" hx-target="#ui-dialog">Virar prospect</button>
+  <button type="button" class="btn ghost sm" hx-get="{% url 'contact_new' %}?lead={{ lead.pk }}" hx-target="#ui-dialog">Registrar contato</button>
+  <button type="button" class="btn ghost sm" hx-get="{% url 'task_new' %}?lead={{ lead.pk }}" hx-target="#ui-dialog">+ Tarefa</button>
   {% endif %}
   <details class="more"><summary class="btn ghost sm">Mais ▾</summary>
     <div class="menu">

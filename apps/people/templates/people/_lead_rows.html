@@ -10,6 +10,13 @@
       {% if lead.archived_at %}<b>{{ lead.name }}</b>{% else %}<button type="button" class="lnk nome" hx-get="{% url 'lead_edit' lead.pk %}" hx-target="#ui-dialog">{{ lead.name }}</button>{% endif %}
       <div class="small muted">{{ lead.phone }}{% if lead.phone and lead.city %} · {% endif %}{{ lead.city }}</div>
       {% if lead.note %}<div class="small muted">{{ lead.note }}</div>{% endif %}
+      {% if lead.open_tasks %}
+      <div class="small" style="margin-top:6px"><b>Tarefas</b>
+        {% for task in lead.open_tasks %}
+        <div>{{ task.what }} <span class="muted">· {{ task.responsible.name }} · prazo {{ task.deadline|date_br }}</span>{% if task.deadline < today %} <span class="tag alta">atrasada</span>{% endif %}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
     </td>
     <td data-l="Interesse">{{ lead.get_interest_display|default:"—" }}</td>
     <td data-l="Origem">{{ lead.get_origin_display }}</td>

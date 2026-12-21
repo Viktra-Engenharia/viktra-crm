@@ -1,0 +1,11 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p class="small muted">{{ about }}</p>
+<div class="grid g2">{% include "ui/field.html" with field=form.kind %}{% include "ui/field.html" with field=form.happens_on %}</div>
+{% include "ui/field.html" with field=form.text %}
+{% if lead %}
+{% include "ui/field.html" with field=form.next_contact %}
+<p class="small muted">Se o contato mostrou que existe um serviço para orçar, use <b>Virar prospect</b>.</p>
+{% endif %}
+{% endblock %}
+{% block submit_label %}Registrar contato{% endblock %}

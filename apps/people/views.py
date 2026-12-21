@@ -15,7 +15,7 @@ from apps.people import services
 from apps.people.forms import LeadForm
 from apps.people.models import Client, Lead
 from apps.sales.catalogs import Origin, Sector
-from apps.work.models import Contact
+from apps.work.models import Contact, Task, TaskStatus
 
 HISTORY_FIELDS = ["name", "person_type", "phone", "email", "city", "origin", "interest", "responsible",
                   "next_contact", "note"]
@@ -55,8 +55,10 @@ def _lead_list(params):
     if params.get("archived") != "all":
         base = base.filter(archived_at__isnull=params.get("archived") != "only")
     talks = Contact.objects.filter(happens_on__lte=today).order_by("-happens_on", "-pk")
+    tasks = Task.objects.exclude(status=TaskStatus.DONE).select_related("responsible")
     found = list(base.select_related("responsible")
-                 .prefetch_related(Prefetch("contacts", queryset=talks, to_attr="talks"))
+                 .prefetch_related(Prefetch("contacts", queryset=talks, to_attr="talks"),
+                                   Prefetch("tasks", queryset=tasks, to_attr="open_tasks"))
                  .order_by(F("next_contact").asc(nulls_first=True), "pk"))
     return {"leads": [lead for lead in found if _matches(lead, params, today)], "total": len(found),
             "today": today}
