@@ -1,0 +1,7 @@
+<div class="card quote-block">
+  <h2><span>Negociação e estratégia</span>{% if not archived %}<button type="button" class="btn ghost sm" hx-get="{% url 'quote_strategy' quote.pk %}" hx-target="#ui-dialog">Editar estratégia</button>{% endif %}</h2>
+  <div class="kv quote-strategy">
+    {% if quote.stage == "negotiating" %}<div><div class="k">Temperatura</div><div class="v">{{ quote.get_temperature_display|default:"—" }}</div></div>{% endif %}
+    <div class="whole"><div class="k">Estratégia de fechamento</div><div class="v quote-text">{% if quote.strategy %}{{ quote.strategy }}{% else %}<span class="muted">Ainda não definida</span>{% endif %}</div></div>
+  </div>
+</div>

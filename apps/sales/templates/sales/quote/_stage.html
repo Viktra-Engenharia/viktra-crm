@@ -1,0 +1,20 @@
+{% load fmt %}
+<div class="card quote-block">
+  <div class="stepper">{% for label, state in stages %}<div class="st {{ state }}">{{ forloop.counter }}. {{ label }}</div>{% endfor %}</div>
+  <div class="quote-status">
+    <span class="tag {% if quote.status == "won" %}ok{% elif quote.status == "lost" or quote.status == "cancelled" %}alta{% elif quote.status == "frozen" %}cold{% else %}navy{% endif %}">{{ quote.get_status_display }}</span>
+    {% if quote.status == "open" %}
+      <span class="tag {% if quote.priority == "high" %}alta{% elif quote.priority == "medium" %}media{% else %}baixa{% endif %}">Prioridade {{ quote.get_priority_display|lower }}</span>
+      {% if quote.temperature %}<span class="tag {% if quote.temperature == "hot" %}media{% else %}cold{% endif %}">{{ quote.get_temperature_display }}</span>{% endif %}
+    {% elif quote.status == "won" %}
+      Ganho em {{ quote.closed_on|date_br }} por <b class="nw">{{ quote.value|money }}</b>.{% if project %} <b>Gerou o projeto <span class="code">{{ project.code }}</span></b> no pós-venda.{% endif %}
+    {% elif quote.status == "cancelled" %}
+      Venda cancelada: <b>{{ quote.status_note }}</b>. Reabrir devolve o orçamento ao andamento.
+    {% elif quote.status == "frozen" %}
+      O prospect está em <a href="{% url 'leads' %}?aba=congelados">Leads → Congelados</a>. Retomar em <b>{{ quote.resume_on|date_br }}</b> ({{ quote.resume_on|relative_day }}). {{ quote.status_note }}
+    {% else %}
+      {% if all_lost %}Todos os orçamentos do prospect foram perdidos: ele está em <a href="{% url 'leads' %}?aba=perdidos">Leads → Perdidos</a>.{% endif %}
+      Perda: <b>{{ quote.get_loss_class_display }}</b>{% if quote.status_note %} · {{ quote.status_note }}{% endif %}{% if quote.resume_on %} · tentar de novo em <b>{{ quote.resume_on|date_br }}</b>{% endif %}
+    {% endif %}
+  </div>
+</div>

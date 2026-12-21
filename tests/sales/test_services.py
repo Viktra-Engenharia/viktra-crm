@@ -365,3 +365,48 @@ def test_reopening_brings_the_checklist_up_to_date(ana, quote):
     ChecklistTemplate.objects.create(service_type=quote.service_type, items=["Item novo"])
     act(services.reopen_quote, ana, quote, responsible=ana)
     assert [item.name for item in quote.checklist.filter(archived_at=None)] == ["Item novo"]
+
+
+# --- archiving (§1 and §4.3) ---
+
+def test_archiving_needs_a_reason_and_hides_the_quote_from_every_change(ana, quote):
+    with pytest.raises(SalesError, match="motivo"):
+        act(services.archive_quote, ana, quote, reason=" ")
+    seen = fresh(quote).version
+    act(services.archive_quote, ana, quote, reason="Cadastro em dobro")
+    assert not Quote.objects.exists()
+    assert (fresh(quote).archived_by, fresh(quote).archive_reason) == (ana, "Cadastro em dobro")
+    with pytest.raises(StaleObject):
+        services.restore_quote(ana, quote, seen)
+    with pytest.raises(SalesError, match="já está arquivado"):
+        act(services.archive_quote, ana, quote, reason="De novo")
+    with pytest.raises(SalesError, match="Desarquive"):
+        act(services.update_quote, ana, quote, title="Outro")
+
+
+def test_archiving_a_won_quote_only_hides_it(ana, quote, site):
+    won(ana, quote, site)
+    act(services.archive_quote, ana, quote, reason="Obra antiga")
+    stored = fresh(quote)
+    assert stored.status == Status.WON and Project.objects.get().quote == stored
+    assert fresh(stored.client).cli_code
+
+    act(services.restore_quote, ana, quote)
+    assert Quote.objects.get().status == Status.WON
+    with pytest.raises(SalesError, match="não está arquivado"):
+        act(services.restore_quote, ana, quote)
+
+
+def test_restoring_an_open_quote_needs_someone_still_on_the_team(ana, make_member, prospect):
+    bia = make_member("bia", name="Bia Exemplo")
+    quote = new_quote(ana, client=prospect, responsible=bia)
+    act(services.archive_quote, ana, quote, reason="Parado")
+    type(bia).objects.filter(pk=bia.pk).update(active=False)
+    ChecklistTemplate.objects.create(service_type=quote.service_type, items=["Conta de luz"])
+
+    with pytest.raises(SalesError, match="Bia Exemplo não está mais na equipe"):
+        act(services.restore_quote, ana, quote)
+    act(services.restore_quote, ana, quote, responsible=ana)
+    assert Quote.objects.get().responsible == ana
+    # The list of its type may have changed while it was archived.
+    assert [item.name for item in quote.checklist.filter(archived_at=None)] == ["Conta de luz"]

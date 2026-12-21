@@ -1,0 +1,6 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p class="small muted">Vale para os orçamentos abertos e ganhos deste tipo; o que já foi marcado ou acrescentado fica.</p>
+{% include "ui/field.html" with field=form.items %}
+{% endblock %}
+{% block submit_label %}Salvar lista{% endblock %}

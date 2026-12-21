@@ -1,0 +1,18 @@
+{% load fmt %}
+<div class="card">
+  <h2><span>Checklist · {{ done_items }} de {{ items|length }}</span>{% if not read_only %}<button type="button" class="btn ghost sm" hx-get="{% url 'checklist_template' quote.service_type %}" hx-target="#ui-dialog">Editar lista padrão</button>{% endif %}</h2>
+  {% for item in items %}
+  <div class="etapa{% if item.done %} ok{% endif %}">
+    <span class="num">{{ forloop.counter }}</span>
+    <label class="check-item">
+      <input type="checkbox"{% if item.done %} checked{% endif %}{% if read_only %} disabled{% else %} hx-post="{% url 'checklist_mark' item.pk %}" hx-vals='{"version": {{ item.version }}, "done": "{% if item.done %}0{% else %}1{% endif %}"}' hx-target="#ui-dialog" hx-disable="this"{% endif %}>
+      <span class="n">{{ item.name }}{% if item.done %}<span class="small muted">{{ item.done_on|date_br }} · {{ item.done_by.name }}</span>{% endif %}</span>
+    </label>
+    {% if not read_only %}<button type="button" class="btn ghost sm" hx-get="{% url 'checklist_remove' item.pk %}" hx-target="#ui-dialog" aria-label="Retirar {{ item.name }}">Retirar</button>{% endif %}
+  </div>
+  {% empty %}
+  <p class="empty">A checklist deste orçamento está vazia.</p>
+  {% endfor %}
+  {% if read_only %}<p class="note">{{ read_only }}</p>
+  {% else %}<p><button type="button" class="btn sec sm" hx-get="{% url 'checklist_add' quote.pk %}" hx-target="#ui-dialog">+ Adicionar item</button></p>{% endif %}
+</div>
