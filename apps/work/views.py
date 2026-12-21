@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from apps.core.audit import StaleObject
-from apps.core.screens import STALE, dialog, posted_version, refusal, saved
+from apps.core.screens import STALE, as_id, dialog, posted_version, refusal, saved
 from apps.people import services as people
 from apps.people.models import Client, Lead
 from apps.sales.models import Quote
@@ -24,9 +24,10 @@ NEXT_CONTACT_DAYS = 3
 def _target(request):
     """("lead", record) from the query string: exactly one of TARGETS, archived ones included."""
     given = [name for name in TARGETS if name in request.GET]
-    if len(given) != 1 or not request.GET[given[0]].isdecimal():
+    pk = as_id(request.GET[given[0]]) if len(given) == 1 else None
+    if pk is None:
         raise Http404
-    return given[0], get_object_or_404(TARGETS[given[0]].all_objects, pk=request.GET[given[0]])
+    return given[0], get_object_or_404(TARGETS[given[0]].all_objects, pk=pk)
 
 
 def _label(kind, record):

@@ -13,6 +13,7 @@ from apps.core import accounts
 from apps.core.backup_status import last_backup_info
 from apps.core.forms import ChangePasswordForm, FirstPasswordForm, LoginForm
 from apps.core.live import live_response, live_version
+from apps.core.screens import posted_version
 from apps.core.models import TeamMember
 
 
@@ -145,14 +146,13 @@ def team_edit(request, pk):
     own = person.pk == me.pk
     error = None
     if request.method == "POST":
-        version = request.POST.get("version", "")
         try:
             accounts.update_account(
                 me, pk, request.POST.get("name"),
                 is_admin=posted_flag(request, "is_admin", not own),
                 is_diretoria=posted_flag(request, "is_diretoria", me.is_diretoria and not own),
                 is_cobranca=posted_flag(request, "is_cobranca", me.is_diretoria),
-                version=int(version) if version.isdecimal() else 0)
+                version=posted_version(request))
         except accounts.AccountError as refused:
             error = str(refused)
         else:

@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 from apps.core.audit import StaleObject
 from apps.core.live import live_response, live_version
 from apps.core.models import TeamMember
-from apps.core.screens import STALE, dialog, history_rows, posted_version, refusal, saved
+from apps.core.screens import STALE, as_id, dialog, history_rows, posted_version, refusal, saved
 from apps.people import services
 from apps.people.forms import LeadForm
 from apps.people.listing import duplicate_warning, responsibles, searched, selects
@@ -202,8 +202,8 @@ def lead_archive(request, pk):
 def lead_restore(request, pk):
     """The row's button posts here; the dialog only opens when something stops the restore."""
     lead = _lead(pk)
-    chosen = request.POST.get("responsible", "")
-    responsible = TeamMember.objects.filter(pk=chosen).first() if chosen.isdecimal() else None
+    chosen = as_id(request.POST.get("responsible"))
+    responsible = TeamMember.objects.filter(pk=chosen).first() if chosen else None
     try:
         services.restore_lead(request.member, lead, posted_version(request), responsible=responsible)
     except StaleObject:
