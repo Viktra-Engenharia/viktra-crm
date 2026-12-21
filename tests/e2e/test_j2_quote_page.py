@@ -100,7 +100,8 @@ def test_j2_1_a_quote_from_the_drive_link_to_the_archive_on_a_phone(as_member, m
     button("Adicionar", dialog).tap()
     expect(main.get_by_role("link", name="Checklist (0/6)")).to_be_visible()
     # The whole line of an item is what gets tapped, not only its box.
-    assert main.locator(".check-item").first.bounding_box()["height"] >= 44
+    # Read in the page: the list may refresh itself between finding the line and measuring it.
+    page.wait_for_function("() => document.querySelector('main .check-item')?.getBoundingClientRect().height >= 44")
     assert overflow(page) == 0
     assert [target for target in small_targets(main) if 'type="checkbox"' not in target] == []
     button("Retirar Laudo do telhado").tap()
