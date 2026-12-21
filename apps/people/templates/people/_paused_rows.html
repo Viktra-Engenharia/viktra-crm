@@ -1,0 +1,36 @@
+{% load fmt %}
+<p class="count muted small">{{ prospects|length }} de {{ total }}</p>
+{% if prospects %}
+<table class="cartoes">
+  <tr class="cab"><th>Prospect</th><th>{% if tab == "perdidos" %}Orçamentos perdidos{% else %}Orçamentos congelados{% endif %}</th><th>Retomar</th><th>Resp.</th><th></th></tr>
+  {% for prospect in prospects %}
+  <tr>
+    <td data-l="Prospect" class="sem-rotulo">
+      <b>{{ prospect.name }}</b>{% if prospect.is_client %} <span class="tag ok">Já é cliente</span>{% endif %}
+      <div class="small muted"><span class="code">{{ prospect.psp_code }}</span>{% if prospect.phone %} · {{ prospect.phone }}{% endif %}</div>
+    </td>
+    <td data-l="{% if tab == "perdidos" %}Orçamentos perdidos{% else %}Orçamentos congelados{% endif %}" class="larga small">
+      {% for quote in prospect.paused %}
+      <div style="margin-bottom:6px"><span class="code">{{ quote.code }}</span> {{ quote.title }} · <span class="nw">{{ quote.value|money }}</span>
+        <div class="muted">{% if tab == "perdidos" %}<b>{% if quote.status == "lost" %}{{ quote.get_loss_class_display }}{% else %}{{ quote.get_status_display }}{% endif %}</b>{% if quote.status_note %} · {% endif %}{% endif %}{{ quote.status_note }}{% if quote.resume_on %} · retomar {{ quote.resume_on|date_br }}{% endif %}</div>
+      </div>
+      {% endfor %}
+    </td>
+    <td data-l="Retomar" class="small">
+      {% if prospect.resume_on %}{% if prospect.resume_on <= today %}<span class="tag media">na hora</span> {% endif %}{{ prospect.resume_on|date_br }}<div class="muted">{{ prospect.resume_on|relative_day }}</div>
+      {% else %}<span class="muted">sem data</span>{% endif %}
+    </td>
+    <td data-l="Responsável">{{ prospect.responsible.name }}</td>
+    <td>
+      <div class="acoes">
+        <button type="button" class="btn ghost sm" hx-get="{% url 'contact_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">Registrar contato</button>
+        <button type="button" class="btn ghost sm" hx-get="{% url 'task_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">+ Tarefa</button>
+      </div>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% elif total %}<p class="empty">Nenhum prospect com esses filtros.</p>
+{% elif tab == "perdidos" %}<p class="empty">Nenhum prospect perdido.</p>
+{% else %}<p class="empty">Nenhum prospect com orçamento congelado.</p>
+{% endif %}

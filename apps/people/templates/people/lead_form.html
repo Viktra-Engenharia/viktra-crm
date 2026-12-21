@@ -1,11 +1,6 @@
 {% extends "ui/dialog_form.html" %}
 {% block warning %}
-{% if duplicates %}
-<div class="warn" role="alert"><b>Possível duplicado.</b> Confira antes de salvar (você pode salvar mesmo assim):
-  {% for d in duplicates %}<div>· {{ d.name }} <span class="code">{{ d.code }}</span> ({{ d.kind }}): {{ d.reasons }}{% if d.phone %} · {{ d.phone }}{% endif %}</div>{% endfor %}
-</div>
-{% endif %}
-{% if seen %}<input type="hidden" name="seen" value="{{ seen }}">{% endif %}
+{% include "people/_duplicates.html" %}
 {% endblock %}
 {% block fields %}
 {% if not lead %}<p class="small muted">Lead é um contato que ainda não foi qualificado. Basta o nome e um jeito de falar com ele.</p>{% endif %}

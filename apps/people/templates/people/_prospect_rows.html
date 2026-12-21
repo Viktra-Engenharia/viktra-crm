@@ -1,0 +1,31 @@
+{% load fmt %}
+<p class="count muted small">{{ prospects|length }} de {{ total }}</p>
+{% if prospects %}
+<table class="cartoes mais">
+  <tr class="cab"><th>Código</th><th>Nome</th><th>Telefone</th><th>Cidade</th><th>Orçamentos abertos</th><th>Resp.</th><th>Último contato</th><th></th></tr>
+  {% for prospect in prospects %}
+  <tr>
+    <td data-l="Código" class="sem-rotulo"><span class="code">{{ prospect.psp_code }}</span>{% if prospect.cli_code %}<div class="small muted">{{ prospect.cli_code }}</div>{% endif %}</td>
+    <td data-l="Nome" class="larga sem-rotulo">
+      <b>{{ prospect.name }}</b>
+      {% if prospect.is_client %} <span class="tag ok">Já é cliente</span>{% endif %}
+      {% if prospect.frozen %} <span class="tag cold">Congelado</span>{% endif %}
+      {% if prospect.lost %} <span class="tag alta">Perdido</span>{% endif %}
+      <div class="small muted">{{ prospect.get_person_type_display }} · {{ prospect.get_origin_display }}</div>
+    </td>
+    <td data-l="Telefone">{{ prospect.phone|default:"—" }}</td>
+    <td data-l="Cidade">{{ prospect.city|default:"—" }}</td>
+    <td data-l="Orçamentos abertos">
+      {% if prospect.open_quotes %}{{ prospect.open_quotes|length }} · {{ prospect.open_total|money }}
+      <div>{% for quote in prospect.open_quotes %}{% if quote.temperature %}<span class="tag {% if quote.temperature == "hot" %}media{% else %}cold{% endif %}">{{ quote.get_temperature_display }}</span> {% endif %}{% endfor %}</div>
+      {% else %}<span class="muted">—</span>{% endif %}
+    </td>
+    <td data-l="Responsável">{{ prospect.responsible.name }}</td>
+    <td data-l="Último contato" class="small">{{ prospect.talks.0.happens_on|relative_day }}</td>
+    <td>{% include "people/_prospect_actions.html" %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="empty">{% if total %}Nenhum prospect com esses filtros.{% else %}Nenhum prospect aqui ainda.{% endif %}</p>
+{% endif %}

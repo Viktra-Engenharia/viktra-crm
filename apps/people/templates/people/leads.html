@@ -5,9 +5,17 @@
 {% url "lead_new" as new_url %}
 {% include "ui/page_header.html" with title="Leads" help="Contatos que ainda não viraram prospect: quando viram, saem daqui." action_label="+ Novo lead" action_url=new_url %}
 <div class="card">
-  {% include "ui/filters.html" with search_placeholder="Nome, código, telefone ou observação" %}
+  {% url "leads_tabs" as tabs_url %}
+  {% with tabs_url=tabs_url|add:"?aba="|add:tab %}<div {% live_region tabs_url %}>{% include "people/_lead_tabs.html" %}</div>{% endwith %}
   {% url "leads_rows" as rows_url %}
+  {% if tab == "leads" %}
+  {% include "ui/filters.html" with search_placeholder="Nome, código, telefone ou observação" %}
   <div {% live_region rows_url include="#filtros" %}>{% include "people/_lead_rows.html" %}</div>
   <p class="note">Quando o lead vira prospect, ele <b>sai desta lista</b>: os dados e os contatos passam para o cadastro do prospect (PSP).</p>
+  {% else %}
+  {% include "ui/filters.html" with search_placeholder="Prospect, código, orçamento ou motivo" %}
+  <div {% live_region rows_url include="#filtros" %}>{% include "people/_paused_rows.html" %}</div>
+  <p class="note">{% if tab == "perdidos" %}Prospects cujos orçamentos foram <b>todos perdidos ou cancelados</b>.{% else %}Prospects com pelo menos um orçamento <b>congelado</b>, com a data para retomar.{% endif %}</p>
+  {% endif %}
 </div>
 {% endblock %}

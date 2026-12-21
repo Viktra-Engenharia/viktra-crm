@@ -443,3 +443,9 @@ p.count{text-align:right;margin:0 0 4px}
   table.cartoes td.sem-rotulo[data-l]::before{content:none}
   p.count{text-align:left}
 }
+
+/* abas dos Leads: links simples, com a contagem */
+.abas{display:flex;flex-wrap:wrap;border-bottom:2px solid var(--rule);margin-bottom:12px}
+.abas a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;font-family:Oswald;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-decoration:none}
+.abas a.on{background:var(--accent-bg);color:#fff}
+@media screen and (max-width:700px){.abas a{flex:1 0 auto;padding:0 8px}}

@@ -1,0 +1,11 @@
+{# The actions of one row (`prospect`); later slices add theirs here. #}
+<div class="acoes">
+  <button type="button" class="btn ghost sm" hx-get="{% url 'prospect_edit' prospect.pk %}" hx-target="#ui-dialog">Editar</button>
+  <button type="button" class="btn ghost sm" hx-get="{% url 'contact_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">Registrar contato</button>
+  <button type="button" class="btn ghost sm" hx-get="{% url 'task_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">+ Tarefa</button>
+  <details class="more"><summary class="btn ghost sm">Mais ▾</summary>
+    <div class="menu">
+      <button type="button" hx-get="{% url 'prospect_history' prospect.pk %}" hx-target="#ui-dialog">Histórico</button>
+    </div>
+  </details>
+</div>

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load live %}
+{% block title %}Prospects{% endblock %}
+{% block content %}
+{% url "prospect_new" as new_url %}
+{% include "ui/page_header.html" with title="Prospects" help="Pessoas e empresas qualificadas pelo comercial. Quem já fechou algum serviço aparece como Já é cliente." action_label="+ Novo prospect" action_url=new_url %}
+<div class="card">
+  {% include "ui/filters.html" with search_placeholder="Nome, código, telefone, cidade ou e-mail" %}
+  {% url "prospects_rows" as rows_url %}
+  <div {% live_region rows_url include="#filtros" %}>{% include "people/_prospect_rows.html" %}</div>
+</div>
+{% endblock %}

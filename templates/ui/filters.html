@@ -1,5 +1,6 @@
-{# q, search_placeholder and selects = [{name, label, empty, value, options: [(value, label)]}]. Keep it outside the live region. #}
+{# q, search_placeholder and selects = [{name, label, empty, value, options: [(value, label)]}]. A page with tabs also gives aba. Keep it outside the live region. #}
 <form id="filtros" class="filters" method="get" action="{{ request.path }}" autocomplete="off">
+  {% if aba %}<input type="hidden" name="aba" value="{{ aba }}">{% endif %}
   <div class="grow"><label for="filter-q">Buscar</label><input id="filter-q" type="search" name="q" value="{{ q }}" placeholder="{{ search_placeholder }}"></div>
   {% for select in selects %}
   <div><label for="filter-{{ select.name }}">{{ select.label }}</label>

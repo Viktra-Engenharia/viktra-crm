@@ -1,0 +1,4 @@
+{# The three tabs of Leads: plain links, so the menu stays on Leads. #}
+<nav class="abas" aria-label="Abas de Leads">
+  {% for tab in tabs %}<a href="{% url 'leads' %}{% if tab.key != "leads" %}?aba={{ tab.key }}{% endif %}"{% if tab.on %} class="on" aria-current="page"{% endif %}>{{ tab.label }} ({{ tab.count }})</a>{% endfor %}
+</nav>

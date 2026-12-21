@@ -1,8 +1,5 @@
 """The Leads screen (system design §4.1). Reads and filters here; every write is a call to services.py."""
-import re
-import unicodedata
-
-from django.db.models import F, Prefetch, Q
+from django.db.models import F, Prefetch
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -13,7 +10,9 @@ from apps.core.models import TeamMember
 from apps.core.screens import STALE, dialog, history_rows, posted_version, refusal, saved
 from apps.people import services
 from apps.people.forms import LeadForm
+from apps.people.listing import duplicate_warning, responsibles, searched, selects
 from apps.people.models import Client, Lead
+from apps.people.paused import chosen, paused_list, paused_selects, tab_links
 from apps.sales.catalogs import Origin, Sector
 from apps.work.models import Contact, Task, TaskStatus
 
@@ -21,19 +20,10 @@ HISTORY_FIELDS = ["name", "person_type", "phone", "email", "city", "origin", "in
                   "next_contact", "note"]
 
 
-def _fold(text):
-    """Without case and accents, so that "ibate" finds "Ibaté"."""
-    plain = unicodedata.normalize("NFKD", text.casefold())
-    return "".join(c for c in plain if not unicodedata.combining(c))
-
-
 def _matches(lead, params, today):
-    query = params.get("q", "").strip()
-    if query:
-        digits = re.sub(r"\D", "", query)
-        by_phone = len(digits) >= 3 and digits in re.sub(r"\D", "", lead.phone)
-        if not by_phone and _fold(query) not in _fold(f"{lead.code} {lead.name} {lead.city} {lead.note}"):
-            return False
+    text = f"{lead.code} {lead.name} {lead.city} {lead.note}"
+    if not searched(params.get("q", "").strip(), phone=lead.phone, text=text):
+        return False
     contact, day = params.get("contact"), lead.next_contact
     if contact == "now" and day and day > today:
         return False
@@ -67,28 +57,37 @@ def _lead_list(params):
 
 
 def _selects(params):
-    people = TeamMember.objects.filter(Q(active=True) | Q(leads__isnull=False)).distinct()
-    selects = [
+    return selects(params, [
         ("contact", "Próximo contato", "Qualquer",
          [("now", "Atrasado, hoje ou sem data"), ("future", "Mais para frente"), ("none", "Sem data")]),
         ("origin", "Origem", "Todas", Origin.choices),
         ("interest", "Interesse", "Todos", [*Sector.choices, ("none", "Ainda não sabe")]),
-        ("responsible", "Responsável", "Todos", [(person.pk, person.name) for person in people]),
+        ("responsible", "Responsável", "Todos", responsibles("leads")),
         ("archived", "Arquivados", "Ocultar", [("only", "Só arquivados"), ("all", "Mostrar todos")]),
-    ]
-    return [{"name": name, "label": label, "empty": empty, "options": options, "value": params.get(name, "")}
-            for name, label, empty, options in selects]
+    ])
 
 
 def leads(request):
+    """The three tabs of Leads, chosen by ?aba=."""
     version = live_version()  # before the rows are read
+    tab = chosen(request.GET)
+    if tab == "leads":
+        content = {"selects": _selects(request.GET), **_lead_list(request.GET)}
+    else:
+        content = {"selects": paused_selects(request.GET), "aba": tab, **paused_list(request.GET)}
     return render(request, "people/leads.html", {
-        "live_version": version, "q": request.GET.get("q", ""), "selects": _selects(request.GET),
-        **_lead_list(request.GET)})
+        "live_version": version, "q": request.GET.get("q", ""), "tab": tab, **tab_links(tab), **content})
 
 
 def leads_rows(request):
-    return live_response(request, "people/_lead_rows.html", lambda: _lead_list(request.GET))
+    if chosen(request.GET) == "leads":
+        return live_response(request, "people/_lead_rows.html", lambda: _lead_list(request.GET))
+    return live_response(request, "people/_paused_rows.html", lambda: paused_list(request.GET))
+
+
+def leads_tabs(request):
+    """The counts on the tabs, apart from the rows: the filters do not change them."""
+    return live_response(request, "people/_lead_tabs.html", lambda: tab_links(chosen(request.GET)))
 
 
 def _lead(pk):
@@ -105,22 +104,6 @@ def _closed(lead):
     return None
 
 
-def _duplicates(data, seen, lead=None):
-    """§3.2: what to warn about before saving; nothing once the person has seen all of it."""
-    if lead is not None and (data["name"], data["phone"]) == (lead.name, lead.phone):
-        return []
-    found = []
-    for duplicate in services.possible_duplicates(data["name"], data["phone"], exclude_lead=lead):
-        record = duplicate.record
-        if isinstance(record, Lead):
-            code, kind = record.code, "lead"
-        else:
-            code, kind = record.psp_code, "já é cliente" if record.is_client else "já é prospect"
-        found.append({"code": code, "name": record.name, "kind": kind, "phone": record.phone,
-                      "reasons": " e ".join(duplicate.reasons)})
-    return found if {d["code"] for d in found} - set(seen.split(",")) else []
-
-
 def _lead_form(request, form, *, lead=None, version=None, duplicates=(), error=None):
     seen = ",".join(d["code"] for d in duplicates) if duplicates else request.POST.get("seen", "")
     return dialog(request, "people/lead_form.html", {
@@ -135,7 +118,7 @@ def lead_new(request):
     form = LeadForm(request.POST)
     if not form.is_valid():
         return _lead_form(request, form)
-    duplicates = _duplicates(form.cleaned_data, request.POST.get("seen", ""))
+    duplicates = duplicate_warning(form.cleaned_data, request.POST.get("seen", ""))
     if duplicates:
         return _lead_form(request, form, duplicates=duplicates)
     try:
@@ -156,7 +139,7 @@ def lead_edit(request, pk):
     version = posted_version(request)
     if not form.is_valid():
         return _lead_form(request, form, lead=lead, version=version)
-    duplicates = _duplicates(form.cleaned_data, request.POST.get("seen", ""), lead)
+    duplicates = duplicate_warning(form.cleaned_data, request.POST.get("seen", ""), lead)
     if duplicates:
         return _lead_form(request, form, lead=lead, version=version, duplicates=duplicates)
     try:
