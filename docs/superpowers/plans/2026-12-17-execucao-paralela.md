@@ -70,7 +70,9 @@ Dependências: cada onda parte da anterior já integrada. Dentro da onda as fati
 
 **Onda 2 concluída** (17/12/2026): regras de negócio revisadas, 423 testes.
 
-**Onda 3 em andamento:** publicadas em 21/12/2026 as telas de Leads e Empreendimentos e os diálogos de contato e tarefa (539 testes, 14 jornadas). Faltam Prospects, Orçamentos, Metas, Hoje e Painel.
+**Onda 3 em andamento:** publicadas em 21/12/2026 as telas de Leads, Empreendimentos, Prospects e Metas e os diálogos de contato e tarefa (641 testes, 20 jornadas). Faltam Orçamentos, Hoje e Painel.
+
+Ficou de Prospects e Metas: as abas Congelados e Perdidos não têm "Reabrir" (entra com Orçamentos); prospect não se arquiva (entra com a página do cliente, onda 4); Metas não mostra "previsto" nem "já recebido" (faltam as funções de leitura).
 
 Ficou para as telas seguintes: no contato, hora, participantes, outros orçamentos, itens de ação, área (grava sempre "comercial") e baixa do "Avisar o cliente"; tarefa sem vínculo (Hoje); concluir e editar tarefa (Hoje). Falha conhecida e rara: reenviar o diálogo de contato após a resposta se perder grava o contato duas vezes.
 
