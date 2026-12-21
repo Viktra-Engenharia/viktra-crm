@@ -1,0 +1,55 @@
+{# The part that refreshes itself: one card per owner, the archived ones (Diretoria) and the last six months. #}
+{% if owners %}
+<div class="grid g2 goal-board">
+  {% for owner in owners %}
+  <section class="card">
+    <h2 class="goal-owner">{{ owner.name }}{% if owner.is_me %} <span class="tag">você</span>{% endif %}{% if owner.inactive %} <span class="tag cold">desativado</span>{% endif %}</h2>
+    {% for line in owner.lines %}{% include "goals/_goal.html" %}{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+<p class="small muted">A marca na barra mostra onde ela deveria estar hoje para bater a meta no fim do período (conta só dias úteis). Metas de trimestre e de ano aparecem em todos os meses que fazem parte delas.</p>
+{% else %}
+<div class="card empty">Nenhuma meta para {{ month_label }}.{% if may_define %} Use <b>+ Nova meta</b> ou <b>Copiar de {{ previous_short }}</b>.{% else %} A Diretoria define as metas.{% endif %}</div>
+{% endif %}
+
+{% if may_define and archived_count %}
+<p class="goal-archived-link"><a class="btn ghost sm" href="{% url 'metas' %}?mes={{ mes }}{% if not show_archived %}&amp;arquivadas=1{% endif %}">{% if show_archived %}Ocultar arquivadas{% else %}Ver arquivadas ({{ archived_count }}){% endif %}</a></p>
+{% endif %}
+{% if archived %}
+<section class="card goal-block">
+  <h2>Arquivadas</h2>
+  {% for line in archived %}
+  <article class="meta" data-goal="{{ line.goal.pk }}">
+    <div class="meta-top"><span>{{ line.goal.member.name|default:"Empresa" }} · <b>{{ line.goal.get_indicator_display }}</b> {% include "goals/_tags.html" with goal=line.goal %}</span></div>
+    <div class="meta-foot small">
+      <span class="muted">{{ line.period }} · arquivada por {{ line.goal.archived_by.name|default:"—" }} · {{ line.goal.archive_reason }}</span>
+      <span class="goal-acts">
+        <button type="button" class="lnk" hx-post="{% url 'goal_restore' line.goal.pk %}" hx-vals='{"version": {{ line.goal.version }}}' hx-target="#ui-dialog" hx-disable="this">Desarquivar</button>
+        <button type="button" class="lnk" hx-get="{% url 'goal_history' line.goal.pk %}" hx-target="#ui-dialog">Histórico</button>
+      </span>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if history.lines %}
+<section class="card goal-block">
+  <h2>Últimos 6 meses</h2>
+  <div class="goal-scroll">
+    <table class="metas-hist">
+      <tr><th>Meta</th>{% for head in history.heads %}<th class="c">{{ head }}</th>{% endfor %}</tr>
+      {% for line in history.lines %}
+      <tr>
+        <td>{{ line.goal.member.name|default:"Empresa" }} · <b>{{ line.goal.get_indicator_display }}</b> {% include "goals/_tags.html" with goal=line.goal %}</td>
+        {% for cell in line.cells %}
+        {% if cell %}<td class="c{% if cell.reached %} ok{% elif cell.missed %} no{% endif %}">{{ cell.percent }}%{% if cell.reached %} ✓{% endif %}{% if cell.running %}<div class="small muted">em curso</div>{% endif %}</td>{% else %}<td class="c muted">—</td>{% endif %}
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  <p class="small muted">Metas mensais. ✓ = batida. Um mês sem meta aparece como —.</p>
+</section>
+{% endif %}

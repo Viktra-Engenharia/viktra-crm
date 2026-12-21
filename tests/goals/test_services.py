@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from apps.core.audit import StaleObject
 from apps.goals import services as goals
-from apps.goals.models import Goal, Indicator, PeriodKind
+from apps.goals.models import MONEY_INDICATORS, Goal, Indicator, PeriodKind
 from apps.goals.services import GoalError, Progress
 from apps.money.models import Installment, Payment, PaymentMethod
 from apps.people.models import Client, Lead
@@ -262,3 +262,73 @@ def test_the_project_of_a_cancelled_sale_stays_out_after_winning_again(ana):
     make_project(quote)
 
     assert done(ana, Indicator.COMPLETED_PROJECTS) == 0
+
+
+def test_what_is_listed_is_what_is_counted(ana, bia, edu):
+    inside = date(2026, 3, 5)
+    lead, converted = make_lead(edu), make_lead(ana)
+    client = make_client(edu, lead=converted)
+    for record in (lead, converted, client):
+        created_on(record, inside)
+    quote = make_won_quote(ana, sent_on=inside, closed_on=inside, value=1_000)
+    make_won_quote(edu, sent_on=date(2026, 3, 9), closed_on=date(2026, 3, 9), value=300)
+    contact(edu, quote.client, date(2026, 3, 2), quotes=[quote])
+    contact(edu, quote.client, date(2026, 3, 3), ContactKind.TECHNICAL_VISIT, team=[ana, edu], quotes=[quote])
+    contact(edu, quote.client, date(2026, 3, 4), ContactKind.MEETING, team=[ana, edu], area="posvenda")
+    make_project(quote, status=ProjectStatus.DONE, completed_on=inside)
+    parcela = Installment.objects.create(quote=quote, method=PaymentMethod.PIX, value=900, due_date=TODAY)
+    for value in (100, 250):
+        Payment.objects.create(installment=parcela, value=value, paid_on=inside, method=PaymentMethod.PIX,
+                               registered_by=bia)
+
+    for indicator in Indicator:
+        found = goal(ana, indicator)
+        counted = goals.goal_progress(bia, found, TODAY).done
+        items = goals.goal_items(bia, found, TODAY)
+        money = indicator in MONEY_INDICATORS
+        assert counted > 0, indicator
+        assert counted == (sum(item.value for item in items) if money else len(items)), indicator
+        assert all((item.value is not None) == money and item.text for item in items), indicator
+        days = [item.day for item in items]
+        assert days == sorted(days, reverse=True), indicator
+
+
+def test_items_name_the_record_and_follow_the_same_permission(ana, bia, edu):
+    quote = make_won_quote(ana, sent_on=date(2026, 3, 5), value=1_000)
+    sent = goal(ana, Indicator.VALUE_SENT)
+    assert goals.goal_items(edu, sent, TODAY) == [
+        goals.Item(date(2026, 3, 5), f"{quote.code} · Solar 6 kWp", 1_000)]
+    with pytest.raises(PermissionDenied):
+        goals.goal_items(edu, goal(ana, Indicator.VALUE_RECEIVED), TODAY)
+
+
+@pytest.mark.parametrize("today, phase, gone, left", [
+    (date(2026, 2, 27), "future", 0, 0),
+    (date(2026, 3, 13), "current", 10 / 22, 13),  # today is still to be worked
+    (date(2026, 3, 31), "current", 1, 1),
+    (date(2026, 4, 1), "past", 1, 0),
+])
+def test_the_pace_of_a_period_in_business_days(ana, today, phase, gone, left):
+    assert goals.goal_pace(goal(ana, Indicator.SALES), today) == goals.Pace(phase, gone, left)
+
+
+def test_lists_of_goals_hide_receipts_and_archived_ones_are_for_diretoria(ana, bia, edu):
+    sales = goal(ana, Indicator.SALES)
+    received = goal(ana, Indicator.VALUE_RECEIVED, start=APRIL)
+    goal(ana, Indicator.SALES, kind=PeriodKind.YEAR, start=date(2026, 1, 1))  # not monthly
+    old = goal(ana, Indicator.VALUE_RECEIVED)
+    goals.archive_goal(ana, old, old.version, reason="errada")
+
+    assert set(goals.monthly_goals(edu, [MARCH, APRIL])) == {sales}
+    assert set(goals.monthly_goals(bia, [MARCH, APRIL])) == {sales, received}
+    assert list(goals.archived_goals_in_month(ana, MARCH)) == [old]
+    with pytest.raises(PermissionDenied):
+        goals.archived_goals_in_month(bia, MARCH)
+
+
+def test_history_of_what_once_was_a_receipt_stays_restricted(ana, bia, edu):
+    found = goal(ana, Indicator.VALUE_RECEIVED)
+    assert goals.may_see_history(bia, found) and not goals.may_see_history(edu, found)
+    found = goals.update_goal(ana, found, found.version, indicator=Indicator.VALUE_WON)
+    assert not goals.may_see_history(edu, found)
+    assert goals.may_see_history(edu, goal(ana, Indicator.SALES))

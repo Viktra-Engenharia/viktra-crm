@@ -1,0 +1,7 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p><b>{{ name }}</b></p>
+<p>Sai do quadro, mas <b>nada é apagado</b>: a Diretoria pode desarquivar a qualquer momento.</p>
+<label for="reason">Motivo</label><input id="reason" name="reason" value="{{ reason }}" maxlength="200" required placeholder="Ex.: meta revista">
+{% endblock %}
+{% block submit_label %}Arquivar{% endblock %}

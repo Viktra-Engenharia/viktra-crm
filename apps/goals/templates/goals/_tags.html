@@ -1,0 +1,1 @@
+{% if goal.sector %}<span class="tag navy">{{ goal.get_sector_display }}</span> {% endif %}{% if goal.origin %}<span class="tag navy">origem: {{ goal.get_origin_display }}</span> {% endif %}{% if goal.period_kind != "month" %}<span class="tag cold">{{ goal.get_period_kind_display|lower }}</span>{% endif %}

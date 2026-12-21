@@ -1,0 +1,11 @@
+{% load fmt %}
+<h2 id="ui-dialog-title">{{ title }}</h2>
+<p class="small muted">{{ name }}</p>
+{% if items %}
+<ul class="goal-items">
+  {% for item in items %}
+  <li><span class="muted small">{{ item.day|date_br }}</span> <span>{{ item.text }}</span>{% if item.value is not None %} <b class="nw">{{ item.value|money }}</b>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% else %}<p class="empty">Nada ainda.</p>{% endif %}
+<div class="foot"><button type="button" class="btn ghost" data-close>Fechar</button></div>

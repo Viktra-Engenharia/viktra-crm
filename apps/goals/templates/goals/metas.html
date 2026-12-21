@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load live %}
+{% block title %}Metas{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumb">{{ area_label }}</div><h1>Metas</h1><p class="muted">Quanto a empresa e cada pessoa se propôs a fazer, e quanto já fez. O CRM conta sozinho.</p></div>
+  <div class="actions goal-actions">
+    <div class="goal-month">
+      <a class="btn ghost" href="{% url 'metas' %}?mes={{ previous }}" aria-label="Mês anterior">‹</a>
+      <b class="oswald">{{ month_label }}</b>
+      <a class="btn ghost" href="{% url 'metas' %}?mes={{ following }}" aria-label="Próximo mês">›</a>
+      {% if not current %}<a class="btn ghost" href="{% url 'metas' %}">Mês atual</a>{% endif %}
+    </div>
+    {% if may_define %}
+    <button type="button" class="btn ghost" title="Copia as metas mensais do mês anterior para {{ month_label }}" hx-post="{% url 'goal_copy' %}?mes={{ mes }}" hx-target="#ui-dialog" hx-disable="this">Copiar de {{ previous_short }}</button>
+    <button type="button" class="btn" hx-get="{% url 'goal_new' %}?mes={{ mes }}" hx-target="#ui-dialog">+ Nova meta</button>
+    {% endif %}
+  </div>
+</div>
+<div {% live_region rows_url %}>{% include "goals/_board.html" %}</div>
+<details class="card goal-about">
+  <summary>Como o CRM conta</summary>
+  <div class="goal-catalog">
+    <p class="small muted">O CRM conta sozinho, a partir do que a equipe registra: ninguém digita o realizado. Arquivados não contam; a exceção são o orçamento ganho e o projeto dele, que arquivar só esconde. O ritmo usa os dias úteis de segunda a sexta (feriado conta como dia útil).</p>
+    <table class="cartoes">
+      <tr class="cab"><th>Indicador</th><th>Como o CRM conta</th><th>Crédito para</th><th>Filtros</th></tr>
+      {% for row in catalog %}
+      <tr>
+        <td data-l="Indicador" class="sem-rotulo"><b>{{ row.name }}</b><div class="small muted">{{ row.group }}</div></td>
+        <td data-l="Como o CRM conta" class="larga small">{{ row.how }}</td>
+        <td data-l="Crédito para" class="small">{{ row.credit }}</td>
+        <td data-l="Filtros" class="small">{{ row.filters }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p class="note"><b>Fora de propósito:</b> taxa de conversão (com poucos fechamentos por mês, um ganho a mais ou a menos muda o número em 20 ou 30 pontos) e ticket médio (incentiva recusar serviço pequeno). Meta de esforço, como contatos, vale junto com uma meta de resultado, nunca sozinha.</p>
+  </div>
+</details>
+{% endblock %}
