@@ -1,4 +1,3 @@
-{# Forma de pagamento and Contrato join here in a later slice. #}
 {% load fmt %}
 <div class="card">
   <div class="kv">
@@ -6,6 +5,7 @@
     <div><div class="k">Telefone</div><div class="v">{{ client.phone|default:"—" }}</div></div>
     <div><div class="k">Setor / tipo</div><div class="v">{{ quote.get_sector_display }} · {{ quote.get_service_type_display }}</div></div>
     <div><div class="k">{% if quote.sent_on or quote.status == "won" %}Valor{% else %}Valor estimado{% endif %}</div><div class="v">{% if quote.value %}<b class="nw">{{ quote.value|money }}</b>{% else %}—{% endif %}</div></div>
+    <div><div class="k">Forma de pagamento</div><div class="v">{% if plan_summary %}{{ plan_summary }}{% elif not collects and not may_plan and quote.status == "won" %}<span class="muted">só Cobrança e Diretoria veem</span>{% else %}<span class="muted">—</span>{% endif %}{% if may_plan %}<div><button type="button" class="btn sec sm quote-plan" hx-get="{% url 'quote_plan' quote.pk %}" hx-target="#ui-dialog">{% if plan_summary %}Editar{% else %}Informar{% endif %}</button></div>{% endif %}</div></div>
     <div><div class="k">Orçamento (arquivo)</div><div class="v">{% if quote.drive_link %}<a href="{{ quote.drive_link }}" target="_blank" rel="noopener noreferrer">Abrir no Drive ↗</a>{% else %}<span class="muted">sem link</span>{% endif %}</div></div>
     <div><div class="k">Local</div><div class="v">{% with site=quote.site %}{% if site %}<span class="code">{{ site.obr_code|default:site.emp_code }}</span>{% if site.is_work %} <span class="tag ok">Já é obra</span>{% endif %}<div class="small">{{ site.address }} · {{ site.city }}</div>{% else %}<span class="muted">a definir</span>{% endif %}{% endwith %}</div></div>
     <div><div class="k">Prioridade</div><div class="v">{{ quote.get_priority_display }}</div></div>

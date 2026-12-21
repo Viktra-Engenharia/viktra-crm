@@ -1,0 +1,7 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+{% include "ui/field.html" with field=form.model %}
+{% include "ui/field.html" with field=form.link %}
+<div class="grid g3">{% include "ui/field.html" with field=form.prepared_on %}{% include "ui/field.html" with field=form.sent_on %}{% include "ui/field.html" with field=form.signed_on %}</div>
+<p class="note">Preencha a assinatura só se o contrato já foi assinado. Sem a assinatura o orçamento não vira projeto.</p>
+{% endblock %}

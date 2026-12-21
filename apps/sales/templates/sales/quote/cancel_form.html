@@ -1,0 +1,7 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p>O orçamento fica <b>cancelado</b>, o projeto {% if form.project_code %}<span class="code">{{ form.project_code }}</span> {% endif %}é arquivado e as parcelas deixam de ser cobradas. Nada é apagado.</p>
+<p class="small muted">Pagamentos e compras já registrados continuam no histórico. Sem outra venda nem projeto, o cadastro volta a ser só prospect. Para ganhar de novo, é preciso reabrir e registrar um novo contrato.</p>
+{% include "ui/field.html" with field=form.reason %}
+{% endblock %}
+{% block submit_label %}{{ submit }}{% endblock %}

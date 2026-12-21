@@ -1,0 +1,11 @@
+{% load fmt %}
+<div class="card quote-contract">
+  <h2><span>Contrato <span class="tag {% if contract_status == "assinado" %}ok{% elif contract_status == "enviado" %}navy{% elif contract_status == "preparado" %}cold{% else %}media{% endif %}">{{ contract_status }}</span></span>{% if is_open %}<button type="button" class="btn ghost sm" hx-get="{% url 'quote_contract' quote.pk %}" hx-target="#ui-dialog">Dados do contrato</button>{% endif %}</h2>
+  <div class="kv">
+    <div><div class="k">Modelo</div><div class="v">{{ quote.contract_model|default:"—" }}</div></div>
+    <div><div class="k">Arquivo</div><div class="v">{% if quote.contract_link %}<a href="{{ quote.contract_link }}" target="_blank" rel="noopener noreferrer">Abrir o contrato ↗</a>{% else %}<span class="muted">sem link</span>{% endif %}</div></div>
+    <div><div class="k">Preparado em</div><div class="v">{{ quote.contract_prepared_on|date_br }}</div></div>
+    <div><div class="k">Enviado em</div><div class="v">{{ quote.contract_sent_on|date_br }}</div></div>
+    <div><div class="k">Assinado em</div><div class="v">{{ quote.contract_signed_on|date_br }}</div></div>
+  </div>
+</div>

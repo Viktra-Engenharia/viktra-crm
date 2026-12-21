@@ -7,7 +7,11 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.core.models import TeamMember
+from apps.core.screens import as_id
 from apps.core.templatetags.fmt import money
+from apps.money import services as money_services
+from apps.money.models import Installment, PaymentMethod
+from apps.projects.models import Project
 from apps.sales.catalogs import SECTOR_TYPES, Origin, ServiceType
 from apps.sales.models import LossClass, Priority, Stage, Status, Temperature
 from apps.sales.services import SENT_DATE_MISSING
@@ -201,3 +205,193 @@ class ItemForm(forms.Form):
 
 class ChecklistTemplateForm(forms.Form):
     items = forms.CharField(label="Itens, um por linha", required=False, widget=forms.Textarea(attrs={"rows": 8}))
+
+
+# --- the sale: contract, forma de pagamento, Ganhar and Cancelar venda ---
+
+class ContractForm(_ActionForm):
+    model = forms.CharField(label="Modelo do contrato", max_length=120, required=False, widget=forms.TextInput(
+        attrs={"placeholder": "Ex.: contrato padrão de instalação"}))
+    link = forms.CharField(label="Link do contrato (opcional)", max_length=500, required=False,
+                           widget=forms.TextInput(attrs={"type": "url", "placeholder": "https://…"}))
+    prepared_on = _date("Preparado em", required=False)
+    sent_on = _date("Enviado em", required=False)
+    signed_on = _date("Assinado em", required=False)
+
+    def __init__(self, data=None, *, quote, **kwargs):
+        kwargs["initial"] = {"model": quote.contract_model, "link": quote.contract_link,
+                             "prepared_on": quote.contract_prepared_on, "sent_on": quote.contract_sent_on,
+                             "signed_on": quote.contract_signed_on}
+        super().__init__(data, quote=quote, **kwargs)
+
+
+class PlanRowForm(forms.Form):
+    """One parcela in the forma de pagamento dialog."""
+
+    installment = forms.IntegerField(required=False, widget=forms.HiddenInput)
+    method = forms.ChoiceField(label="Forma", choices=PaymentMethod.choices)
+    value = MoneyField(label="Valor (R$)")
+    due_date = _date("Vencimento")
+
+
+def _times(**options):
+    return forms.IntegerField(label="Em quantas vezes", required=False, min_value=1,
+                              max_value=money_services.MAX_INSTALLMENTS, **options)
+
+
+def _first_due():
+    return timezone.localdate() + timedelta(days=DAYS_FROZEN)
+
+
+class SplitForm(forms.Form):
+    """"Adicionar": a value split into monthly parcelas of one forma."""
+
+    method = forms.ChoiceField(label="Forma", choices=PaymentMethod.choices)
+    total = MoneyField(label="Valor total (R$)", required=False)
+    times = _times()
+    first = _date("Primeiro vencimento")
+
+
+class PlanForm:
+    """The parcelas being typed and the split that adds more. Nothing is saved before "Salvar".
+
+    A row is {installment, method, value in centavos, due_date}.
+    """
+
+    non_field_errors = ()
+
+    def __init__(self, data=None, *, quote, rows=()):
+        self.quote = quote
+        if data is None:
+            self.rows = [PlanRowForm(initial={**row, "value": MoneyField.typed(row["value"])}, prefix=f"p{index}")
+                         for index, row in enumerate(rows)]
+            self.total = sum(row["value"] for row in rows)
+        else:
+            count = min(as_id(data.get("rows")) or 0, money_services.MAX_INSTALLMENTS)
+            self.rows = [PlanRowForm(data, prefix=f"p{index}") for index in range(count)]
+            for row in self.rows:
+                row.is_valid()  # fills cleaned_data with the fields that are right
+            self.total = sum(row.cleaned_data.get("value", 0) for row in self.rows)
+        self.missing = max(0, quote.value - self.total)
+        self.over = max(0, self.total - quote.value)
+        self.split = SplitForm(data, prefix="add", initial={
+            "method": PaymentMethod.PIX, "total": MoneyField.typed(self.missing), "times": 1, "first": _first_due()})
+
+    @classmethod
+    def of(cls, quote, installments):
+        return cls(quote=quote, rows=[{"installment": p.pk, "method": p.method, "value": p.value,
+                                       "due_date": p.due_date} for p in installments])
+
+    @property
+    def errors(self):
+        return {form.add_prefix(name): error for form in (*self.rows, self.split) if form.is_bound
+                for name, error in form.errors.items()}
+
+    def _typed(self, without=None):
+        """The rows typed, but one; None when some field of them is wrong."""
+        kept = [row for index, row in enumerate(self.rows) if index != without]
+        return [dict(row.cleaned_data) for row in kept] if all([row.is_valid() for row in kept]) else None
+
+    def _added(self):
+        """The rows of the split; None when some field of it is wrong. MoneyError when it cannot be done."""
+        if not self.split.is_valid():
+            return None
+        data = self.split.cleaned_data
+        total = data["total"] or self.missing
+        if not total:
+            raise money_services.MoneyError("As parcelas já somam o valor do orçamento.")
+        return [{"installment": None, "method": p.method, "value": p.value, "due_date": p.due_date}
+                for p in money_services.split_plan(data["method"], total, data["times"] or 1, data["first"])]
+
+    def adding(self):
+        """The dialog after "Adicionar"."""
+        rows = self._typed()
+        added = None if rows is None else self._added()
+        if added is None:
+            return self
+        if len(rows) + len(added) > money_services.MAX_INSTALLMENTS:
+            raise money_services.MoneyError(
+                f"A forma de pagamento pode ter até {money_services.MAX_INSTALLMENTS} parcelas.")
+        return PlanForm(quote=self.quote, rows=rows + added)
+
+    def removing(self, index):
+        rows = self._typed(without=index)
+        return self if rows is None else PlanForm(quote=self.quote, rows=rows)
+
+    def to_save(self, current):
+        """What goes to save_payment_plan; None when some field is wrong.
+
+        With nothing listed and nothing stored there is nothing to remove, so "Salvar" takes the split as filled.
+        """
+        rows = self._typed()
+        if rows == [] and not current:
+            rows = self._added()
+        if rows is None:
+            return None
+        known = {p.pk: p for p in current}
+        return [money_services.InstallmentInput(
+            row["method"], row["value"], row["due_date"],
+            known.get(row["installment"]) or (Installment(pk=row["installment"]) if row["installment"] else None))
+            for row in rows]
+
+
+class _TechnicalField(forms.ModelChoiceField):
+    def label_from_instance(self, member):
+        return member.name
+
+
+def places_of(quote):
+    return Site.all_objects.filter(client_id=quote.client_id, archived_at=None).order_by("pk")
+
+
+class WinForm(forms.Form):
+    """"Ganhar": the closed value, the place and whatever is still missing."""
+
+    closed_value = MoneyField(label="Valor fechado (R$)", required=False)
+    site = _SiteField(label="Local do serviço", queryset=Site.objects.none(), required=False, empty_label=CHOOSE[1])
+    technical_responsible = _TechnicalField(label="Responsável técnico do projeto",
+                                            queryset=TeamMember.objects.none(), empty_label=CHOOSE[1])
+
+    def __init__(self, data=None, *, quote, member, **kwargs):
+        places = places_of(quote)
+        only = places[0].pk if len(places) == 1 else None
+        kwargs["initial"] = {"closed_value": MoneyField.typed(quote.value), "site": quote.site_id or only,
+                             "technical_responsible": quote.responsible_id if quote.responsible.active else None}
+        super().__init__(data, **kwargs)
+        self.fields["site"].queryset = places
+        self.fields["technical_responsible"].queryset = TeamMember.objects.filter(active=True)
+        self.signed_on_stored = quote.contract_signed_on
+        if not quote.contract_signed_on:
+            self.fields["signed_on"] = _date("Contrato assinado em", required=False)
+        total = money_services.plan_total(quote)
+        self.plan_ok = bool(total) and total == quote.value
+        self.locked = money_services.why_not_change_plan(member, quote)
+        self.summary = money_services.summary_of(member, quote)
+        if not self.locked:
+            self.fields["method"] = forms.ChoiceField(label="Forma das parcelas", required=False,
+                                                      choices=[CHOOSE, *PaymentMethod.choices])
+            self.fields["times"] = _times(initial=1)
+            self.fields["first"] = _date("Primeiro vencimento", required=False, initial=_first_due())
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("method") and not cleaned.get("first") and "first" not in self.errors:
+            self.add_error("first", "Informe o primeiro vencimento.")
+        return cleaned
+
+    def changes(self):
+        data = self.cleaned_data
+        plan = (data["method"], data["times"] or 1, data["first"]) if data.get("method") else None
+        return {"closed_value": data["closed_value"], "site": data["site"],
+                "technical_responsible": data["technical_responsible"], "signed_on": data.get("signed_on"),
+                "plan": plan}
+
+
+class CancelForm(_ActionForm):
+    # Not required here: the service says in words that the reason is missing.
+    reason = forms.CharField(label="Motivo", max_length=200, required=False, widget=forms.TextInput(
+        attrs={"required": True, "placeholder": "Ex.: ganho marcado por engano"}))
+
+    def __init__(self, data=None, *, quote, **kwargs):
+        super().__init__(data, quote=quote, **kwargs)
+        self.project_code = Project.objects.filter(quote=quote).values_list("code", flat=True).first()
