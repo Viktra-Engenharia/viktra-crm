@@ -1,0 +1,7 @@
+{# The person's own goals on the start page (system design §4.10); the whole board is at /metas. #}
+<h2><span>Minhas metas</span><a class="btn ghost sm" href="{% url 'metas' %}">{% if may_define %}Editar metas{% else %}Ver todas{% endif %}</a></h2>
+{% if lines %}
+<div class="my-goals">{% for line in lines %}{% include "goals/_goal.html" %}{% endfor %}</div>
+{% else %}
+<p class="empty">Você não tem meta para este mês. As metas da equipe ficam em <a href="{% url 'metas' %}">Metas</a>.</p>
+{% endif %}

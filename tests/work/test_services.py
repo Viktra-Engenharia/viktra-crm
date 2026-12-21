@@ -221,6 +221,20 @@ def test_an_archived_task_leaves_the_lists_until_restored(ana):
     assert services.tasks_for(ana).count() == 1
 
 
+def test_edit_an_open_task_keeping_an_overdue_deadline(ana):
+    task = ask(ana, ana)
+    Task.objects.filter(pk=task.pk).update(deadline=days(-2))
+    task = services.update_task(ana, fresh(task), task.version, what="Outro texto", deadline=days(-2))
+    assert (task.what, task.deadline) == ("Outro texto", days(-2))
+    with pytest.raises(WorkError, match="antes de hoje"):
+        services.update_task(ana, task, task.version, what="Outro texto", deadline=days(-1))
+    with pytest.raises(WorkError, match="precisa ser feito"):
+        services.update_task(ana, task, task.version, what="  ", deadline=days(1))
+    task = services.complete_task(ana, task, task.version)
+    with pytest.raises(WorkError, match="Reabra"):
+        services.update_task(ana, task, task.version, what="Depois de feita", deadline=days(1))
+
+
 # --- Retomar contato (§4.4) ---
 
 def test_leads_due_are_the_persons_own_up_to_today(ana, bia):

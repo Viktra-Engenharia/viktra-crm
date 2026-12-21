@@ -1,0 +1,12 @@
+{# The Retomar contato card: hidden when empty, five lines in sight, the rest collapsed (system design §4.4). #}
+{% if follow_ups %}
+<div class="card panel-card" id="h-retomar">
+  <h2><span>Retomar contato <span class="tag navy">{{ follow_ups|length }}</span></span></h2>
+  {% for row in follow_ups|slice:":5" %}{% include "work/_follow_up.html" %}{% endfor %}
+  {% if follow_ups|length > 5 %}
+  <details><summary class="small">Ver mais {{ follow_ups|length|add:"-5" }}</summary>
+    {% for row in follow_ups|slice:"5:" %}{% include "work/_follow_up.html" %}{% endfor %}
+  </details>
+  {% endif %}
+</div>
+{% endif %}

@@ -67,6 +67,11 @@ def _quote_list(params, member):
     return context
 
 
+def board(member, mine):
+    """The Kanban of the start page: every open quote, or only the person's."""
+    return _quote_list({"aba": "kanban", "responsible": str(member.pk) if mine else ""}, member)
+
+
 def _won_totals(quotes, params, member):
     """§4.8: who may not collect gets neither the receipts nor a filter that would give them away."""
     collects = can_collect(member)

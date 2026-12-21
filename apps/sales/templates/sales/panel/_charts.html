@@ -1,0 +1,8 @@
+<div class="card panel-card" id="w-temperatura">
+  <h2>Temperatura das negociações</h2>
+  {% include "sales/panel/_columns.html" with chart=temperature empty="Nenhum orçamento em negociação." %}
+</div>
+<div class="card panel-card" id="w-etapas">
+  <h2>Orçamentos por etapa</h2>
+  {% include "sales/panel/_columns.html" with chart=stages empty="Nenhum orçamento aberto." %}
+</div>

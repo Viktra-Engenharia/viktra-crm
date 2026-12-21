@@ -3,4 +3,13 @@
 ROUTES = {
     "contact_new": "member",
     "task_new": "member",
+    "task_start": "member",
+    "task_complete": "member",
+    "task_ack": "member",
+    "task_edit": "member",
+    "task_pass": "member",
+    "task_reopen": "member",
+    "task_archive": "member",
+    "hoje_retomar": "member",
+    "hoje_tarefas": "member",
 }

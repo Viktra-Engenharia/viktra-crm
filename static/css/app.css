@@ -516,3 +516,63 @@ p.count{text-align:right;margin:0 0 4px}
 #acts .more{margin-left:auto}
 /* a temperatura e o envio só aparecem quando valem */
 .modal:has(input[name=sent]:not(:checked)) .only-sent{display:none}
+
+/* menu: o grupo "Cadastros", recolhido até a página ser uma das dele */
+.side nav summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:11px 20px;cursor:pointer;list-style:none;color:var(--muted-dark);font-family:Oswald;text-transform:uppercase;letter-spacing:.05em;border-left:4px solid transparent}
+.side nav summary::-webkit-details-marker{display:none}
+.side nav summary::after{content:"▸"}
+.side nav details[open]>summary::after{content:"▾"}
+.side nav summary:hover{color:#fff;background:#ffffff10}
+.side nav .nav-group a,.shell.menu-aberto .side nav .nav-group a{padding-left:36px}
+@media(min-width:821px) and (max-width:1100px){.side nav .nav-group[open]{flex-basis:100%}}
+/* sobre o laranja do "Painel" aberto, o número das tarefas inverte */
+.side nav a.home.on .badge{background:#111;color:#fff}
+
+/* painel comercial (apps/sales/panel.py): metas, Hoje ao lado dos gráficos e o Kanban; no telefone, nesta ordem */
+.panel-goals,.panel-columns{margin-bottom:16px}
+.panel-goals{border-top:4px solid var(--orange)}
+.my-goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 24px}
+.my-goals>*{min-width:0;overflow-wrap:anywhere}
+.panel-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel-columns>*{min-width:0}
+@media(max-width:1100px){.panel-columns{grid-template-columns:minmax(0,1fr)}}
+.panel-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.panel-title h2{font-size:1.4rem}
+.panel-card{margin-bottom:16px}
+#painel-graficos>.panel-card:last-child{margin-bottom:0}
+.panel-card h3{margin-top:8px}
+.panel-card h3.asked{margin-top:16px}
+.panel-card .tk-btns .btn{white-space:nowrap}
+.follow-up{overflow-wrap:anywhere}
+.panel-card details>summary{cursor:pointer}
+.pagehead .btn.panel-new{font-size:1.05rem;padding:12px 30px}
+.scope{display:inline-flex;border:1px solid var(--rule)}
+.scope a{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:36px;padding:5px 12px;font:600 .78rem Montserrat;text-decoration:none;color:var(--heading);background:var(--surface)}
+.scope a.on{background:var(--accent-bg);color:#fff}
+@media screen and (max-width:820px){
+  .scope a{min-height:44px}
+  .panel-card details:not(.more)>summary{display:flex;align-items:center;min-height:44px}
+  .panel-card .tk-btns{margin-left:auto}
+}
+
+/* colunas empilhadas por mês (temperatura em negociação e orçamentos por etapa), como no protótipo */
+.cg-nota{margin:0;font-size:.8rem;color:var(--muted)}
+.cg{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;margin:24px 0 14px;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.cg-y{position:relative;width:5.8em;height:200px}
+.cg-y span{position:absolute;right:0;transform:translateY(50%);white-space:nowrap}
+.cg-plot{position:relative;display:flex;height:200px}
+.cg-plot hr{position:absolute;left:0;right:0;margin:0;border:0;border-top:1px solid var(--line)}
+.cg-col{flex:1;position:relative;min-width:0}
+.cg-pilha{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(36px,62%);display:flex;flex-direction:column-reverse;gap:2px}
+.cg-pilha i{flex:1 1 0;min-height:1px}
+.cg-pilha i:last-child{border-radius:4px 4px 0 0}
+.cg-tot{position:absolute;left:0;right:0;margin-bottom:2px;text-align:center;white-space:nowrap;color:var(--text)}
+.cg-x{grid-column:2;display:flex}
+.cg-x span{flex:1;margin-top:6px;text-align:center}
+@media (max-width:600px){.cg{font-size:.62rem;column-gap:4px}}
+.pilha-leg{list-style:none;margin:0;padding:0;font-size:.85rem}
+.pilha-leg li{display:grid;grid-template-columns:12px minmax(0,1fr) 3ch minmax(7.5em,auto);gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.pilha-leg li:last-child{border-bottom:0}
+.pilha-leg i{width:12px;height:12px;border-radius:2px}
+.pilha-leg b,.pilha-leg .v{text-align:right;font-variant-numeric:tabular-nums}
+@media screen and (max-width:700px){.pilha-leg li{grid-template-columns:12px minmax(0,1fr) 3ch auto}}

@@ -90,6 +90,15 @@ def _active_people(people):
     return found
 
 
+def _check_what(what):
+    what = what.strip()
+    if not what:
+        raise WorkError("Escreva o que precisa ser feito.")
+    if len(what) > 200:
+        raise WorkError("O que fazer pode ter no máximo 200 caracteres. Escreva menos.")
+    return what
+
+
 def _check_deadline(deadline):
     if deadline is None:
         raise WorkError("Informe o prazo da tarefa.")
@@ -290,11 +299,7 @@ def create_task(actor: TeamMember, *, what: str, responsible: TeamMember, deadli
                 contact: Contact | None = None) -> Task:
     """§3.2: the actor asks someone, or oneself; at most one link, the deadline not in the past."""
 
-    what = what.strip()
-    if not what:
-        raise WorkError("Escreva o que precisa ser feito.")
-    if len(what) > 200:
-        raise WorkError("O que fazer pode ter no máximo 200 caracteres. Escreva menos.")
+    what = _check_what(what)
     responsible = _active_person(responsible)
     _check_deadline(deadline)
     if sum(link is not None for link in (lead, client, quote, project)) > 1:
@@ -389,6 +394,22 @@ def reassign_task(actor: TeamMember, task: Task, expected_version: int, *, respo
 
 
 @_operation
+def update_task(actor: TeamMember, task: Task, expected_version: int, *, what: str, deadline: date) -> Task:
+    """§4.4: change what an open task asks for or until when. A late one keeps its deadline unless changed."""
+
+    task = _live_task(task, expected_version)
+    if task.status == TaskStatus.DONE:
+        raise WorkError("Reabra a tarefa antes de editar.")
+    what = _check_what(what)
+    if deadline is None or deadline != task.deadline:
+        _check_deadline(deadline)
+    if (what, deadline) != (task.what, task.deadline):
+        task.what, task.deadline = what, deadline
+        task.save()
+    return task
+
+
+@_operation
 def acknowledge_task(actor: TeamMember, task: Task, expected_version: int) -> Task:
     """§4.4: Ok, vi, by who asked, on a done task."""
 
@@ -473,6 +494,7 @@ def follow_ups_due(actor: TeamMember, today: date) -> FollowUps:
         resume_on = max((quote.resume_on for quote in holding if quote.resume_on and quote.resume_on <= today),
                         default=None)
         if resume_on and not contacted.filter(client=client, happens_on__gte=resume_on).exists():
+            client.resume_on, client.lost = resume_on, not frozen  # said on the card
             paused.append((resume_on, client.pk, client))
 
     since_sent = contacted.filter(quotes=OuterRef("pk"), happens_on__gt=OuterRef("sent_on"))

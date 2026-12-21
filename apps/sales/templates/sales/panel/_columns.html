@@ -1,0 +1,18 @@
+{# Stacked columns (apps/sales/panel.py). Colour never goes alone: the legend says name, number and value in the order of the parts, and each part has its text. #}
+{% load fmt %}
+{% if chart %}
+<p class="cg-nota">Por mês de abertura do orçamento. Em cada coluna, os trechos seguem a ordem da legenda, de baixo para cima.</p>
+<div class="cg">
+  <div class="cg-y" aria-hidden="true">{% for tick in chart.ticks %}<span style="bottom:{{ tick.bottom }}">R$ {{ tick.label }}</span>{% endfor %}</div>
+  <div class="cg-plot">
+    {% for tick in chart.ticks %}<hr style="bottom:{{ tick.bottom }}">{% endfor %}
+    {% for month in chart.months %}
+    <div class="cg-col">{% if month.total %}<span class="cg-tot" style="bottom:{{ month.height }}">{{ month.total }}</span>
+      <div class="cg-pilha" style="height:{{ month.height }}">{% for part in month.parts %}<i role="img" tabindex="0" title="{{ part.label }}" aria-label="{{ part.label }}" style="flex-grow:{{ part.grow|stringformat:'d' }};background:{{ part.color }}"></i>{% endfor %}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="cg-x">{% for month in chart.months %}<span>{{ month.name }}</span>{% endfor %}</div>
+</div>
+<ul class="pilha-leg">{% for row in chart.legend %}<li><i aria-hidden="true" style="background:{{ row.color }}"></i><span>{{ row.name }}</span><b>{{ row.count }}</b><span class="v">{{ row.value|money }}</span></li>{% endfor %}</ul>
+{% else %}<p class="empty">{{ empty }}</p>{% endif %}

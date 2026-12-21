@@ -445,3 +445,16 @@ def test_each_goal_costs_the_board_one_query(client_of_dora, dora, edu, route):
     make_goal(dora, start=JANUARY)
     make_goal(dora, Indicator.SALES, kind=PeriodKind.YEAR, start=JANUARY)
     assert queries() == before + 5
+
+
+def test_the_start_page_shows_my_goals_of_the_month(login_as, dora, edu):
+    mine = [make_goal(dora, member=edu),
+            make_goal(dora, Indicator.CONTACTS, member=edu, start=JANUARY, kind=PeriodKind.QUARTER)]
+    others = [make_goal(dora), make_goal(dora, member=edu, start=FEBRUARY),
+              make_goal(dora, Indicator.COMPLETED_PROJECTS, member=edu)]  # a Pós-venda goal
+    client = login_as(edu)
+    html = body(client.get(url("metas_minhas")))
+    assert [goal.pk for goal in mine + others if f'data-goal="{goal.pk}"' in html] == [goal.pk for goal in mine]
+    assert "Ver todas" in html and "Editar metas" not in html
+    html = body(login_as(dora).get(url("metas_minhas")))
+    assert "Editar metas" in html and "Você não tem meta para este mês" in html

@@ -13,8 +13,8 @@ from apps.core.context_processors import nav
 from apps.core.models import TeamMember
 from tests.core.settings_probe import ROOT
 
-COMERCIAL = ["Painel", "Hoje", "Orçamentos", "Leads", "Prospects", "Empreendimentos", "Metas"]
-POS_VENDA = ["Painel", "Hoje", "Clientes", "Projetos", "Obras"]
+COMERCIAL = ["Painel", "Orçamentos", "Leads", "Cadastros"]
+POS_VENDA = ["Painel", "Clientes", "Projetos", "Obras"]
 
 
 class Tags(HTMLParser):
@@ -99,11 +99,19 @@ def test_only_the_director_sees_the_project_flow(rf):
 
 
 @pytest.mark.parametrize("area, labels", [
-    ("comercial", ["Hoje", "Orçamentos", "Leads"]),
-    ("posvenda", ["Hoje", "Projetos", "Clientes"]),
+    ("comercial", ["Painel", "Orçamentos", "Leads"]),
+    ("posvenda", ["Painel", "Projetos", "Clientes"]),
 ])
 def test_phone_shortcuts_per_area(rf, area, labels):
     assert [item["label"] for item in nav(rf.get("/", {"area": area}))["shortcuts"]] == labels
+
+
+@pytest.mark.parametrize("url, opened", [("/", False), ("/leads", False), ("/prospects", True),
+                                         ("/empreendimentos", True), ("/metas", True)])
+def test_cadastros_is_closed_unless_the_page_is_one_of_them(signed_in, url, opened):
+    [group] = [attrs for tag, attrs in page(signed_in, url).found
+               if tag == "details" and attrs.get("class") == "nav-group"]
+    assert ("open" in group) is opened
 
 
 def test_unknown_area_falls_back_to_comercial(rf):

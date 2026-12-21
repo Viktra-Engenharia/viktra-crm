@@ -1,0 +1,2 @@
+{# The tasks that ask for attention (system design §4.4). #}
+{% with alerts=task_alerts %}{% if alerts %}<span class="badge" aria-label="{% if alerts == 1 %}1 tarefa pede atenção{% else %}{{ alerts }} tarefas pedem atenção{% endif %}">{% if alerts > 99 %}99+{% else %}{{ alerts }}{% endif %}</span>{% endif %}{% endwith %}
