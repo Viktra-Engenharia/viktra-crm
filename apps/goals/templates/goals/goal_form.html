@@ -1,0 +1,13 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+{% include "ui/field.html" with field=form.indicator %}
+{# app.css shows only the text of the indicator that is selected. #}
+<div class="goal-how">{% for row in catalog %}<p class="note how-{{ row.value }}"><b>Como conta:</b> {{ row.how }} <b>Crédito:</b> {{ row.credit }}.</p>{% endfor %}</div>
+<div class="grid g2">{% include "ui/field.html" with field=form.member %}{% include "ui/field.html" with field=form.period %}</div>
+{% include "ui/field.html" with field=form.target %}
+<p class="small muted">Número inteiro (ex.: 20) ou, nos indicadores de valor, reais (ex.: 10000 ou 10.000,50).</p>
+<div class="grid g2">{% include "ui/field.html" with field=form.sector %}{% include "ui/field.html" with field=form.origin %}</div>
+<p class="small muted">Setor e origem só valem para alguns indicadores.</p>
+<p class="note">Cada período guarda as próprias metas: mudar esta não altera os outros meses. Para tirar uma meta, use <b>Arquivar</b>; nada é apagado.</p>
+{% endblock %}
+{% block submit_label %}{% if goal %}Salvar alterações{% else %}Criar meta{% endif %}{% endblock %}

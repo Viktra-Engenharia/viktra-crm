@@ -1,0 +1,17 @@
+{# One goal (`line`, see views._line). #}
+<article class="meta" data-goal="{{ line.goal.pk }}">
+  <div class="meta-top">
+    <span><b>{{ line.goal.get_indicator_display }}</b> {% include "goals/_tags.html" with goal=line.goal %}</span>
+    <span class="tag {{ line.tone }}">{{ line.status }}</span><span class="pct">{{ line.percent }}%</span>
+  </div>
+  <div class="mb" title="A marca mostra onde a barra deveria estar hoje para bater a meta no fim do período"><i{% if line.tone == "ok" %} class="ok"{% endif %} style="width:{{ line.width }}%"></i>{% if line.mark %}<s style="left:{{ line.mark }}"></s>{% endif %}</div>
+  <div class="meta-foot small">
+    <span class="muted">{{ line.done }} de {{ line.target }}{{ line.left }}</span>
+    <span class="goal-acts">
+      <button type="button" class="lnk" hx-get="{% url 'goal_items' line.goal.pk %}" hx-target="#ui-dialog">O que contou ({{ line.count }})</button>
+      {% if may_define %}<button type="button" class="lnk" hx-get="{% url 'goal_edit' line.goal.pk %}" hx-target="#ui-dialog">Editar</button>{% endif %}
+      <button type="button" class="lnk" hx-get="{% url 'goal_history' line.goal.pk %}" hx-target="#ui-dialog">Histórico</button>
+      {% if may_define %}<button type="button" class="lnk" hx-get="{% url 'goal_archive' line.goal.pk %}" hx-target="#ui-dialog">Arquivar</button>{% endif %}
+    </span>
+  </div>
+</article>

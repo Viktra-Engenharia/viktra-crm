@@ -449,3 +449,38 @@ p.count{text-align:right;margin:0 0 4px}
 .abas a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;font-family:Oswald;font-size:.9rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-decoration:none}
 .abas a.on{background:var(--accent-bg);color:#fff}
 @media screen and (max-width:700px){.abas a{flex:1 0 auto;padding:0 8px}}
+
+/* metas (apps/goals): mês no cabeçalho, quadro por dono, ações de cada meta e o texto do indicador escolhido */
+.goal-actions .btn{min-width:44px;text-align:center}
+.goal-month{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.goal-month b{min-width:150px;text-align:center;text-transform:uppercase}
+.goal-board>.card{min-width:0}
+.card>h2.goal-owner{justify-content:flex-start;flex-wrap:wrap;overflow-wrap:anywhere}
+.goal-board .meta-top>span:first-child,.goal-block .meta-top>span:first-child{min-width:0;overflow-wrap:anywhere}
+.goal-acts{display:flex;flex-wrap:wrap;gap:4px 14px}
+/* um motivo sem espaços (um endereço colado) quebra em vez de alargar a página */
+.goal-block .meta-foot>span{min-width:0;overflow-wrap:anywhere}
+.goal-block,.goal-about{margin-top:16px}
+.goal-archived-link{margin:12px 0 0}
+.goal-scroll{overflow-x:auto}
+.goal-scroll table{min-width:640px}
+.metas-hist th.c{text-align:center}
+.goal-about>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font:600 1.05rem Oswald;text-transform:uppercase;letter-spacing:.02em;color:var(--heading)}
+.goal-items{list-style:none;margin:0;padding:0}
+.goal-items li{padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.goal-items li>span:first-child{display:block}
+/* no telefone a primeira coluna encolhe, para os meses aparecerem */
+@media screen and (max-width:700px){.goal-scroll table{min-width:560px}.goal-scroll td:first-child{min-width:140px;width:150px}.goal-scroll .tag{white-space:normal}}
+.goal-how .note{display:none}
+.modal:has(option[value=new_leads]:checked) .how-new_leads,
+.modal:has(option[value=conversions]:checked) .how-conversions,
+.modal:has(option[value=contacts]:checked) .how-contacts,
+.modal:has(option[value=follow_ups]:checked) .how-follow_ups,
+.modal:has(option[value=technical_visits]:checked) .how-technical_visits,
+.modal:has(option[value=quotes_sent]:checked) .how-quotes_sent,
+.modal:has(option[value=value_sent]:checked) .how-value_sent,
+.modal:has(option[value=value_won]:checked) .how-value_won,
+.modal:has(option[value=sales]:checked) .how-sales,
+.modal:has(option[value=value_received]:checked) .how-value_received,
+.modal:has(option[value=after_sales_meetings]:checked) .how-after_sales_meetings,
+.modal:has(option[value=completed_projects]:checked) .how-completed_projects{display:block}
