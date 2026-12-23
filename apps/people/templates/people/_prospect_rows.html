@@ -7,7 +7,7 @@
   <tr>
     <td data-l="Código" class="sem-rotulo"><span class="code">{{ prospect.psp_code }}</span>{% if prospect.cli_code %}<div class="small muted">{{ prospect.cli_code }}</div>{% endif %}</td>
     <td data-l="Nome" class="larga sem-rotulo">
-      <b>{{ prospect.name }}</b>
+      <a class="prospect-link" href="{% url 'prospect' prospect.pk %}"><b>{{ prospect.name }}</b></a>
       {% if prospect.is_client %} <span class="tag ok">Já é cliente</span>{% endif %}
       {% if prospect.frozen %} <span class="tag cold">Congelado</span>{% endif %}
       {% if prospect.lost %} <span class="tag alta">Perdido</span>{% endif %}

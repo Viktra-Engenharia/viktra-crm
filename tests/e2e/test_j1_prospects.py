@@ -1,4 +1,5 @@
 """J1: the Prospects screen and the Congelados and Perdidos tabs, on a phone (375 px) and on a computer."""
+import re
 from datetime import timedelta
 
 from django.utils import timezone
@@ -11,7 +12,7 @@ from apps.sales.catalogs import Origin, Sector, ServiceType
 from apps.sales.models import LossClass
 from apps.work.models import Contact, Task
 from tests.e2e.conftest import PHONE
-from tests.e2e.pages import LeadsPage, ProspectsPage
+from tests.e2e.pages import LeadsPage, ProspectPage, ProspectsPage
 from tests.e2e.test_j1_leads import marked, not_reloaded, overflow, small_targets
 
 
@@ -156,3 +157,39 @@ def test_j1_10_both_screens_fit_a_computer(as_member, make_member):
     page.goto("/leads?aba=perdidos")
     expect(screens.row("Carlos Teste")).to_contain_text("sem data")
     assert overflow(page) == 0
+
+
+def test_j1_11_the_page_of_a_prospect_on_a_phone(as_member, make_member):
+    ana = make_member("ana", name="Ana Exemplo")
+    prospect = services.create_prospect(ana, name="Carlos Teste", responsible=ana, origin=Origin.EVENT,
+                                        phone="(16) 90000-0001", city="Ibaté", email="carlos@exemplo.test")
+    quote(ana, prospect, "Sistema solar para o sítio com um título bem comprido")
+    prospects = ProspectsPage(as_member(ana, **PHONE))
+    page = prospects.page
+    prospects.open()
+    prospects.open_record("Carlos Teste")
+    record = ProspectPage(page)
+    expect(page.get_by_role("heading", name="Carlos Teste", level=1)).to_be_visible()
+    expect(record.main).to_contain_text("carlos@exemplo.test")
+    expect(record.main).to_contain_text("Sistema solar para o sítio")
+    assert overflow(page) == 0
+    assert small_targets(record.main) == []
+
+    record.tab("Contatos (0)").tap()
+    expect(record.search).to_be_visible()
+    marked(page)
+    record.button("+ Contato").tap()
+    record.dialog.get_by_label("O que foi conversado").fill("Vai mandar a conta de luz")
+    record.button("Registrar contato", record.dialog).tap()
+    expect(record.tab("Contatos (1)")).to_be_visible()
+    expect(record.main).to_contain_text("Vai mandar a conta de luz")
+    record.search.fill("nada disso")
+    expect(record.main).to_contain_text("0 de 1")
+    expect(page).to_have_url(re.compile(r"tab=contatos&q=nada"))
+    assert overflow(page) == 0
+    assert not_reloaded(page), "the page was reloaded"
+
+    for name in ["Empreendimentos (0)", "Evolução", "Linha do tempo"]:
+        record.tab(name).tap()
+        expect(record.tab(name)).to_have_attribute("aria-current", "page")
+        assert overflow(page) == 0, name

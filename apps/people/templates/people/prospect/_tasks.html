@@ -1,0 +1,12 @@
+{% load fmt %}
+<div class="card prospect-block">
+  <h2><span>Tarefas{% if open_tasks %} <span class="tag navy">{{ open_tasks }} em aberto</span>{% endif %}</span>{% if not archived %}<button type="button" class="btn sec sm" hx-get="{% url 'task_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">+ Tarefa</button>{% endif %}</h2>
+  {% for task in tasks %}
+  <div class="tk">
+    <div class="tk-txt"><b>{{ task.what }}</b><div class="small muted">{% if task.quote %}<a class="code" href="{% url 'orcamento' task.quote.pk %}">{{ task.quote.code }}</a> · {% endif %}{{ task.responsible.name }} · pedida por {{ task.requested_by.name }} · prazo {{ task.deadline|date_br }}</div></div>
+    <div class="tk-btns"><span class="tag {% if task.status == "done" %}ok{% else %}cold{% endif %}">{{ task.get_status_display }}</span>{% if task.status != "done" and task.deadline < today %} <span class="tag alta">atrasada</span>{% endif %}</div>
+  </div>
+  {% empty %}
+  <p class="empty">Nenhuma tarefa por aqui.</p>
+  {% endfor %}
+</div>

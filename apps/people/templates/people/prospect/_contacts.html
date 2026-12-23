@@ -1,0 +1,19 @@
+{% load fmt %}
+<div class="card">
+  <p class="count muted small">{{ contacts|length }} de {{ total }}</p>
+  {% if contacts %}
+  <div class="tl">
+    {% for contact in contacts %}
+    <div class="it prospect-wrap{% if contact.kind in meeting_kinds %} mt{% endif %}">
+      <div class="when">{{ contact.happens_on|date_br }}{% if contact.happens_at %} {{ contact.happens_at|time:"H:i" }}{% endif %} · {{ contact.happens_on|relative_day }}</div>
+      <b>{{ contact.get_kind_display }}</b> <span class="code small">{{ contact.code }}</span> · {{ contact.registered_by.name }}
+      {% if contact.quotes.all %}<div class="small">Orçamentos:{% for quote in contact.quotes.all %} <a class="code" href="{% url 'orcamento' quote.pk %}">{{ quote.code }}</a>{% endfor %}</div>{% endif %}
+      {% if contact.text %}<div class="prospect-text prospect-said">{{ contact.text|rich }}</div>
+      {% elif contact.happens_on < today %}<div><span class="tag alta">sem anotações</span></div>
+      {% else %}<div><span class="tag cold">agendada</span></div>{% endif %}
+      {% if not archived and contact.kind != delivery %}<button type="button" class="btn ghost sm" hx-get="{% url 'contact_edit' contact.pk %}" hx-target="#ui-dialog">Editar</button>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="empty">{% if total %}Nenhum contato com esse termo.{% else %}Nenhum contato registrado.{% endif %}</p>{% endif %}
+</div>

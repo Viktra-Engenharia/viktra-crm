@@ -1,0 +1,19 @@
+{% load fmt %}
+<div class="card">
+  {% if quotes %}
+  <table class="cartoes">
+    <tr class="cab"><th>Orçamento</th><th>Título</th><th>Local</th><th>Etapa</th><th>Status</th><th class="right">Valor</th><th>Retomar em</th></tr>
+    {% for quote in quotes %}
+    <tr>
+      <td data-l="Orçamento"><a class="code" href="{% url 'orcamento' quote.pk %}">{{ quote.code }}</a></td>
+      <td data-l="Título" class="larga">{{ quote.title }}<div class="small muted">{{ quote.get_sector_display }} · {{ quote.get_service_type_display }}</div></td>
+      <td data-l="Local">{% with site=quote.site %}{% if site %}<span class="code">{{ site.obr_code|default:site.emp_code }}</span><div class="small muted">{{ site.address }}</div>{% else %}<span class="muted">a definir</span>{% endif %}{% endwith %}</td>
+      <td data-l="Etapa">{{ quote.get_stage_display }}</td>
+      <td data-l="Status"><span class="tag {% if quote.status == "won" %}ok{% elif quote.status == "open" %}navy{% elif quote.status == "frozen" %}cold{% else %}alta{% endif %}">{{ quote.get_status_display }}</span></td>
+      <td data-l="Valor" class="right">{% if quote.value %}<span class="nw">{{ quote.value|money }}</span>{% else %}—{% endif %}</td>
+      <td data-l="Retomar em" class="small">{% if quote.status != "open" %}{{ quote.resume_on|date_br }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="empty">Nenhum orçamento.</p>{% endif %}
+</div>

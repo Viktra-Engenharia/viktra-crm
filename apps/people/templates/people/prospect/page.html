@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load live %}
+{% block title %}{{ prospect.name }}{% endblock %}
+{% block content %}
+{% url "prospect_rows" prospect.pk as rows_url %}
+{% with tab_query="?tab="|add:tab %}
+<div {% live_region rows_url|add:tab_query %}>{% include "people/prospect/_head.html" %}</div>
+{% if tab == "contatos" %}
+{# Outside the live regions. static/js/ui.js keeps the search in the address; it expects the hidden button. #}
+<form id="filtros" class="prospect-search" method="get" action="{{ request.path }}" autocomplete="off">
+  <input type="hidden" name="tab" value="contatos">
+  <input type="search" name="q" value="{{ q }}" aria-label="Buscar nos contatos" placeholder="Buscar nos contatos (ex.: financiamento)">
+  <button type="button" class="hidden" data-filtrar></button>
+</form>
+<div {% live_region rows_url|add:tab_query|add:"&part=tab" include="#filtros" %}>{% include "people/prospect/_body.html" %}</div>
+{% else %}
+<div {% live_region rows_url|add:tab_query|add:"&part=tab" %}>{% include "people/prospect/_body.html" %}</div>
+{% endif %}
+{% endwith %}
+{% endblock %}

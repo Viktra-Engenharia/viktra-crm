@@ -1,0 +1,5 @@
+{% if tab == "contatos" %}{% include "people/prospect/_contacts.html" %}
+{% elif tab == "empreendimentos" %}{% include "people/prospect/_sites.html" %}
+{% elif tab == "evolucao" %}<div class="card">{% include "ui/history_table.html" %}</div>
+{% elif tab == "linha" %}{% include "people/prospect/_timeline.html" %}
+{% else %}{% include "people/prospect/_quotes.html" %}{% endif %}

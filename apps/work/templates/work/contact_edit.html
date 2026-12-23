@@ -1,0 +1,7 @@
+{% extends "ui/dialog_form.html" %}
+{% block fields %}
+<p class="small muted">{{ about }}</p>
+<div class="grid g2">{% include "ui/field.html" with field=form.kind %}{% include "ui/field.html" with field=form.happens_on %}</div>
+{% include "ui/field.html" with field=form.text %}
+{% endblock %}
+{% block submit_label %}Salvar alterações{% endblock %}

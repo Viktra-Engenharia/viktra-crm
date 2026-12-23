@@ -209,6 +209,8 @@ def quote_new(request):
         return refusal(request, f"Novo orçamento · {lead.name}", closed)
     if request.method != "POST":
         initial = {"responsible": request.member.pk}
+        if not lead and (chosen := as_id(request.GET.get("client"))):  # asked from the prospect's page
+            initial["client"] = chosen
         if lead:
             if lead.responsible.active:
                 initial["responsible"] = lead.responsible_id

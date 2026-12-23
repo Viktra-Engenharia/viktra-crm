@@ -13,6 +13,8 @@ ROUTES = {
     "prospects": "member",
     "prospects_rows": "member",
     "prospect_new": "member",
+    "prospect": "member",
+    "prospect_rows": "member",
     "prospect_edit": "member",
     "prospect_history": "member",
 }

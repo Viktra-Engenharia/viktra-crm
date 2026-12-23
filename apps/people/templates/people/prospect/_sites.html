@@ -1,0 +1,9 @@
+{% for site in sites %}
+<div class="card prospect-block prospect-wrap">
+  <h2><span><span class="code">{{ site.obr_code|default:site.emp_code }}</span> · {{ site.address }}{% if site.is_work %} <span class="tag ok">Já é obra</span>{% endif %}</span></h2>
+  <div class="small muted">{{ site.city }} · {{ site.get_site_type_display }}{% if site.is_work %} · {{ site.emp_code }} → {{ site.obr_code }}{% endif %}</div>
+  <div class="small">{% with n=site.open_quotes|length %}{% if n %}<b>{{ n }} orçamento{{ n|pluralize }} em andamento</b>{% else %}<span class="muted">Nenhum orçamento em andamento</span>{% endif %}{% endwith %}</div>
+</div>
+{% empty %}
+<div class="card"><p class="empty">Nenhum local cadastrado.</p></div>
+{% endfor %}
