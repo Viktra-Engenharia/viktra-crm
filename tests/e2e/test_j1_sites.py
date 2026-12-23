@@ -5,6 +5,7 @@ from apps.people import services as people
 from apps.sales.catalogs import Origin
 from apps.sites.models import Site
 from tests.e2e.conftest import PHONE
+from tests.e2e.pages.search import pick
 from tests.e2e.pages.sites import SitesPage
 from tests.e2e.test_j1_leads import marked, not_reloaded, overflow, small_targets
 
@@ -26,7 +27,7 @@ def test_j1_7_a_new_place_on_a_phone(as_member, make_member):
     expect(sites.dialog).to_be_visible()
     expect(sites.button("Criar empreendimento")).to_be_in_viewport()
     assert small_targets(sites.dialog) == []
-    sites.field("Prospect ou cliente dono do local").select_option(str(owner.pk))
+    pick(sites.field("Prospect ou cliente dono do local"), "Marina Exemplo (PSP-001)")
     sites.field("Endereço").fill("Rua Exemplo, 10 – Centro")
     sites.field("Cidade").fill("Ibaté")
     sites.button("Criar empreendimento").tap()
@@ -93,7 +94,7 @@ def test_j1_8_the_list_updates_after_saving_on_a_computer(as_member, make_member
     expect(sites.filters_button).to_be_hidden()
     marked(page)
     sites.new_button.click()
-    sites.field("Prospect ou cliente dono do local").select_option(str(owner.pk))
+    pick(sites.field("Prospect ou cliente dono do local"), "Marina Exemplo (PSP-001)")
     sites.field("Endereço").fill("Rua Teste, 2")
     sites.button("Criar empreendimento").click()
     expect(sites.row("Rua Teste, 2")).to_contain_text("EMP-001")

@@ -41,9 +41,10 @@ class MoveForm(forms.Form):
 
 class QuoteForm(forms.Form):
     client = forms.ModelChoiceField(label="Prospect ou cliente", queryset=Client.objects.none(),
-                                    empty_label="— escolha —")
+                                    empty_label="— escolha —", widget=forms.Select(attrs={"data-search": True}))
     site = forms.ModelChoiceField(label="Local (empreendimento ou obra)", queryset=Site.objects.none(),
-                                  required=False, empty_label="— a definir —")
+                                  required=False, empty_label="— a definir —",
+                                  widget=forms.Select(attrs={"data-search": True}))
     title = forms.CharField(label="Título", max_length=120,
                             widget=forms.TextInput(attrs={"placeholder": "Ex.: Solar 8 kWp residência"}))
     # One field for the pair: the types already come grouped by their setor.

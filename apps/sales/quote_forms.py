@@ -88,7 +88,7 @@ class QuoteForm(forms.Form):
     sent_on = _date("Enviado ao cliente em", required=False)
     responsible = forms.ModelChoiceField(label="Responsável", queryset=TeamMember.objects.none(), empty_label=None)
     site = _SiteField(label="Local (empreendimento ou obra)", queryset=Site.objects.none(), required=False,
-                      empty_label="A definir")
+                      empty_label="A definir", widget=forms.Select(attrs={"data-search": True}))
     origin = forms.ChoiceField(label="Origem", choices=Origin.choices)
     drive_link = _link("Link do orçamento no Drive (opcional)", required=False)
     strategy = _strategy()
@@ -368,7 +368,8 @@ class WinForm(forms.Form):
     """"Ganhar": the closed value, the place and whatever is still missing."""
 
     closed_value = MoneyField(label="Valor fechado (R$)", required=False)
-    site = _SiteField(label="Local do serviço", queryset=Site.objects.none(), required=False, empty_label=CHOOSE[1])
+    site = _SiteField(label="Local do serviço", queryset=Site.objects.none(), required=False, empty_label=CHOOSE[1],
+                      widget=forms.Select(attrs={"data-search": True}))
     technical_responsible = _TechnicalField(label="Responsável técnico do projeto",
                                             queryset=TeamMember.objects.none(), empty_label=CHOOSE[1])
 
