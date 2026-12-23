@@ -44,7 +44,11 @@ class ActiveManager(models.Manager):
 
 
 class ArchivableModel(models.Model):
-    """Nothing is deleted: a record is archived (who, when, why) and can be restored."""
+    """A record is archived (who, when, why) and can be restored.
+
+    Only apps/core/services.py deletes for good: a lead, a prospect or client, a quote or a site, with what
+    hangs from it.
+    """
 
     archived_at = models.DateTimeField(null=True, blank=True)
     archived_by = models.ForeignKey("core.TeamMember", null=True, blank=True, on_delete=models.PROTECT,
@@ -143,3 +147,26 @@ class BackupRun(models.Model):
 
     class Meta:
         ordering = ["-finished_at"]
+
+
+class DeletionRecord(models.Model):
+    """The only trace of a permanent deletion: kind, code, who and when. Never names, contacts or values."""
+
+    KINDS = [("lead", "Lead"), ("client", "Prospect ou cliente"), ("quote", "Orçamento"),
+             ("site", "Empreendimento")]
+
+    kind = models.CharField("tipo", max_length=10, choices=KINDS)
+    code = models.CharField("código", max_length=24)
+    deleted_by = models.ForeignKey(TeamMember, verbose_name="excluído por", on_delete=models.PROTECT,
+                                   related_name="+")
+    deleted_at = models.DateTimeField("excluído em", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "exclusão definitiva"
+        verbose_name_plural = "exclusões definitivas"
+        ordering = ["-deleted_at"]
+        constraints = [models.CheckConstraint(condition=models.Q(kind__in=["lead", "client", "quote", "site"]),
+                                              name="core_deletionrecord_kind_valid")]
+
+    def __str__(self):
+        return f"{self.code} · {self.deleted_at:%d/%m/%Y}"

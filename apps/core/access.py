@@ -6,7 +6,7 @@ from django.apps import apps
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.module_loading import module_has_submodule
 
-from apps.core.permissions import can_collect, can_manage_team, can_see_costs
+from apps.core.permissions import can_collect, can_delete, can_manage_team, can_see_costs
 
 # Level: may this member (None when not signed in) open it?
 RULES = {
@@ -15,6 +15,7 @@ RULES = {
     "team": can_manage_team,
     "collect": can_collect,
     "director": can_see_costs,
+    "delete": can_delete,
 }
 
 # The core's own routes.
@@ -31,6 +32,7 @@ ROUTES = {
     "team_edit": "team",
     "team_reset": "team",
     "team_access": "team",
+    "delete_record": "delete",
 }
 
 

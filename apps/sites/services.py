@@ -1,9 +1,11 @@
 """Rules of empreendimentos and obras (system design §4.1 and §4.3). The views only call these."""
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 
 from apps.core.audit import StaleObject, save_checked, use_actor
 from apps.core.codes import next_code
 from apps.core.models import TeamMember
+from apps.core.permissions import can_cancel_sale
 from apps.people.models import Client
 from apps.people.services import acting_member, check_fields
 from apps.sites.models import Site
@@ -49,6 +51,20 @@ def ensure_work_code(actor: TeamMember, site: Site) -> str:
     # The caller's object must not write the old empty code back.
     site.refresh_from_db(fields=["obr_code", "version", "updated_by", "updated_at"])
     return site.obr_code
+
+
+def release_work_code(actor: TeamMember, site: Site) -> None:
+    """§4.3: remove the OBR code when the site's only sale is deleted for good; the caller has checked that
+    nothing else holds it."""
+    with transaction.atomic():
+        me = acting_member(actor)
+        if not can_cancel_sale(me):
+            raise PermissionDenied
+        stored = Site.all_objects.select_for_update().get(pk=site.pk)
+        if stored.obr_code:
+            stored.obr_code = ""
+            with use_actor(me):
+                stored.save()
 
 
 def _locked_site(site, expected_version):

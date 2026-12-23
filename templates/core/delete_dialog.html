@@ -1,0 +1,40 @@
+<h2 id="ui-dialog-title">{{ title }}</h2>
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+<div class="del">
+  <p class="del-what">{{ preview.heading }}</p>
+  {% if preview.blockers %}
+    <ul>{% for why in preview.blockers %}<li>{{ why }}</li>{% endfor %}</ul>
+    <p>Para tirar das listas e guardar os dados, use “Arquivar”.</p>
+  {% else %}
+    {% if preview.groups %}
+      <p><strong>Junto, serão excluídos:</strong></p>
+      <ul>
+        {% for group in preview.groups %}
+          <li>{{ group.label }}: {{ group.count }}
+            {% if group.items %}<ul>{% for item in group.items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if preview.kept %}<p>Continuam no cadastro, só perdem a ligação: contatos {{ preview.kept|join:", " }}.</p>{% endif %}
+    {% if preview.released %}<p>Deixam de valer: {{ preview.released|join:", " }}.</p>{% endif %}
+    <div class="warn">
+      <p><strong>Não dá para desfazer.</strong> Os dados saem do sistema, e o histórico de alterações também.</p>
+      {% if preview.won %}<p>Há venda ganha: metas e totais de meses passados vão mudar.</p>{% endif %}
+      <p>Para tirar das listas e guardar os dados, use “Arquivar”.</p>
+    </div>
+  {% endif %}
+</div>
+{% if preview.blockers %}
+  <div class="foot"><button type="button" class="btn ghost" data-close>Fechar</button></div>
+{% else %}
+  <form method="post" action="{{ request.get_full_path }}" hx-post="{{ request.get_full_path }}" hx-target="#ui-dialog" hx-sync="this:drop" hx-disable="find button[type=submit]">
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ preview.version }}">
+    <input type="hidden" name="seen" value="{{ preview.seen }}">
+    <div class="foot">
+      <button type="button" class="btn ghost" data-close>Cancelar</button>
+      <button type="submit" class="btn danger">Excluir definitivamente</button>
+    </div>
+  </form>
+{% endif %}

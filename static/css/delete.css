@@ -1,1 +1,10 @@
-/* delete */
+/* Excluir definitivamente (templates/core/delete_dialog.html). */
+.del{overflow-wrap:anywhere}
+.del p{margin:0 0 8px}
+.del ul{margin:0 0 10px;padding-left:18px}
+.del ul ul{margin:2px 0 6px;color:var(--muted);font-size:.86rem}
+.del-what{font-weight:600}
+.del .warn{margin:0 0 4px}
+/* Its own red: the dark theme lightens --danger too much for white text. */
+.btn.danger{background:#b3261e}
+.btn.danger:hover{background:#8c1d18}

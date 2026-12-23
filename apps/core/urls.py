@@ -17,4 +17,5 @@ urlpatterns = [
     path("equipe/<int:pk>", views.team_edit, name="team_edit"),
     path("equipe/<int:pk>/senha", views.team_reset, name="team_reset"),
     path("equipe/<int:pk>/acesso", views.team_access, name="team_access"),
+    path("excluir/<str:kind>/<int:pk>", views.delete_record, name="delete_record"),
 ]
