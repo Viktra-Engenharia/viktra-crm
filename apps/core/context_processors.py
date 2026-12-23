@@ -6,7 +6,7 @@ from django.urls import NoReverseMatch, reverse
 from apps.core import access
 from apps.core.backup_status import last_backup_info
 from apps.core.models import TeamMember
-from apps.core.permissions import can_manage_team
+from apps.core.permissions import can_delete, can_manage_team
 from apps.work.services import task_alert_count
 
 # Each item is (key, label, route name); it gets a link once a route with that name exists. An item with a list
@@ -101,6 +101,7 @@ def nav(request):
     by_key = {item["key"]: item for item in items}
     return {
         "manage_team": can_manage_team(member),
+        "can_delete": can_delete(member),
         "area": area,
         "area_label": AREAS[area]["label"],
         "areas": [{"key": key, "label": value["label"]} for key, value in AREAS.items()],

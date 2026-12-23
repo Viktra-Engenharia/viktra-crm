@@ -24,6 +24,11 @@ def can_cancel_sale(member):
     return bool(_active(member) and (member.is_admin or member.is_diretoria))
 
 
+def can_delete(member):
+    """Delete for good a lead, a prospect or client, a quote or a site."""
+    return bool(_active(member) and (member.is_admin or member.is_diretoria))
+
+
 def can_define_goals(member):
     """Create, edit, copy and archive goals."""
     return bool(_active(member) and member.is_diretoria)

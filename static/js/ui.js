@@ -74,6 +74,11 @@
   // The server's saved(): see apps/core/screens.py.
   // htmx fires it on the sender, or on the document once the sender is gone: only the open dialog's closes it.
   document.addEventListener("ui:saved", function (event) {
+    // The page's own record is gone: the next page shows the notice, and Back does not return here.
+    if (event.detail.goto) {
+      sessionStorage.setItem("ui-toast", event.detail.message);
+      return location.replace(event.detail.goto);
+    }
     if (box().open && box().contains(event.target)) box().close();
     toast(event.detail.message);
     refreshLists();
@@ -154,5 +159,10 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     if (filtersForm()) labelFilters(filtersForm());
+    var waiting = sessionStorage.getItem("ui-toast");
+    if (waiting && document.getElementById("ui-toast")) {
+      sessionStorage.removeItem("ui-toast");
+      toast(waiting);
+    }
   });
 })();

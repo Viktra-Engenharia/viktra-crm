@@ -44,10 +44,14 @@ def refusal(request, title, message):
     return dialog(request, "ui/message.html", {"title": title}, error=message)
 
 
-def saved(message):
-    """After a write. static/js/ui.js closes the dialog, refreshes the lists and shows the message."""
+def saved(message, goto=None):
+    """After a write. static/js/ui.js closes the dialog, refreshes the lists and shows the message.
+
+    With `goto` (the page on screen no longer exists) it goes there and shows the message there.
+    """
     response = HttpResponse(status=204)
-    response["HX-Trigger"] = json.dumps({"ui:saved": {"message": message}})
+    detail = {"message": message, **({"goto": goto} if goto else {})}
+    response["HX-Trigger"] = json.dumps({"ui:saved": detail})
     return response
 
 

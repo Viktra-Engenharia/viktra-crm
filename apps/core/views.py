@@ -1,19 +1,23 @@
+from urllib.parse import urlsplit
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.views import LoginView
 from django.db import DatabaseError, connection, transaction
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_POST
 
-from apps.core import accounts
+from apps.core import accounts, services
+from apps.core.audit import StaleObject
 from apps.core.backup_status import last_backup_info
 from apps.core.forms import ChangePasswordForm, FirstPasswordForm, LoginForm
 from apps.core.live import live_response, live_version
-from apps.core.screens import posted_version
+from apps.core.screens import STALE, as_id, dialog, posted_version, refusal, saved
 from apps.core.models import TeamMember
 
 
@@ -191,3 +195,42 @@ def team_access(request, pk):
 def task_alerts(request):
     """The task badge of the menu; the count comes from the nav context processor."""
     return render(request, "core/_task_alerts.html")
+
+
+# Pages of one record, by the first part of their address: (what is deleted, the list to go back to).
+RECORD_PAGES = {"leads": ("lead", "leads"), "prospects": ("client", "prospects"),
+                "empreendimentos": ("site", "empreendimentos"), "orcamentos": ("quote", "orcamentos")}
+
+
+def _page_gone(request, deleted):
+    """The list to go to when the page the person is on was of something just deleted; else None."""
+    parts = urlsplit(request.headers.get("HX-Current-URL", "")).path.split("/")
+    if len(parts) > 2 and parts[1] in RECORD_PAGES:
+        kind, list_route = RECORD_PAGES[parts[1]]
+        if as_id(parts[2]) in deleted.ids(kind):
+            return reverse(list_route)
+    return None
+
+
+def delete_record(request, kind, pk):
+    """Excluir definitivamente: what goes, then the confirmation. The rules are in services.py."""
+    if kind not in services.MODELS:
+        raise Http404
+    title, error = "Excluir definitivamente", None
+    try:
+        if request.method == "POST":
+            try:
+                deleted = services.delete_record(request.member, kind, pk, posted_version(request),
+                                                 request.POST.get("seen", ""))
+            except StaleObject:
+                error = STALE
+            except services.DeletionError as refused:
+                error = str(refused)
+            else:
+                return saved(f"{deleted.name} excluído definitivamente.", goto=_page_gone(request, deleted))
+        preview = services.preview(request.member, kind, pk)
+    except services.DeletionError as refused:
+        return refusal(request, title, str(refused))
+    if preview.blockers:
+        error = "Não dá para excluir."
+    return dialog(request, "core/delete_dialog.html", {"title": title, "preview": preview}, error=error)
