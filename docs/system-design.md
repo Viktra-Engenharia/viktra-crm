@@ -1,4 +1,4 @@
-# Viktra CRM — System Design (v0.16)
+# Viktra CRM — System Design (v0.17)
 
 > **Status:** rules confirmed by the owner on 2026-12-17. This document describes the system to be built; older decisions are in the git history.
 > **References:** screens = the HTML prototype in `mockup/` · vocabulary = `mockup/GLOSSARIO.md` (source of truth for every domain word) · build order = `docs/superpowers/plans/2026-12-17-desenvolvimento-e-deploy.md`.
@@ -18,7 +18,7 @@
 | Cost | **Zero to start.** Paid upgrades only when a free limit actually bothers (§2.3) |
 | Files | **No uploads.** Every file (quote, contract, photos, ART) lives in the company's Google Drive; the CRM stores an `https` link |
 | Devices | Responsive web, installable as a PWA. No native app, no offline mode, no push notifications in the first version |
-| Delete | Nothing is deleted: records are archived (who, when, why) and restored |
+| Delete | Records are archived (who, when, why) and restored. Leads, prospects, quotes and sites may also be deleted for good (§4.11, owner's decision, 23/12/2026) |
 | Data | Migration is manual, typed into the screens. No spreadsheet importer |
 | Repository | Public `Viktra-Engenharia/viktra-crm`: code, tests, docs and invented data only. No secrets, no real data |
 
@@ -107,7 +107,7 @@ Lists reload every 20 s and dashboard widgets every 60 s, only while the tab is 
 | Lead | name, PF/PJ, phone, e-mail, city, origin, interest, responsável, next contact, note | leaves every list when it becomes a prospect |
 | Client (Prospect/Cliente) | codes, name, PF/PJ, document, phone, e-mail, city, address, origin, responsável, note | one record, two codes; phones are not unique (duplicate warning, never a block) |
 | Site (Empreendimento/Obra) | codes, type (Residencial/Comercial/Rural/Industrial), address, city | one record, two codes |
-| Quote (Orçamento) | title, setor, tipo, stage, status, prioridade, temperature, value, Drive link, sent date, strategy, responsável, origin, site, checklist, contract (model, link, dates, signature), loss or freeze data | the sale itself; no versions |
+| Quote (Orçamento) | title, setor, tipo, stage, status, prioridade, temperature, value (the favourite of its estimated values), Drive link, sent date, strategy, responsável, origin, site, checklist, contract (model, link, dates, signature), loss or freeze data | the sale itself; no versions |
 | Project | setor, tipo, situação, value, technical responsável, contract, schedule date, technical data, https links to photos, ART and homologação, observations | born only from a won quote |
 | Etapa | name, done, by, when, responsável, deadline, activities, *Não se aplica* reason | materials etapa also has pedido, previsão and recebimento dates |
 | Contact | code, client, kind, area (comercial or pós-venda), date, text, who, team, client participants, linked quotes, project, satisfaction | one collection for calls, messages, meetings and visits |
@@ -151,6 +151,8 @@ People are foreign keys, never names copied into records.
 - Temperature (Quente/Morno/Frio) exists only in *Em negociação*: asked on entry, cleared on exit.
 - **The sent date is never assumed.** Entering *Em negociação* by any path (drag, form, Drive link) asks for the date the quote was sent, prefilled with today, never in the future. A quote already sent is not asked again and is not counted again.
 - Quotes have no "next action" field; follow-ups are tasks and contacts.
+- A quote may hold several **estimated values** (optional description). One is the favourite, the one the client is most likely to close: until the quote is won, the quote's value *is* the favourite's, so lists, panel and goals read it. Winning keeps the estimates as they were.
+- *Observações*, *Estratégia de fechamento* and *O que foi conversado* accept bold, italic, underline and lists. The server keeps only those, with no attributes.
 - Freezing requires a resume date. Losing requires a loss class; a resume date is optional.
 - Reopening requires an active responsável (and a temperature in *Em negociação*).
 
@@ -197,8 +199,8 @@ Accounts are created by Admin or Diretoria; there is no self-signup. Everyone us
 |---|---|
 | Equipe | ordinary records and tasks |
 | Cobrança | plus parcelas, payments, cobranças and receipts |
-| Admin | plus accounts and team passwords (not directors' accounts or Cobrança passwords); cancels sales |
-| Diretoria | everything, including costs, cash flow and *avanço autorizado*; defines goals; grants Diretoria and Cobrança; cancels sales. At least one active director |
+| Admin | plus accounts and team passwords (not directors' accounts or Cobrança passwords); cancels sales; deletes for good |
+| Diretoria | everything, including costs, cash flow and *avanço autorizado*; defines goals; grants Diretoria and Cobrança; cancels sales; deletes for good. At least one active director |
 
 The server enforces every restriction: restricted data is never sent to a profile that may not see it, including inside history, search and counts.
 
@@ -209,6 +211,13 @@ Indicator + who (company or person) + period (month, quarter, year) + target + o
 - The *Painel* is the start page. Comercial, top to bottom: *Minhas metas*; two columns, *Hoje* (§4.4) on the left and the charts on the right (negotiation temperature and quotes by stage, stacked columns by opening month); the quote Kanban. A phone stacks them in that order. *Todos / Meus* applies to the charts and Kanban only; *+ Orçamento* is at the top.
 - Pós-venda *Painel*, same shape: after-sales goals on top, *Hoje* beside project counts, completed services by period, alerts, meetings and projects short of cash (Diretoria), and at the bottom, instead of the Kanban, the 14-day installation schedule.
 - Alert thresholds (days): contract pending 5 · not scheduled 7 · etapa stuck 10 · quote without reply 7 · meeting without notes 1 · after-sales without contact 30 · cobrança window 7.
+
+### 4.11 Deleting for good
+- Only Admin and Diretoria. Leads, prospects/clients, quotes and sites; everyone else archives.
+- Everything linked goes too (quotes, sites, contacts, tasks, projects, parcelas), and the dialog lists it all before the button.
+- **Refused when money is registered** in any of it: any payment (even reversed) or a purchase with a real cost.
+- The history of the deleted rows goes too. What stays is one line with the code, who and when, without names, phones or values. Codes are not reused.
+- It cannot be undone. Backups made before it still hold the data until they expire.
 
 ---
 
