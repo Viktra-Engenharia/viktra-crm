@@ -16,6 +16,7 @@ urlpatterns = [
     path("orcamentos/<int:pk>/editar", quote_views.quote_edit, name="quote_edit"),
     path("orcamentos/<int:pk>/drive", quote_views.quote_drive, name="quote_drive"),
     path("orcamentos/<int:pk>/estrategia", quote_views.quote_strategy, name="quote_strategy"),
+    path("orcamentos/<int:pk>/prioridade", quote_views.quote_rating, name="quote_rating"),
     path("orcamentos/<int:pk>/congelar", quote_views.quote_freeze, name="quote_freeze"),
     path("orcamentos/<int:pk>/perder", quote_views.quote_lose, name="quote_lose"),
     path("orcamentos/<int:pk>/reabrir", quote_views.quote_reopen, name="quote_reopen"),

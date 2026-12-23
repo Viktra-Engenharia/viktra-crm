@@ -4,8 +4,8 @@
   <div class="quote-status">
     <span class="tag {% if quote.status == "won" %}ok{% elif quote.status == "lost" or quote.status == "cancelled" %}alta{% elif quote.status == "frozen" %}cold{% else %}navy{% endif %}">{{ quote.get_status_display }}</span>
     {% if quote.status == "open" %}
-      {% include "sales/_priority.html" %}
-      {% if quote.temperature %}<span class="tag {% if quote.temperature == "hot" %}media{% else %}cold{% endif %}">{{ quote.get_temperature_display }}</span>{% endif %}
+      {% if is_open %}<button type="button" class="rating-btn" title="Alterar prioridade e temperatura" hx-get="{% url 'quote_rating' quote.pk %}" hx-target="#ui-dialog">{% include "sales/_priority.html" %}{% if quote.temperature %} {% include "sales/_temperature.html" %}{% endif %}</button>
+      {% else %}{% include "sales/_priority.html" %}{% if quote.temperature %} {% include "sales/_temperature.html" %}{% endif %}{% endif %}
     {% elif quote.status == "won" %}
       Ganho em {{ quote.closed_on|date_br }} por <b class="nw">{{ quote.value|money }}</b>.{% if project %} <b>Gerou o projeto <span class="code">{{ project.code }}</span></b> no pós-venda.{% endif %}
     {% elif quote.status == "cancelled" %}

@@ -11,8 +11,8 @@
     <td data-l="Local" class="larga small">{% if quote.site %}<span class="code">{{ quote.site.obr_code|default:quote.site.emp_code }}</span><div class="muted">{{ quote.site.address }}</div>{% else %}<span class="muted">a definir</span>{% endif %}</td>
     <td data-l="Valor" class="right">{% if quote.value %}<span class="nw">{{ quote.value|money }}</span>{% else %}<span class="muted small">sem valor</span>{% endif %}</td>
     <td data-l="Etapa"><div>{{ quote.get_stage_display }}</div><button type="button" class="btn ghost sm" hx-get="{% url 'quote_move' quote.pk %}" hx-target="#ui-dialog">Mover etapa</button></td>
-    <td data-l="Temperatura">{% include "sales/_temperature.html" %}</td>
-    <td data-l="Prioridade">{% include "sales/_priority.html" %}</td>
+    <td data-l="Temperatura"><button type="button" class="rating-btn" hx-get="{% url 'quote_rating' quote.pk %}" hx-target="#ui-dialog">{% include "sales/_temperature.html" %}<span class="so-leitor">Alterar temperatura de {{ quote.code }}</span></button></td>
+    <td data-l="Prioridade"><button type="button" class="rating-btn" hx-get="{% url 'quote_rating' quote.pk %}" hx-target="#ui-dialog">{% include "sales/_priority.html" %}<span class="so-leitor">Alterar prioridade de {{ quote.code }}</span></button></td>
     <td data-l="Responsável">{{ quote.responsible.name }}</td>
     <td>
       <div class="acoes">

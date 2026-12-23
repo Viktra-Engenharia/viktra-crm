@@ -14,6 +14,7 @@ ROUTES = {
     "quote_edit": "member",
     "quote_drive": "member",
     "quote_strategy": "member",
+    "quote_rating": "member",
     "quote_freeze": "member",
     "quote_lose": "member",
     "quote_reopen": "member",

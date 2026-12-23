@@ -588,3 +588,10 @@ p.count{text-align:right;margin:0 0 4px}
 .pilha-leg b,.pilha-leg .v{text-align:right;font-variant-numeric:tabular-nums}
 @media screen and (max-width:700px){.pilha-leg li{grid-template-columns:12px minmax(0,1fr) 3ch auto}}
 .alerts{display:contents}
+
+/* Tags that change what they show: the pencil says they can be tapped. */
+.rating-btn{position:relative;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.rating-btn::after{content:"\270E";color:var(--muted);font-size:.85rem}
+.rating-btn:hover::after{color:var(--orange)}
+@media screen and (max-width:820px){.rating-btn{min-height:44px;min-width:44px}}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

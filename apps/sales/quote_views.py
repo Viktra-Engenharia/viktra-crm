@@ -154,6 +154,18 @@ def quote_strategy(request, pk):
                          why_not=services.why_blocked, write=write)
 
 
+def quote_rating(request, pk):
+    def write(member, quote, version, changes):
+        services.update_quote(member, quote, version, **changes)
+        return "Prioridade e temperatura salvas." if "temperature" in changes else "Prioridade salva."
+    negotiating = _quote(pk).stage == Stage.NEGOTIATING
+    return _quote_dialog(
+        request, pk, "Prioridade e temperatura" if negotiating else "Prioridade", quote_forms.RatingForm,
+        why_not=services.why_blocked, write=write,
+        note="" if negotiating else "A temperatura (interesse do cliente) é registrada quando o orçamento "
+                                    "está Em negociação. Use “Mover etapa” para levá-lo até lá.")
+
+
 def quote_freeze(request, pk):
     def write(member, quote, version, changes):
         quote = services.freeze_quote(member, quote, version, **changes)

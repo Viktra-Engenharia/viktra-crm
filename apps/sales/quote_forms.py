@@ -183,6 +183,18 @@ class StrategyForm(_ActionForm):
         self.fields["strategy"] = _strategy()
 
 
+class RatingForm(_ActionForm):
+    """What the tags of the page and of the list open. The temperature only exists in Em negociação."""
+
+    priority = forms.ChoiceField(label="Prioridade (para a Viktra)", choices=Priority.choices)
+
+    def __init__(self, data=None, *, quote, **kwargs):
+        kwargs["initial"] = {"priority": quote.priority, "temperature": quote.temperature}
+        super().__init__(data, quote=quote, **kwargs)
+        if quote.stage == Stage.NEGOTIATING:
+            self.fields["temperature"] = _temperature()
+
+
 class ArchiveForm(forms.Form):
     # Not required here: the service says in words that the reason is missing.
     reason = forms.CharField(label="Motivo", max_length=200, required=False, widget=forms.TextInput(
