@@ -13,12 +13,12 @@ from apps.core.live import live_response, live_version
 from apps.core.models import TeamMember
 from apps.core.permissions import can_cancel_sale, can_collect
 from apps.core.screens import STALE, as_id, dialog, history_rows, posted_version, refusal, saved
-from apps.core.templatetags.fmt import date_br
+from apps.core.templatetags.fmt import date_br, money as brl
 from apps.money import services as money
 from apps.projects.models import Project
 from apps.sales import checklists, quote_forms, services
 from apps.sales.catalogs import ServiceType
-from apps.sales.models import ChecklistTemplate, Quote, QuoteChecklistItem, Stage, Status
+from apps.sales.models import ChecklistTemplate, Quote, QuoteChecklistItem, QuoteValue, Stage, Status
 from apps.work.models import MEETING_KINDS, Contact, Task, TaskStatus
 
 TABS = ["contatos", "checklist", "evolucao"]
@@ -63,6 +63,7 @@ def _content(request, pk):
         "items": items, "done_items": sum(item.done for item in items),
         "read_only": checklists.why_read_only(quote),
         "contract_status": services.contract_status(quote), "collects": collects,
+        "estimates": services.estimates_of(quote), "may_estimate": services.why_not_estimate(quote) is None,
         "plan_summary": money.summary_of(member, quote),
         "may_plan": money.why_not_change_plan(member, quote) is None,
         "can_cancel_sale": quote.status == Status.WON and not archived and can_cancel_sale(member),
@@ -303,6 +304,62 @@ def quote_cancel_sale(request, pk):
     return _quote_dialog(request, pk, "Cancelar venda", quote_forms.CancelForm,
                          why_not=partial(services.why_not_cancel_sale, request.member), write=write,
                          template="sales/quote/cancel_form.html", submit="Cancelar venda")
+
+
+# --- the estimated values ---
+
+def estimate_add(request, pk):
+    quote = _quote(pk)
+    note = ""
+    if quote.value and not services.estimates_of(quote):
+        note = f"O valor atual do orçamento, {brl(quote.value)}, entra na lista como favorito."
+
+    def write(member, quote, version, changes):
+        services.add_estimate(member, quote, version, **changes)
+        return "Valor adicionado."
+    return _quote_dialog(request, pk, "Novo valor estimado", quote_forms.EstimateForm,
+                         why_not=services.why_not_estimate, write=write, submit="Adicionar", note=note)
+
+
+def _estimate(pk):
+    return get_object_or_404(QuoteValue.all_objects.select_related("quote"), pk=pk)
+
+
+def estimate_edit(request, pk):
+    estimate = _estimate(pk)
+
+    def write(member, quote, version, changes):
+        services.update_estimate(member, quote, version, estimate, **changes)
+        return "Valor salvo."
+    return _quote_dialog(request, estimate.quote_id, "Editar valor estimado",
+                         partial(quote_forms.EstimateForm, estimate=estimate),
+                         why_not=partial(services.why_not_estimate, estimate=estimate), write=write)
+
+
+@require_POST
+def estimate_favorite(request, pk):
+    """The button posts here; the dialog only opens when it is refused."""
+    estimate = _estimate(pk)
+    try:
+        services.set_favorite_estimate(request.member, estimate.quote, posted_version(request), estimate)
+    except StaleObject:
+        return refusal(request, "Valor favorito", STALE)
+    except services.SalesError as refused:
+        return refusal(request, "Valor favorito", str(refused))
+    return saved("Valor favorito alterado.")
+
+
+def estimate_remove(request, pk):
+    estimate = _estimate(pk)
+    name = next((e.name for e in services.estimates_of(estimate.quote) if e.pk == estimate.pk), "")
+
+    def write(member, quote, version, changes):
+        services.remove_estimate(member, quote, version, estimate)
+        return "Valor removido."
+    return _quote_dialog(request, estimate.quote_id, "Remover valor estimado", quote_forms.ConfirmForm,
+                         why_not=partial(services.why_not_remove_estimate, estimate=estimate), write=write,
+                         submit="Remover", note=f"{name} ({brl(estimate.value)}) sai da lista. "
+                                                "O histórico continua guardado.")
 
 
 # --- the checklist ---

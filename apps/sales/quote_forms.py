@@ -14,7 +14,7 @@ from apps.money.models import Installment, PaymentMethod
 from apps.projects.models import Project
 from apps.sales.catalogs import SECTOR_TYPES, Origin, ServiceType
 from apps.sales.models import LossClass, Priority, Stage, Status, Temperature
-from apps.sales.services import SENT_DATE_MISSING
+from apps.sales.services import SENT_DATE_MISSING, estimates_of
 from apps.sites.models import Site
 
 # Reais as typed here: "10000", "10.000" or "10.000,50".
@@ -154,6 +154,23 @@ class _ActionForm(forms.Form):
 
     def changes(self):
         return self.cleaned_data
+
+
+class ConfirmForm(_ActionForm):
+    """A dialog with no fields: its note says what "confirmar" does."""
+
+
+class EstimateForm(_ActionForm):
+    label = forms.CharField(label="Descrição (opcional)", max_length=80, required=False, widget=forms.TextInput(
+        attrs={"placeholder": "Ex.: com bateria"}))
+    # Not required here: the service says in words that the value is missing.
+    value = MoneyField(label="Valor (R$)", required=False)
+
+    def __init__(self, data=None, *, quote, estimate=None, **kwargs):
+        if estimate:
+            estimate.refresh_from_db()  # after STALE the dialog shows what is stored
+            kwargs["initial"] = {"label": estimate.label, "value": MoneyField.typed(estimate.value)}
+        super().__init__(data, quote=quote, **kwargs)
 
 
 class StrategyForm(_ActionForm):
@@ -365,6 +382,7 @@ class WinForm(forms.Form):
         self.signed_on_stored = quote.contract_signed_on
         if not quote.contract_signed_on:
             self.fields["signed_on"] = _date("Contrato assinado em", required=False)
+        self.estimates = estimates_of(quote)
         total = money_services.plan_total(quote)
         self.plan_ok = bool(total) and total == quote.value
         self.locked = money_services.why_not_change_plan(member, quote)

@@ -22,7 +22,7 @@ from apps.projects.models import Project
 from apps.projects.services import ProjectError, archive_cancelled_project, create_project
 from apps.sales.catalogs import SECTOR_TYPES
 from apps.sales.checklists import create_items
-from apps.sales.models import LossClass, Priority, Quote, Stage, Status, Temperature
+from apps.sales.models import LossClass, Priority, Quote, QuoteValue, Stage, Status, Temperature
 from apps.sales.selectors import lost_prospects
 from apps.sites.models import Site
 from apps.sites.services import ensure_work_code
@@ -30,6 +30,7 @@ from apps.sites.services import ensure_work_code
 EDITABLE = {"title", "sector", "service_type", "responsible", "site", "origin", "stage", "priority", "temperature",
             "value", "drive_link", "sent_on", "strategy"}
 SENT_DATE_MISSING = "Informe a data em que o orçamento foi enviado ao cliente (hoje ou antes)."
+ESTIMATE_GONE = "Este valor foi removido deste orçamento."
 
 
 class SalesError(Exception):
@@ -76,6 +77,35 @@ def why_not_cancel_sale(actor: TeamMember, quote: Quote) -> str | None:
     if not can_cancel_sale(actor):
         return "Só Admin e Diretoria cancelam uma venda."
     return why_blocked(quote) or (None if quote.status == Status.WON else "Só uma venda ganha pode ser cancelada.")
+
+
+def why_not_estimate(quote: Quote, estimate: QuoteValue | None = None) -> str | None:
+    """Why the estimated values (or this one) take no change. Won and cancelled keep them as they were."""
+    if quote.status in (Status.WON, Status.CANCELLED) and not quote.is_archived:
+        return f"Os valores estimados de um orçamento {quote.get_status_display().lower()} não mudam."
+    why = why_blocked(quote)
+    if not why and estimate and not QuoteValue.objects.filter(pk=estimate.pk, quote=quote).exists():
+        return ESTIMATE_GONE
+    return why
+
+
+def why_not_remove_estimate(quote: Quote, estimate: QuoteValue) -> str | None:
+    """The favourite is what the lists show: it only goes when it is the last one."""
+    why = why_not_estimate(quote, estimate)
+    if why:
+        return why
+    live = QuoteValue.objects.filter(quote=quote)
+    if live.filter(pk=estimate.pk, favorite=True).exists() and live.count() > 1:
+        return "Marque outro valor como favorito antes."
+    return None
+
+
+def estimates_of(quote: Quote) -> list[QuoteValue]:
+    """The live estimated values, each with the `name` the screens show."""
+    estimates = list(QuoteValue.objects.filter(quote=quote))
+    for number, estimate in enumerate(estimates, start=1):
+        estimate.name = estimate.label or f"Valor {number}"
+    return estimates
 
 
 def contract_status(quote: Quote) -> str:
@@ -188,6 +218,20 @@ def _brl(value: int) -> str:
     return f"R$ {reais:,}".replace(",", ".") + f",{centavos:02d}"
 
 
+def _carry_to_favorite(quote: Quote, before: int) -> None:
+    """While not won, Quote.value is the favourite's: a value typed on the quote changes that one too."""
+    if quote.value == before:
+        return
+    favorite = QuoteValue.objects.filter(quote=quote, favorite=True).first()
+    if favorite is None:
+        return
+    if not quote.value:
+        raise SalesError("O valor não pode ficar zerado enquanto há valores estimados. "
+                         "Remova os valores estimados antes.")
+    favorite.value = quote.value
+    favorite.save()
+
+
 @_operation
 def create_quote(actor: TeamMember, *, title: str, sector: str, service_type: str, responsible: TeamMember,
                  client: Client | None = None, lead: Lead | None = None, site: Site | None = None,
@@ -228,7 +272,7 @@ def update_quote(actor: TeamMember, quote: Quote, expected_version: int, **chang
                                           for name in ("value", "sector", "service_type")):
         raise SalesError("O valor, o setor e o tipo de um orçamento ganho não mudam. "
                          "Para corrigir, cancele a venda e ganhe de novo.")
-    service_type = quote.service_type
+    service_type, value = quote.service_type, quote.value
     # A dialog without that field (the strategy one) has to say where it is.
     if "responsible" not in changes and quote.status == Status.OPEN and not quote.responsible.active:
         raise SalesError(f"{quote.responsible.name} não está mais na equipe. "
@@ -248,6 +292,7 @@ def update_quote(actor: TeamMember, quote: Quote, expected_version: int, **chang
     for name, new in changes.items():
         setattr(quote, name, new.strip() if isinstance(new, str) else new)
     _save(quote, expected_version)
+    _carry_to_favorite(quote, value)
     if quote.service_type != service_type:
         create_items(actor, quote)
     return quote
@@ -273,12 +318,15 @@ def record_drive_file(actor: TeamMember, quote: Quote, expected_version: int, *,
     drive_link = (drive_link or "").strip()
     if not drive_link:
         raise SalesError("Informe o link do orçamento no Drive (começa com https://).")
+    before = quote.value
     quote.drive_link, quote.value = drive_link, value
     if sent_on or quote.stage == Stage.NEGOTIATING:
         # The first sent date stays: a new file of a sent quote is not a new sending.
         _set_stage(quote, Stage.NEGOTIATING if sent_on else quote.stage, temperature,
                    None if quote.sent_on else sent_on)
-    return _save(quote, expected_version)
+    _save(quote, expected_version)
+    _carry_to_favorite(quote, before)
+    return quote
 
 
 @_operation
@@ -316,6 +364,10 @@ def reopen_quote(actor: TeamMember, quote: Quote, expected_version: int, *, resp
     quote.status, quote.loss_class, quote.status_note = Status.OPEN, "", ""
     quote.resume_on = quote.closed_on = None
     quote.responsible = _responsible(responsible)
+    # A cancelled sale left its closed value here.
+    favorite = QuoteValue.objects.filter(quote=quote, favorite=True).first()
+    if favorite:
+        quote.value = favorite.value
     _set_stage(quote, quote.stage, temperature, None)
     _save(quote, expected_version)
     # The list of the type may have changed while the items were read only.
@@ -373,6 +425,83 @@ def save_contract(actor: TeamMember, quote: Quote, expected_version: int, *, mod
     quote.contract_model, quote.contract_link = model.strip(), link
     quote.contract_prepared_on, quote.contract_sent_on, quote.contract_signed_on = prepared_on, sent_on, signed_on
     return _save(quote, expected_version)
+
+
+# --- the estimated values: several, one of them the favourite, which is Quote.value ---
+
+def _lock_estimates(quote: Quote, expected_version: int) -> Quote:
+    current = _lock_seen(quote, expected_version)
+    _refuse(why_not_estimate(current))
+    return current
+
+
+def _own_estimate(quote: Quote, estimate: QuoteValue) -> QuoteValue:
+    """The estimate as it is now, provided it is still one of this quote's."""
+    _refuse(why_not_estimate(quote, estimate))
+    return QuoteValue.objects.get(pk=estimate.pk)
+
+
+def _store_estimate(estimate: QuoteValue) -> QuoteValue:
+    if type(estimate.value) is not int or estimate.value <= 0:
+        raise SalesError("Informe um valor maior que zero.")
+    estimate.label = estimate.label.strip()
+    check_fields(estimate, SalesError)
+    estimate.save()
+    return estimate
+
+
+@_operation
+def add_estimate(actor: TeamMember, quote: Quote, expected_version: int, *, value: int,
+                 label: str = "") -> QuoteValue:
+    """The first one added to a quote with a value keeps that value too, as the favourite."""
+    quote = _lock_estimates(quote, expected_version)
+    first = not QuoteValue.objects.filter(quote=quote).exists()
+    if first and quote.value:
+        _store_estimate(QuoteValue(quote=quote, value=quote.value, favorite=True))
+        first = False
+    estimate = _store_estimate(QuoteValue(quote=quote, value=value, label=label, favorite=first))
+    if first:
+        quote.value = value
+    _save(quote, expected_version)
+    return estimate
+
+
+@_operation
+def set_favorite_estimate(actor: TeamMember, quote: Quote, expected_version: int,
+                          estimate: QuoteValue) -> QuoteValue:
+    quote = _lock_estimates(quote, expected_version)
+    chosen = _own_estimate(quote, estimate)
+    # The old star goes out first: the database allows one.
+    for other in QuoteValue.objects.filter(quote=quote, favorite=True).exclude(pk=chosen.pk):
+        other.favorite = False
+        other.save()
+    chosen.favorite = True
+    chosen.save()
+    quote.value = chosen.value
+    _save(quote, expected_version)
+    return chosen
+
+
+@_operation
+def update_estimate(actor: TeamMember, quote: Quote, expected_version: int, estimate: QuoteValue, *,
+                    value: int, label: str = "") -> QuoteValue:
+    quote = _lock_estimates(quote, expected_version)
+    chosen = _own_estimate(quote, estimate)
+    chosen.value, chosen.label = value, label
+    _store_estimate(chosen)
+    if chosen.favorite:
+        quote.value = chosen.value
+    _save(quote, expected_version)
+    return chosen
+
+
+@_operation
+def remove_estimate(actor: TeamMember, quote: Quote, expected_version: int, estimate: QuoteValue) -> None:
+    """Archived, never deleted. Removing the last one leaves the quote's value as it is."""
+    quote = _lock_estimates(quote, expected_version)
+    _refuse(why_not_remove_estimate(quote, estimate))
+    QuoteValue.objects.get(pk=estimate.pk).archive("Valor removido do orçamento")
+    _save(quote, expected_version)
 
 
 def missing_to_win(quote: Quote, closed_value: int) -> list[str]:

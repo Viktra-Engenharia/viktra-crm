@@ -3,6 +3,7 @@
 {% block fields %}
 <p>O orçamento fica registrado como <b>ganho</b> e <b>gera um projeto</b> no pós-venda.{% if not quote.client.is_client %} <b>{{ quote.client.psp_code }}</b> recebe também o código de cliente (CLI).{% endif %}</p>
 {% include "ui/field.html" with field=form.closed_value %}
+{% if form.estimates %}<p class="small muted quote-hint">Valores estimados: {% for estimate in form.estimates %}<span>{% if estimate.favorite %}★ {% endif %}{{ estimate.name }} {{ estimate.value|money }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 <p class="small muted">Confira com o orçamento aprovado pelo cliente. Este valor conta para a meta e vira o valor do projeto.</p>
 {% include "ui/field.html" with field=form.site %}
 <p class="small muted">O empreendimento sem serviço fechado vira obra (ganha o código OBR).</p>
