@@ -12,7 +12,7 @@
 | Tela do prospect | Página em `/prospects/<pk>`, como `mockup/cliente.html`: dados, tarefas e abas Orçamentos, Contatos, Empreendimentos, Evolução e Linha do tempo. Editar passa para `/prospects/<pk>/editar` |
 | Busca por nome | Todo seletor de lead, prospect, empreendimento e de ligação de tarefa ganha busca (`select[data-search]`), sem acento e sem maiúsculas |
 | Vários valores | `QuoteValue` (descrição opcional e valor). Um é o favorito; `Quote.value` é sempre o favorito enquanto o orçamento não é ganho. O resto do sistema continua lendo `Quote.value` |
-| Exclusão definitiva | Leads, prospects, orçamentos e empreendimentos, com confirmação. **Aguarda duas decisões do dono** (quem pode; o que acontece com o que está ligado). Muda a regra "nada é apagado" do `system-design.md` |
+| Exclusão definitiva | Leads, prospects, orçamentos e empreendimentos. Só Admin e Diretoria. O que está ligado é apagado junto, listado na confirmação. Com pagamento (ou compra realizada) registrado, a exclusão é recusada. Apaga também o histórico; fica só "código, quem e quando". Muda a regra "nada é apagado" do `system-design.md` |
 
 ## Fatias
 
@@ -23,7 +23,8 @@
 | A2 | busca nos seletores | Sonnet, médio | em paralelo |
 | A3 | valores estimados: regras, tela, testes | Sonnet, alto | em paralelo |
 | A4 | página do prospect | Sonnet, médio | em paralelo |
-| A5 | exclusão definitiva | Sonnet, alto | depois das decisões e de A1–A4 |
+| A5 | exclusão definitiva: regras, confirmação e testes | Sonnet, alto | em paralelo |
+| A6 | botões "Excluir" nas telas e jornada no navegador | Sonnet, médio | depois de integrar A1–A5 |
 | Saída | integrar, rodar tudo, revisão (Sonnet, alto), publicar com o ok do dono | orquestrador | no fim |
 
 Cada fatia trabalha em uma cópia própria (worktree), com banco próprio (`viktra_<fatia>`), e só edita o CSS e o JS que levam o seu nome.
