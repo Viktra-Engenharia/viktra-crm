@@ -1,1 +1,9 @@
-/* quote-values */
+/* quote-values: the estimated values of a quote and their hint on "Ganhar" */
+.quote-values{margin-top:16px}
+.quote-value{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.quote-value:last-child{border-bottom:0}
+.quote-value .star{width:1.2em;color:var(--orange);font-size:1.2rem;line-height:1}
+.quote-value .what{flex:1;display:flex;flex-wrap:wrap;gap:2px 10px;min-width:0;overflow-wrap:anywhere}
+.quote-value .ops{display:flex;flex-wrap:wrap;gap:6px}
+.quote-hint{overflow-wrap:anywhere}
+@media screen and (max-width:820px){.quote-value .ops{width:100%}.quote-value .ops .btn{flex:1}}

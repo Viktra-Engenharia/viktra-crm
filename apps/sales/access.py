@@ -23,6 +23,10 @@ ROUTES = {
     "quote_cancel_sale": "member",  # Admin and Diretoria: services.why_not_cancel_sale
     "quote_archive": "member",
     "quote_restore": "member",
+    "estimate_add": "member",
+    "estimate_edit": "member",
+    "estimate_favorite": "member",
+    "estimate_remove": "member",
     "checklist_add": "member",
     "checklist_mark": "member",
     "checklist_remove": "member",

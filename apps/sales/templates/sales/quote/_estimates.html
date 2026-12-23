@@ -1,0 +1,18 @@
+{# The estimated values: the star is the favourite, whose value the lists show. #}
+{% load fmt %}
+{% if estimates or may_estimate %}
+<div class="card quote-block quote-values">
+  <h2><span>Valores estimados</span>{% if may_estimate %}<button type="button" class="btn ghost sm" hx-get="{% url 'estimate_add' quote.pk %}" hx-target="#ui-dialog">+ Valor</button>{% endif %}</h2>
+  {% for estimate in estimates %}
+  <div class="quote-value{% if estimate.favorite %} fav{% endif %}">
+    {% if estimate.favorite %}<span class="star" role="img" aria-label="Favorito">★</span>{% else %}<span class="star" aria-hidden="true"></span>{% endif %}
+    <span class="what"><span class="name">{{ estimate.name }}</span> <b class="nw">{{ estimate.value|money }}</b></span>
+    {% if may_estimate %}<span class="ops">
+      {% if not estimate.favorite %}<button type="button" class="btn ghost sm" hx-post="{% url 'estimate_favorite' estimate.pk %}" hx-vals='{"version": {{ quote.version }}}' hx-target="#ui-dialog" hx-disable="this" aria-label="Favoritar {{ estimate.name }}">Favoritar</button>{% endif %}
+      <button type="button" class="btn ghost sm" hx-get="{% url 'estimate_edit' estimate.pk %}" hx-target="#ui-dialog" aria-label="Editar {{ estimate.name }}">Editar</button>
+      <button type="button" class="btn ghost sm" hx-get="{% url 'estimate_remove' estimate.pk %}" hx-target="#ui-dialog" aria-label="Remover {{ estimate.name }}">Remover</button>
+    </span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
