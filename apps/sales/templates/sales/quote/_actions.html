@@ -9,6 +9,7 @@
   </span>
   {% if archived %}
   <button type="button" class="btn sm" hx-post="{% url 'quote_restore' quote.pk %}" hx-vals='{"version": {{ quote.version }}}' hx-target="#ui-dialog" hx-disable="this">Desarquivar</button>
+  {% if can_delete %}<button type="button" class="btn ghost sm delete-btn" hx-get="{% url 'delete_record' 'quote' quote.pk %}" hx-target="#ui-dialog">Excluir definitivamente</button>{% endif %}
   {% else %}
   <span class="sep"></span>
   <span class="grp">
@@ -22,6 +23,7 @@
       {% if is_open %}<button type="button" hx-get="{% url 'quote_freeze' quote.pk %}" hx-target="#ui-dialog">Congelar</button>{% endif %}
       {% if can_cancel_sale %}<button type="button" hx-get="{% url 'quote_cancel_sale' quote.pk %}" hx-target="#ui-dialog">Cancelar venda</button>{% endif %}
       <button type="button" hx-get="{% url 'quote_archive' quote.pk %}" hx-target="#ui-dialog">Arquivar</button>
+      {% if can_delete %}<button type="button" class="delete-item" hx-get="{% url 'delete_record' 'quote' quote.pk %}" hx-target="#ui-dialog">Excluir definitivamente</button>{% endif %}
     </div>
   </details>
   {% endif %}

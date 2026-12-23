@@ -12,7 +12,7 @@ from apps.people import services as people
 from apps.people.models import Lead
 from apps.sales.models import Quote
 from tests.core.test_deletion import everything, fresh
-from tests.people.factories import make_lead
+from tests.people.factories import make_client, make_lead
 
 pytestmark = pytest.mark.django_db
 BUTTON = "Excluir definitivamente</button>"
@@ -132,3 +132,15 @@ def test_what_no_longer_exists(web):
     assert "não existe mais" in open_dialog(web, "site", 999, status=422).content.decode()
     assert "não existe mais" in open_dialog(web, "site", 10 ** 30, status=422).content.decode()
     assert web.get("/excluir/team/1").status_code == 404
+
+
+@pytest.mark.parametrize("profile, shown", [("diretoria", True), ("admin", True), ("equipe", False), ("cobranca", False)])
+def test_the_screens_offer_deletion_only_to_who_may_delete(login_as, make_member, profile, shown):
+    member = make_member("quem", profile)
+    lead, prospect = make_lead(member), make_client(member)
+    pages = login_as(member)
+
+    for address, target in (("/leads", f"/excluir/lead/{lead.pk}"), ("/prospects", f"/excluir/client/{prospect.pk}"),
+                            (f"/prospects/{prospect.pk}", f"/excluir/client/{prospect.pk}")):
+        assert (target in pages.get(address).content.decode()) is shown, address
+

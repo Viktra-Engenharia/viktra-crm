@@ -8,3 +8,5 @@
 /* Its own red: the dark theme lightens --danger too much for white text. */
 .btn.danger{background:#b3261e}
 .btn.danger:hover{background:#8c1d18}
+.more .menu button.delete-item,.btn.delete-btn{color:var(--danger)}
+.more .menu button.delete-item:hover{color:#fff;background:var(--danger)}

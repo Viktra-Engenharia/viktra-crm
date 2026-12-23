@@ -9,6 +9,7 @@
     <div class="menu">
       <button type="button" hx-get="{% url 'site_history' site.pk %}" hx-target="#ui-dialog">Histórico</button>
       {% if not site.archived_at %}<button type="button" hx-get="{% url 'site_archive' site.pk %}" hx-target="#ui-dialog">Arquivar</button>{% endif %}
+      {% if can_delete %}<button type="button" class="delete-item" hx-get="{% url 'delete_record' 'site' site.pk %}" hx-target="#ui-dialog">Excluir definitivamente</button>{% endif %}
     </div>
   </details>
 </div>

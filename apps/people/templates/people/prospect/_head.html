@@ -5,14 +5,15 @@
     <div class="crumb">{{ area_label }} · <a href="{{ list_url }}">Prospects</a></div>
     <h1>{{ prospect.name }}</h1>
   </div>
-  {% if not archived %}
   <div class="actions">
+    {% if not archived %}
     <button type="button" class="btn ghost" hx-get="{% url 'prospect_edit' prospect.pk %}" hx-target="#ui-dialog">Editar dados</button>
     <button type="button" class="btn" hx-get="{% url 'contact_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">+ Contato</button>
     <button type="button" class="btn sec" hx-get="{% url 'quote_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">+ Orçamento</button>
     <button type="button" class="btn ghost" hx-get="{% url 'site_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">+ Empreendimento</button>
+    {% endif %}
+    {% if can_delete %}<button type="button" class="btn ghost delete-btn" hx-get="{% url 'delete_record' 'client' prospect.pk %}" hx-target="#ui-dialog">Excluir</button>{% endif %}
   </div>
-  {% endif %}
 </div>
 {% if archived %}<div class="warn prospect-block">Arquivado em {{ prospect.archived_at|date_br }} por {{ prospect.archived_by.name|default:"—" }} · {{ prospect.archive_reason }}. Não aparece nas listas nem nos painéis.</div>{% endif %}
 <div class="card prospect-block">

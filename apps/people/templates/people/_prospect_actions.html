@@ -6,6 +6,7 @@
   <details class="more"><summary class="btn ghost sm">Mais ▾</summary>
     <div class="menu">
       <button type="button" hx-get="{% url 'prospect_history' prospect.pk %}" hx-target="#ui-dialog">Histórico</button>
+      {% if can_delete %}<button type="button" class="delete-item" hx-get="{% url 'delete_record' 'client' prospect.pk %}" hx-target="#ui-dialog">Excluir definitivamente</button>{% endif %}
     </div>
   </details>
 </div>

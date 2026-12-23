@@ -1,27 +1,15 @@
 """J3: Excluir definitivamente on a phone (375 px), from a record's page to its list.
-
-The screens do not have the button yet, so the journey puts one on the page, written as they will write it.
 """
 from playwright.sync_api import expect
 
+from apps.people.models import Lead
 from apps.sales import services
 from apps.sales.catalogs import Sector, ServiceType
 from apps.sales.models import Quote
 from tests.e2e.conftest import PHONE
 from tests.e2e.seeds import director
 from tests.e2e.test_j1_leads import overflow, small_targets
-from tests.people.factories import make_client
-
-BUTTON = """url => {
-  const button = document.createElement("button");
-  button.className = "btn ghost";
-  button.textContent = "Excluir";
-  button.setAttribute("hx-get", url);
-  button.setAttribute("hx-target", "#ui-dialog");
-  document.querySelector("main").prepend(button);
-  htmx.process(button);
-}"""
-
+from tests.people.factories import make_client, make_lead
 
 def test_j3_1_a_quote_is_deleted_from_its_page(as_member, make_member):
     dora = director(make_member)
@@ -33,8 +21,8 @@ def test_j3_1_a_quote_is_deleted_from_its_page(as_member, make_member):
     dialog = page.get_by_role("dialog")
     page.goto(f"/orcamentos/{quote.pk}")
 
-    page.evaluate(BUTTON, f"/excluir/quote/{quote.pk}")
-    page.get_by_role("button", name="Excluir", exact=True).tap()
+    page.locator("#acts summary", has_text="Mais").tap()
+    page.get_by_role("button", name="Excluir definitivamente").tap()
     expect(dialog.get_by_text("Não dá para desfazer.")).to_be_visible()
     assert overflow(page) == 0
     assert dialog.evaluate("box => box.scrollWidth - box.clientWidth") == 0
@@ -45,3 +33,19 @@ def test_j3_1_a_quote_is_deleted_from_its_page(as_member, make_member):
     expect(page).to_have_url(f"{page.url.split('/orcamentos')[0]}/orcamentos")
     expect(dialog).to_be_hidden()
     assert not Quote.all_objects.exists()
+
+
+def test_j3_2_a_lead_is_deleted_from_the_list(as_member, make_member):
+    dora = director(make_member)
+    make_lead(dora, name="Carlos Teste")
+    page = as_member(dora, **PHONE)
+    dialog = page.get_by_role("dialog")
+    page.goto("/leads")
+
+    page.locator(".acoes summary").tap()
+    page.get_by_role("button", name="Excluir definitivamente").tap()
+    dialog.get_by_role("button", name="Excluir definitivamente").tap()
+
+    expect(dialog).to_be_hidden()
+    expect(page.get_by_text("Carlos Teste", exact=True)).to_have_count(0)
+    assert not Lead.all_objects.exists()
