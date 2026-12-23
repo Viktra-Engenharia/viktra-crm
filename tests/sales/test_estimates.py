@@ -114,6 +114,8 @@ def test_won_keeps_the_values_and_cancelled_reopens_on_the_favourite_one(ana, ma
             call()
 
     cancel(chefe, quote)
+    act(services.update_quote, ana, quote, value=VALUE + 7_000)
+    assert rows(quote) == before
     for call in estimate_calls(ana, quote, other):
         with pytest.raises(SalesError, match="cancelado"):
             call()

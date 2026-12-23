@@ -89,7 +89,9 @@ def clean_rich(value):
         return value
     if not rebuilt.plain:
         return ""
-    return MARK + rebuilt.html if rebuilt.formatted else rebuilt.plain
+    # Text that begins with the mark stays HTML: as plain text the next reading would take it for markup.
+    keeps_html = rebuilt.formatted or rebuilt.plain.startswith(MARK)
+    return MARK + rebuilt.html if keeps_html else rebuilt.plain
 
 
 def rich_html(value):

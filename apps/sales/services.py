@@ -220,7 +220,7 @@ def _brl(value: int) -> str:
 
 def _carry_to_favorite(quote: Quote, before: int) -> None:
     """While not won, Quote.value is the favourite's: a value typed on the quote changes that one too."""
-    if quote.value == before:
+    if quote.value == before or quote.status == Status.CANCELLED:
         return
     favorite = QuoteValue.objects.filter(quote=quote, favorite=True).first()
     if favorite is None:

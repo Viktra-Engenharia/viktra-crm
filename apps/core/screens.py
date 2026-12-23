@@ -103,9 +103,12 @@ def history_rows(record, fields, *, in_cents=None, empty=None) -> list[dict]:
                 before, after = getattr(previous, field.attname), getattr(version, field.attname)
                 if before != after:
                     label = str(field.verbose_name).removesuffix(CENTS)
-                    changes.append((label[:1].upper() + label[1:], *(
+                    old, new = (
                         _shown(field, value, bool(in_cents and in_cents(at, name)), (empty or {}).get(name, "—"))
-                        for at, value in ((previous, before), (version, after)))))
+                        for at, value in ((previous, before), (version, after)))
+                    if old == new and isinstance(field, models.TextField):
+                        new = "formatação alterada"
+                    changes.append((label[:1].upper() + label[1:], old, new))
             was, archived = getattr(previous, "archived_at", None), getattr(version, "archived_at", None)
             if bool(was) != bool(archived):
                 changes.append(("Arquivado", "sim" if was else "não",

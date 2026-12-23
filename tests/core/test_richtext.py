@@ -2,6 +2,8 @@
 import pytest
 
 from apps.core.richtext import MARK, RichTextField, clean_rich, plain_text, rich_html
+from apps.core.screens import history_rows
+from tests.people.factories import make_lead
 
 
 def test_plain_text_stays_plain_and_is_escaped_on_screen():
@@ -44,3 +46,18 @@ def test_a_stored_value_is_cleaned_again_before_reaching_the_screen_or_the_edito
     dirty = MARK + '<b onmouseover="x">a</b><img src=x onerror=y>'
     assert rich_html(dirty) == "<b>a</b>"
     assert "onerror" not in RichTextField().widget.format_value(dirty)
+
+
+def test_a_typed_mark_never_turns_into_markup_when_cleaned_again():
+    typed = MARK + "&lt;!--rich--&gt;&lt;img src=x onerror=alert(1)&gt;"
+    once = clean_rich(typed)
+    assert clean_rich(once) == once
+    assert "<img" not in once and "<img" not in RichTextField().widget.format_value(once)
+
+
+def test_the_history_says_when_only_the_formatting_changed(make_member):
+    lead = make_lead(make_member("ana"), note="igual")
+    lead.note = MARK + "<b>igual</b>"
+    lead.save()
+    change = history_rows(lead, ["note"])[0]
+    assert (change["before"], change["after"]) == ("igual", "formatação alterada")
