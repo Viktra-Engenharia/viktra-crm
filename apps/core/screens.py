@@ -25,6 +25,7 @@ from django.db import models
 from django.http import HttpResponse
 from django.shortcuts import render
 
+from apps.core.richtext import plain_text
 from apps.core.templatetags.fmt import date_br, money
 
 CENTS = " (centavos)"  # how a money field's verbose_name ends
@@ -74,6 +75,8 @@ def _shown(field, value, cents=False, empty="—"):
         return dict(field.flatchoices).get(value, value)
     if isinstance(field, models.DateField):
         return date_br(value)
+    if isinstance(field, models.TextField):
+        return plain_text(value)
     return str(value)
 
 

@@ -161,6 +161,25 @@ class Quote(ArchivableModel, AuditedModel):
         super().save(*args, **kwargs)
 
 
+class QuoteValue(ArchivableModel, AuditedModel):
+    """One of the estimated values of a quote. Quote.value carries the favourite one."""
+
+    quote = models.ForeignKey(Quote, verbose_name="orçamento", on_delete=models.PROTECT, related_name="estimates")
+    label = models.CharField("descrição", max_length=80, blank=True)
+    value = models.PositiveBigIntegerField("valor (centavos)")
+    favorite = models.BooleanField("favorito", default=False)
+
+    class Meta:
+        verbose_name = "valor estimado"
+        verbose_name_plural = "valores estimados"
+        ordering = ["pk"]
+        constraints = [
+            models.CheckConstraint(condition=Q(value__gt=0), name="sales_quotevalue_positive"),
+            models.UniqueConstraint(fields=["quote"], condition=Q(favorite=True, archived_at=None),
+                                    name="sales_quotevalue_one_favorite"),
+        ]
+
+
 class QuoteChecklistItem(ArchivableModel, AuditedModel):
     """One thing still to gather for a quote."""
 

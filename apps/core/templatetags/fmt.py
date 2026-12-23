@@ -4,7 +4,11 @@ from datetime import datetime
 from django import template
 from django.utils import timezone
 
+from apps.core.richtext import plain_text, rich_html
+
 register = template.Library()
+register.filter("rich", rich_html)
+register.filter("plain", plain_text)
 
 
 @register.filter

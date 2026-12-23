@@ -12,10 +12,17 @@
   <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/rich.css' %}">
+  <link rel="stylesheet" href="{% static 'css/search-select.css' %}">
+  <link rel="stylesheet" href="{% static 'css/quote-values.css' %}">
+  <link rel="stylesheet" href="{% static 'css/prospect.css' %}">
+  <link rel="stylesheet" href="{% static 'css/delete.css' %}">
   <script src="{% static 'js/app.js' %}"></script>
   <script src="{% static 'js/vendor/htmx.min.js' %}"></script>
   <script src="{% static 'js/live.js' %}"></script>
   <script src="{% static 'js/ui.js' %}"></script>
+  <script src="{% static 'js/rich.js' %}" defer></script>
+  <script src="{% static 'js/search-select.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>
 {# The CSRF token of every htmx request, set once: ":inherited" is how htmx 4 hands it to the elements. #}
