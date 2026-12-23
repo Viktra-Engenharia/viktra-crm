@@ -12,7 +12,7 @@ class _OwnerField(forms.ModelChoiceField):
 
 class SiteForm(forms.Form):
     client = _OwnerField(label="Prospect ou cliente dono do local", queryset=Client.objects.all(),
-                         empty_label="Escolha o dono do local")
+                         empty_label="Escolha o dono do local", widget=forms.Select(attrs={"data-search": True}))
     address = forms.CharField(label="Endereço", max_length=200,
                               widget=forms.TextInput(attrs={"placeholder": "Rua, número – bairro"}))
     city = forms.CharField(label="Cidade", max_length=80, initial="São Carlos")

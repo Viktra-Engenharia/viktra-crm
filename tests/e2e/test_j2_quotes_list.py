@@ -12,6 +12,7 @@ from apps.sales.models import Quote, Stage, Temperature
 from apps.sites import services as sites
 from apps.work.models import Task
 from tests.e2e.conftest import PHONE
+from tests.e2e.pages.search import pick
 from tests.e2e.test_j1_leads import marked, not_reloaded, overflow, small_targets
 
 
@@ -63,9 +64,9 @@ def test_j2_1_quotes_on_a_phone(as_member, make_member):
     page.goto("/orcamentos")
     expect(row(page, "Solar 8 kWp")).to_contain_text("sem valor")
     page.get_by_role("button", name="+ Orçamento", exact=True).tap()
-    field(page, "Prospect ou cliente").select_option(label="Marina Exemplo · PSP-001")
+    pick(field(page, "Prospect ou cliente"), "Marina Exemplo · PSP-001")
     expect(field(page, "Responsável")).to_have_value(str(bia.pk))  # who looks after the prospect
-    field(page, "Local (empreendimento ou obra)").select_option(label="EMP-001 · Rua das Flores, 10")
+    pick(field(page, "Local (empreendimento ou obra)"), "EMP-001 · Rua das Flores, 10")
     field(page, "Título").fill("Boiler 400 L")
     field(page, "Setor e tipo").select_option(ServiceType.BOILER)
     field(page, "Valor (R$)").fill("12.500")

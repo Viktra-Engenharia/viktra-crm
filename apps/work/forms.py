@@ -48,7 +48,8 @@ class TaskForm(forms.Form):
 class NewTaskForm(TaskForm):
     """"+ Tarefa" with no record in sight: linking one is optional, and there is only one to choose."""
 
-    link = forms.ChoiceField(label="Ligar a um registro (opcional)", required=False)
+    link = forms.ChoiceField(label="Ligar a um registro (opcional)", required=False,
+                             widget=forms.Select(attrs={"data-search": True}))
 
     def __init__(self, data=None, **kwargs):
         super().__init__(data, **kwargs)

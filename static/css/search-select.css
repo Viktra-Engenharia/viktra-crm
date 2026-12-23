@@ -1,1 +1,10 @@
-/* search-select */
+/* search-select: the searchable list that stands in for select[data-search] (static/js/search-select.js). */
+.search-select{position:relative}
+.search-select>select{display:none}
+.search-select-pop{position:absolute;left:0;right:0;top:100%;z-index:20;max-height:15rem;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);border:1px solid var(--rule)}
+.search-select-group{padding:8px 10px 4px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);border-top:1px solid var(--line)}
+.search-select [role=option]{display:flex;align-items:center;min-height:44px;padding:8px 10px;overflow-wrap:anywhere;cursor:pointer}
+.search-select [role=option][aria-selected=true]{font-weight:600}
+.search-select [role=option]:hover,.search-select [role=option].active{background:var(--hover);box-shadow:inset 4px 0 0 var(--orange)}
+.search-select-none{padding:0 10px;color:var(--muted)}
+.search-select-none:not(:empty){padding:12px 10px}

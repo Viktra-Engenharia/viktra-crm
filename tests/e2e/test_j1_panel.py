@@ -10,6 +10,7 @@ from apps.sales.catalogs import Origin, Sector, ServiceType
 from apps.work import services as work
 from apps.work.models import Task, TaskStatus
 from tests.e2e.conftest import PHONE
+from tests.e2e.pages.search import pick
 from tests.e2e.pages.shell import Shell
 from tests.e2e.seeds import director
 from tests.e2e.test_j1_leads import marked, not_reloaded, overflow, small_targets
@@ -65,7 +66,7 @@ def test_j1_15_the_start_page_on_a_phone(as_member, make_member):
 
     page.get_by_role("button", name="+ Tarefa").tap()
     dialog.get_by_label("O que fazer").fill("Ligar para a Marina")
-    dialog.get_by_label("Ligar a um registro (opcional)").select_option(label="Marina Exemplo · PSP-001")
+    pick(dialog.get_by_label("Ligar a um registro (opcional)"), "Marina Exemplo · PSP-001")
     assert small_targets(dialog) == []
     dialog.get_by_role("button", name="Criar tarefa").tap()
     expect(notice("Tarefa criada.")).to_be_visible()
