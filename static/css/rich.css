@@ -1,1 +1,13 @@
-/* rich */
+/* rich: the editor of static/js/rich.js and the formatted text shown on the screens */
+.rich-toolbar{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.rich-toolbar button{min-width:36px;height:36px;padding:0 8px;cursor:pointer;background:var(--surface);color:var(--heading);border:1px solid var(--field-line);font:500 .95rem Montserrat,system-ui,sans-serif}
+.rich-toolbar button[aria-pressed=true]{background:var(--accent-bg);color:#fff;border-color:var(--accent-bg)}
+.rich-editor{width:100%;max-height:18em;overflow:auto;padding:8px 10px;background:var(--surface);color:var(--text);border:1px solid var(--field-line);overflow-wrap:anywhere;cursor:text}
+.rich-editor.is-empty[data-placeholder]::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
+.rich-text ul,.rich-text ol{margin:4px 0;padding-left:1.5em}
+.rich-text ul{list-style:disc}
+.rich-text ol{list-style:decimal}
+@media screen and (max-width:820px){
+  .rich-toolbar button{min-width:44px;height:44px}
+  .rich-editor{font-size:16px}
+}

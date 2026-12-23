@@ -2,6 +2,7 @@
 from django import forms
 
 from apps.core.models import TeamMember
+from apps.core.richtext import RichTextField
 from apps.people.models import Client, Lead
 from apps.sales.models import Quote
 from apps.work.models import ContactKind
@@ -18,7 +19,7 @@ def _date(label, **options):
 class ContactForm(forms.Form):
     kind = forms.ChoiceField(label="Como foi o contato")
     happens_on = _date("Data")
-    text = forms.CharField(label="O que foi conversado", required=False, widget=forms.Textarea(attrs={"rows": 4}))
+    text = RichTextField(label="O que foi conversado", required=False, rows=4)
     next_contact = _date("Próximo contato", required=False)
 
     def __init__(self, data=None, *, lead=None, **kwargs):
