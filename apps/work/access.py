@@ -2,6 +2,7 @@
 # Contacts and tasks are ordinary records: every profile works with them (system design §4.8).
 ROUTES = {
     "contact_new": "member",
+    "contact_edit": "member",
     "task_new": "member",
     "task_start": "member",
     "task_complete": "member",

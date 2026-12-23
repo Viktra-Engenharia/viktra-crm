@@ -1,0 +1,21 @@
+{% load fmt %}
+<div class="card">
+  <div class="tl">
+    {% for event in events %}
+    <div class="it prospect-wrap">
+      <div class="when">{{ event.day|date_br }} · {{ event.day|relative_day }}</div>
+      {% if event.kind == "contact" %}
+      <b>{{ event.record.get_kind_display }}</b> <span class="code small">{{ event.record.code }}</span> · {{ event.record.registered_by.name }}
+      {% if event.record.text %}<div class="prospect-text prospect-said">{{ event.record.text|rich }}</div>{% endif %}
+      {% elif event.kind == "quote" %}
+      <b>Orçamento {{ event.record.get_status_display|lower }}</b> <a class="code" href="{% url 'orcamento' event.record.pk %}">{{ event.record.code }}</a> · {{ event.record.title }}{% if event.record.status == "won" %} · <span class="nw">{{ event.record.value|money }}</span>{% endif %}
+      {% if event.record.loss_class or event.record.status_note %}<div class="small muted">{{ event.record.get_loss_class_display }}{% if event.record.loss_class and event.record.status_note %} · {% endif %}{{ event.record.status_note }}</div>{% endif %}
+      {% elif event.kind == "created" %}
+      <b>Cadastro criado</b> como <span class="code">{{ prospect.psp_code }}</span> · origem {{ prospect.get_origin_display }}{% if prospect.lead %} · veio do lead <span class="code">{{ prospect.lead.code }}</span>{% endif %}
+      {% else %}
+      <b>Entrou como lead</b> <span class="code">{{ prospect.lead.code }}</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>

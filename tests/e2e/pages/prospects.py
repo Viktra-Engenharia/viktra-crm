@@ -30,6 +30,9 @@ class ProspectsPage:
     def button(self, name):
         return self.dialog.get_by_role("button", name=name, exact=True)
 
+    def open_record(self, name):
+        self.row(name).get_by_role("link", name=name).click()
+
     def action(self, name, button):
         self.row(name).get_by_role("button", name=button, exact=True).click()
 

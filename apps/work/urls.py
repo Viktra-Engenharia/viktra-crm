@@ -4,6 +4,7 @@ from apps.work import views
 
 urlpatterns = [
     path("contatos/novo", views.contact_new, name="contact_new"),
+    path("contatos/<int:pk>/editar", views.contact_edit, name="contact_edit"),
     path("tarefas/nova", views.task_new, name="task_new"),
     path("tarefas/<int:pk>/iniciar", views.task_start, name="task_start"),
     path("tarefas/<int:pk>/concluir", views.task_complete, name="task_complete"),

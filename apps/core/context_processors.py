@@ -41,7 +41,7 @@ def _links(items):
 ROUTE_AREAS = {route: area for area, value in AREAS.items()
                for _, _, route in _links(value["items"]) if route != "home"}
 # The page of one record belongs to the menu item of its list.
-DETAIL_PAGES = {"orcamento": "orcamentos"}
+DETAIL_PAGES = {"orcamento": "orcamentos", "prospect": "prospects"}
 # Who will be able to open a screen that has no route yet; once it exists, its access.py decides.
 PLANNED = {"fluxo": "director"}
 

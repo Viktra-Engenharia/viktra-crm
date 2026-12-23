@@ -21,7 +21,7 @@ from apps.sales.models import Quote
 from apps.work import services, today_block
 from apps.work.forms import (ArchiveForm, ContactForm, EditTaskForm, NewTaskForm, PassTaskForm, ReopenForm,
                              TaskForm)
-from apps.work.models import Task
+from apps.work.models import Contact, ContactKind, Task
 
 TARGETS = {"lead": Lead, "client": Client, "quote": Quote}
 NEXT_CONTACT_DAYS = 3
@@ -101,6 +101,45 @@ def _record(member, kind, record, version, data):
         services.record_contact(member, **data, **target)
         if kind == "lead" and next_contact != record.next_contact:
             people.update_lead(member, record, version, next_contact=next_contact)
+
+
+def _contact(pk):
+    return get_object_or_404(Contact.all_objects.select_related("client", "lead"), pk=pk)
+
+
+def contact_edit(request, pk):
+    contact = _contact(pk)
+    person = contact.client or contact.lead
+    title = f"Editar contato · {contact.code}"
+    why = None
+    if contact.kind == ContactKind.DELIVERY_MEETING:
+        why = services.DELIVERY_IN_PROJECT
+    elif contact.is_archived or person.is_archived:
+        why = "Este registro está arquivado. Desarquive antes."
+    if why:
+        return refusal(request, title, why)
+
+    def stored(record):
+        return ContactForm(initial={"kind": record.kind, "happens_on": record.happens_on, "text": record.text})
+
+    version, error = contact.version, None
+    if request.method != "POST":
+        form = stored(contact)
+    else:
+        form = ContactForm(request.POST)
+        version = posted_version(request)
+        if form.is_valid():
+            try:
+                services.update_contact(request.member, contact, version, **form.cleaned_data)
+            except StaleObject:
+                contact = _contact(pk)
+                form, version, error = stored(contact), contact.version, STALE
+            except services.WorkError as refused:
+                error = str(refused)
+            else:
+                return saved("Contato atualizado.")
+    return dialog(request, "work/contact_edit.html", {
+        "title": title, "about": person.name, "form": form, "version": version}, error=error)
 
 
 def task_new(request):

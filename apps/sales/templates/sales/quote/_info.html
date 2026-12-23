@@ -1,7 +1,7 @@
 {% load fmt %}
 <div class="card">
   <div class="kv">
-    <div><div class="k">Prospect / cliente</div><div class="v">{{ client.name }} <span class="code">{{ client.cli_code|default:client.psp_code }}</span>{% if client.is_client %} <span class="tag ok">Já é cliente</span>{% endif %}</div></div>
+    <div><div class="k">Prospect / cliente</div><div class="v"><a href="{% url 'prospect' client.pk %}">{{ client.name }}</a> <span class="code">{{ client.cli_code|default:client.psp_code }}</span>{% if client.is_client %} <span class="tag ok">Já é cliente</span>{% endif %}</div></div>
     <div><div class="k">Telefone</div><div class="v">{{ client.phone|default:"—" }}</div></div>
     <div><div class="k">Setor / tipo</div><div class="v">{{ quote.get_sector_display }} · {{ quote.get_service_type_display }}</div></div>
     <div><div class="k">{% if quote.sent_on or quote.status == "won" %}Valor{% else %}Valor estimado{% endif %}</div><div class="v">{% if quote.value %}<b class="nw">{{ quote.value|money }}</b>{% else %}—{% endif %}</div></div>

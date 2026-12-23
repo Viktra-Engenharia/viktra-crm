@@ -1,0 +1,50 @@
+{% load fmt %}
+{% url "prospects" as list_url %}
+<div class="pagehead">
+  <div class="prospect-title">
+    <div class="crumb">{{ area_label }} · <a href="{{ list_url }}">Prospects</a></div>
+    <h1>{{ prospect.name }}</h1>
+  </div>
+  {% if not archived %}
+  <div class="actions">
+    <button type="button" class="btn ghost" hx-get="{% url 'prospect_edit' prospect.pk %}" hx-target="#ui-dialog">Editar dados</button>
+    <button type="button" class="btn" hx-get="{% url 'contact_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">+ Contato</button>
+    <button type="button" class="btn sec" hx-get="{% url 'quote_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">+ Orçamento</button>
+    <button type="button" class="btn ghost" hx-get="{% url 'site_new' %}?client={{ prospect.pk }}" hx-target="#ui-dialog">+ Empreendimento</button>
+  </div>
+  {% endif %}
+</div>
+{% if archived %}<div class="warn prospect-block">Arquivado em {{ prospect.archived_at|date_br }} por {{ prospect.archived_by.name|default:"—" }} · {{ prospect.archive_reason }}. Não aparece nas listas nem nos painéis.</div>{% endif %}
+<div class="card prospect-block">
+  <div class="prospect-codes">
+    {% if prospect.lead %}<span class="code muted" title="Entrou como lead em {{ prospect.lead.created_at|date_br }}">{{ prospect.lead.code }}</span><span class="muted">→</span>{% endif %}
+    <span class="code big">{{ prospect.psp_code }}</span>
+    {% if prospect.is_client %}<span class="muted">→</span><span class="code big">{{ prospect.cli_code }}</span> <span class="tag ok">Já é cliente</span>
+    {% else %}<span class="tag navy">Prospect · nunca fechou</span>{% endif %}
+    {% if frozen %}<span class="tag cold">Congelado</span>{% endif %}
+    {% if lost %}<span class="tag alta">Perdido</span>{% endif %}
+  </div>
+  {% if prospect.is_client %}<div class="warn prospect-block"><b>Já é cliente{% if since %} desde {{ since|date_br }}{% endif %}.</b> Não é o primeiro contato: {{ won }} orçamento(s) ganho(s), {{ projects }} projeto(s).</div>{% endif %}
+  <div class="kv">
+    <div><div class="k">Pessoa</div><div class="v">{{ prospect.get_person_type_display }}</div></div>
+    <div><div class="k">CPF / CNPJ</div><div class="v">{{ prospect.document|default:"—" }}</div></div>
+    <div><div class="k">Telefone</div><div class="v">{% if tel %}<a href="tel:{{ tel }}">{{ prospect.phone }}</a>{% else %}{{ prospect.phone|default:"—" }}{% endif %}</div></div>
+    <div><div class="k">E-mail</div><div class="v">{% if prospect.email %}<a href="mailto:{{ prospect.email }}">{{ prospect.email }}</a>{% else %}—{% endif %}</div></div>
+    <div><div class="k">Cidade</div><div class="v">{{ prospect.city|default:"—" }}</div></div>
+    <div><div class="k">Endereço para contato</div><div class="v">{{ prospect.address|default:"—" }}</div></div>
+    <div><div class="k">Responsável</div><div class="v">{{ prospect.responsible.name }}</div></div>
+    <div><div class="k">Origem</div><div class="v">{{ prospect.get_origin_display }}</div></div>
+    <div><div class="k">Cadastro desde</div><div class="v">{{ prospect.created_at|date_br }}</div></div>
+    <div><div class="k">Último contato</div><div class="v">{{ last_talk.happens_on|relative_day }}</div></div>
+  </div>
+  {% if prospect.note %}<div class="prospect-note"><div class="k">Observações</div><div class="prospect-text">{{ prospect.note|rich }}</div></div>{% endif %}
+</div>
+{% include "people/prospect/_tasks.html" %}
+{% url "prospect" prospect.pk as page_url %}
+<nav class="abas prospect-tabs" aria-label="Abas do prospect">
+  <a href="{{ page_url }}"{% if tab == "orcamentos" %} class="on" aria-current="page"{% endif %}>Orçamentos</a>
+  <a href="{{ page_url }}?tab=contatos"{% if tab == "contatos" %} class="on" aria-current="page"{% endif %}>Contatos ({{ contact_count }})</a>
+  <a href="{{ page_url }}?tab=empreendimentos"{% if tab == "empreendimentos" %} class="on" aria-current="page"{% endif %}>Empreendimentos ({{ site_count }})</a>
+  <a href="{{ page_url }}?tab=evolucao"{% if tab == "evolucao" %} class="on" aria-current="page"{% endif %}>Evolução</a>
+  <a href="{{ page_url }}?tab=linha"{% if tab == "linha" %} class="on" aria-current="page"{% endif %}>Linha do tempo</a>
+</nav>

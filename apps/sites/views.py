@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.audit import StaleObject
 from apps.core.live import live_response, live_version
-from apps.core.screens import STALE, dialog, history_rows, posted_version, refusal, saved
+from apps.core.screens import STALE, as_id, dialog, history_rows, posted_version, refusal, saved
 from apps.sites import services
 from apps.sites.forms import SiteForm
 from apps.sites.models import Site, SiteType
@@ -82,7 +82,8 @@ def _site_form(request, form, *, site=None, version=None, error=None):
 
 def site_new(request):
     if request.method != "POST":
-        return _site_form(request, SiteForm())
+        owner = as_id(request.GET.get("client"))  # asked from the prospect's page
+        return _site_form(request, SiteForm(initial={"client": owner}))
     form = SiteForm(request.POST)
     if not form.is_valid():
         return _site_form(request, form)
