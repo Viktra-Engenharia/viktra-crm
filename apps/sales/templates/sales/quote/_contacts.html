@@ -8,7 +8,7 @@
       <div class="when">{{ contact.happens_on|date_br }}{% if contact.happens_at %} {{ contact.happens_at|time:"H:i" }}{% endif %} · {{ contact.happens_on|relative_day }}</div>
       <b>{{ contact.get_kind_display }}</b> <span class="code small">{{ contact.code }}</span> · {{ contact.registered_by.name }}
       {% if contact.quotes.all|length > 1 %}<div class="small muted">Também em:{% for other in contact.quotes.all %}{% if other.pk != quote.pk %} <a href="{% url 'orcamento' other.pk %}">{{ other.code }}</a>{% endif %}{% endfor %}</div>{% endif %}
-      {% if contact.text %}<div class="quote-text">{{ contact.text }}</div>
+      {% if contact.text %}<div class="quote-text rich-text">{{ contact.text|rich }}</div>
       {% elif contact.happens_on < today %}<div><span class="tag alta">sem anotações</span></div>
       {% else %}<div><span class="tag cold">agendada</span></div>{% endif %}
     </div>

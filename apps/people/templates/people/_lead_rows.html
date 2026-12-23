@@ -9,7 +9,7 @@
     <td data-l="Nome" class="larga sem-rotulo">
       {% if lead.archived_at %}<b>{{ lead.name }}</b>{% else %}<button type="button" class="lnk nome" hx-get="{% url 'lead_edit' lead.pk %}" hx-target="#ui-dialog">{{ lead.name }}</button>{% endif %}
       <div class="small muted">{{ lead.phone }}{% if lead.phone and lead.city %} · {% endif %}{{ lead.city }}</div>
-      {% if lead.note %}<div class="small muted">{{ lead.note }}</div>{% endif %}
+      {% if lead.note %}<div class="small muted rich-text">{{ lead.note|rich }}</div>{% endif %}
       {% for meeting in lead.booked %}
       <div class="small"><span class="tag cold">{{ meeting.get_kind_display }} marcada para {{ meeting.happens_on|date_br }}</span></div>
       {% endfor %}
@@ -34,7 +34,7 @@
     </td>
     <td data-l="Último contato" class="small">
       {% with talk=lead.talks.0 %}
-        {% if talk %}{{ talk.get_kind_display }} · {{ talk.happens_on|relative_day }}<div class="muted">{{ talk.text|truncatechars:120 }}</div>
+        {% if talk %}{{ talk.get_kind_display }} · {{ talk.happens_on|relative_day }}<div class="muted">{{ talk.text|plain|truncatechars:120 }}</div>
         {% else %}<span class="muted">nenhum</span>{% endif %}
       {% endwith %}
     </td>

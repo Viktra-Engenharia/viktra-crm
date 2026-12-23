@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.core.models import TeamMember
+from apps.core.richtext import RichTextField
 from apps.core.screens import as_id
 from apps.people.models import Client
 from apps.sales.catalogs import SECTOR_TYPES
@@ -60,8 +61,7 @@ class QuoteForm(forms.Form):
                                  widget=forms.TextInput(attrs={"type": "url",
                                                                "placeholder": "https://drive.google.com/…"}))
     responsible = forms.ModelChoiceField(label="Responsável", queryset=TeamMember.objects.none(), empty_label=None)
-    strategy = forms.CharField(label="Estratégia de fechamento (opcional)", required=False,
-                               widget=forms.Textarea(attrs={"rows": 2}))
+    strategy = RichTextField(label="Estratégia de fechamento (opcional)", required=False, rows=2)
 
     def __init__(self, data=None, *, lead=None, **kwargs):
         super().__init__(data, **kwargs)

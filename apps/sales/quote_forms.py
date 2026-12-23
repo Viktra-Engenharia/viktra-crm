@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.core.models import TeamMember
+from apps.core.richtext import RichTextArea, RichTextField
 from apps.core.screens import as_id
 from apps.core.templatetags.fmt import money
 from apps.money import services as money_services
@@ -70,7 +71,7 @@ def _temperature():
 
 
 def _strategy():
-    return forms.CharField(label="Estratégia de fechamento (opcional)", required=False, widget=forms.Textarea(
+    return RichTextField(label="Estratégia de fechamento (opcional)", required=False, widget=RichTextArea(
         attrs={"rows": 3, "placeholder": "Ex.: cliente aprovou a solução e espera a condição de pagamento"}))
 
 

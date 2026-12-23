@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 from apps.core.audit import StaleObject
 from apps.core.live import live_response, live_version
 from apps.core.models import TeamMember
+from apps.core.richtext import plain_text
 from apps.core.screens import STALE, as_id, dialog, history_rows, posted_version, refusal, saved
 from apps.people import services
 from apps.people.forms import LeadForm
@@ -21,7 +22,7 @@ HISTORY_FIELDS = ["name", "person_type", "phone", "email", "city", "origin", "in
 
 
 def _matches(lead, params, today):
-    text = f"{lead.code} {lead.name} {lead.city} {lead.note}"
+    text = f"{lead.code} {lead.name} {lead.city} {plain_text(lead.note)}"
     if not searched(params.get("q", "").strip(), phone=lead.phone, text=text):
         return False
     contact, day = params.get("contact"), lead.next_contact
